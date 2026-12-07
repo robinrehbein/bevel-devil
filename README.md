@@ -1,12 +1,21 @@
 # Mephi the Daemon
 
-Ein nativer Android-Troll-Platformer im „Höllen-CRT“-Look. Der kleine Würfel **Bevel** will zur Tür, und **Mephi**, der Croupier der Hölle, spielt ihm dabei Fallenkarten aus.
+A 144-level troll platformer for Android with a custom Hell-CRT pixel renderer — [robinrehbein.de/work/mephi](https://robinrehbein.de/work/mephi).
 
-| Titel | Level 1 | Teufelskarte |
+**Bevel**, a tiny cube, just wants to reach the door — and **Mephi**, the croupier of hell, deals trap cards against him at every step. Across 144 levels in three worlds (Hell Basement, Hell Data Center, and Circuit Board), traps stay pixel-identical to regular ground until triggered, backed by a custom 256×144 integer-scaled pixel buffer, synthesized chiptune audio, rematch rounds, meta-twists, and an ~80 KB release APK.
+
+| Title | Level 1 Trap | Devil Card |
 |---|---|---|
-| ![Titel](docs/screenshots/01-title.png) | ![Level 1](docs/screenshots/04-level1-trap.png) | ![Level 5](docs/screenshots/07-level5-flip.png) |
-| **Levelwahl** | **Ab durch die Tür** | **Album** |
-| ![Levelwahl](docs/screenshots/02-select.png) | ![Sieg](docs/screenshots/21-win-burst.png) | ![Album](docs/screenshots/11-album.png) |
+| ![Title](docs/screenshots/01-title.png) | ![Level 1 Trap](docs/screenshots/04-level1-trap.png) | ![Devil Card](docs/screenshots/07-level5-flip.png) |
+| **Level Select** | **Through the Door** | **Card Album** |
+| ![Level Select](docs/screenshots/02-select.png) | ![Victory Burst](docs/screenshots/21-win-burst.png) | ![Card Album](docs/screenshots/11-album.png) |
+
+- **144 levels across 3 worlds** — *Hell Basement*, *Hell Data Center* (portals, conveyor buses, firewall lasers), and *Circuit Board* (copper traces, overheating chips, cooling fans), plus V2 rematch rounds and meta-twists.
+- **Custom Hell-CRT pixel renderer** — 256×144 playfield rendered in code with dithered fire swirls, autotiled gold masonry, scanlines, and vignette (`TrapInvisibilityTest` enforces trap indistinguishability).
+- **Build & test** — `./gradlew assembleDebug` and `./gradlew testDebugUnitTest` (Robolectric screenshot tests + physics bot solving every level).
+- **License** — [MIT](LICENSE); pixel font [Silkscreen](https://github.com/googlefonts/silkscreen) under SIL OFL 1.1 (`licenses/`).
+
+---
 
 ## Was drin ist
 
