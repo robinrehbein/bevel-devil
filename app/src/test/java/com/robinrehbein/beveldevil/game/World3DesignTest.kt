@@ -72,7 +72,7 @@ class World3DesignTest : DesignTestBase() {
             44 to d("–", "U10", breather = true),
             45 to d("–", "U3"),
             46 to d("R5", "U16"),
-            47 to d("R7+R6", "U14+U4+U18"),
+            47 to d("R7+R6", "U14+U4"),
             48 to d("R4+R10+R11", "U12+U10+U18"),
         )
 

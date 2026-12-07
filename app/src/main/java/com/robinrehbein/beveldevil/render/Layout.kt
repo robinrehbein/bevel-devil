@@ -175,8 +175,8 @@ class Layout {
         c.stickR = 44f * dp
     }
 
-    /** Menus shown over a level (pause, clear, end) sit on the playfield, the rest on the centered stage. */
-    fun overWorld(s: Screen) = s == Screen.PAUSE || s == Screen.CLEAR || s == Screen.END
+    /** Menus shown over a level (pause, clear, end, endless over) sit on the playfield, the rest on the centered stage. */
+    fun overWorld(s: Screen) = s == Screen.PAUSE || s == Screen.CLEAR || s == Screen.END || s == Screen.ENDLESS_OVER
     fun stageX(s: Screen) = if (overWorld(s)) fx else sx
     fun stageY(s: Screen) = if (overWorld(s)) fy else sy
 

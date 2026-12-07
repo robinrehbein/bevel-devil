@@ -54,6 +54,7 @@ object World2Part3D {
         Level(
             name = T("Security Audit", "Sicherheitsaudit"),
             intro = T("Everything looks solid. I personally checked it all.", "Alles sieht solide aus. Ich habe persönlich nachgeprüft."),
+            hint = T("On the way right, hop straight off the first stone and skip the second. Upstairs, jump the falling plank and then jump at once before the next vanishes.", "Spring rechts vom ersten Stein direkt über den zweiten. Oben spring über die fallende Planke und sofort weiter, bevor die nächste verschwindet."),
             traps = listOf(
                 trap(Touch('a'), Play(Card.CRUMBLE), Fall('a'), say("Stone 1: verified. Revoked.", "Stein 1: verifiziert. Widerrufen."), delay = 0.55f),
                 trap(Touch('b'), Move('b', 0f, 12f, 9f), say("Stone 2: token expired.", "Stein 2: Token abgelaufen."), delay = 0.08f),
@@ -71,6 +72,7 @@ object World2Part3D {
             rematch = listOf(
                 Round(
                     T("Audit failed. Re-audit. Same stones.", "Audit durchgefallen. Nachprüfung. Gleiche Steine."),
+                    hint = T("The first stone drops at once now: jump it from the edge, then cross the sinking second one without stopping. Climb and jump upstairs as before.", "Der erste Stein fällt diesmal sofort: Spring von der Kante drüber, lauf über den langsam sinkenden zweiten durch und nimm Treppe und Dach wie zuvor."),
                     traps = listOf(
                         trap(Touch('a'), Play(Card.CRUMBLE), Fall('a'), say("Stone 1: revoked in advance.", "Stein 1: vorab widerrufen."), delay = 0.05f),
                         trap(Touch('b'), Move('b', 0f, 12f, 2.5f), say("Stone 2: trusted. Slowly less so.", "Stein 2: vertrauenswürdig. Langsam immer weniger."), delay = 0.4f),
@@ -101,6 +103,7 @@ object World2Part3D {
         Level(
             name = T("Gold Mine", "Goldgrube"),
             intro = T("Take the easy way. You've earned it.", "Nimm den leichten Weg. Du hast ihn dir verdient."),
+            hint = T("Hop the shortcut hole, slip under the swinging bucket, and drop off the far end. Wait on the gold pile until the cart passes, then dash to the door.", "Spring über die Abkürzung, schlüpf unter dem schwingenden Eimer durch und lass dich hinten fallen. Warte auf dem Goldhaufen, bis die Lore vorbei ist, dann renn zur Tür."),
             start = listOf(Circuit('A', on = false)),
             traps = listOf(
                 trap(Zone(5.5f, 12.5f, 12.9f, 15.5f), Power('A', true), say("Honeypot triggered. Intruder detected: you.", "Honeypot ausgelöst. Eindringling erkannt: du.")),
@@ -113,6 +116,7 @@ object World2Part3D {
             rematch = listOf(
                 Round(
                     T("Honeypot refilled. Hole patched. Help yourself.", "Honeypot nachgefüllt. Loch geflickt. Bedien dich."),
+                    hint = T("The gold loses power if you stand on it now. Jump straight past the pile, then hop the oncoming cart to reach the door.", "Das Gold verliert den Strom, wenn du draufstehst. Spring direkt über den Haufen weiter und hüpf über die entgegenkommende Lore zur Tür."),
                     start = listOf(Circuit('i')),
                     traps = listOf(
                         trap(PastX(15.5f), PathSaw(4f, 20f to 6.4f, 20f to 9f, 20f to -2f, r = 1f), say("The bucket is early. Mind the gold.", "Der Eimer ist früh dran. Achtung, das Gold.")),
@@ -161,6 +165,7 @@ object World2Part3D {
         Level(
             name = T("Rebase", "Rebase"),
             intro = T("<<<<<<< HEAD  ...  =======  ...  >>>>>>> feature", "<<<<<<< HEAD  ...  =======  ...  >>>>>>> feature"),
+            hint = T("Let the first slab drop and climb over it. When undo puts you back under the hanging slab, run right at once, then wait for the last slab to fall.", "Lass die erste Platte fallen und hüpf drüber. Wenn Rückgängig dich wieder unter die hängende Platte setzt, renn sofort nach rechts, und warte dann noch auf die letzte."),
             traps = listOf(
                 trap(PastX(8.5f), Fall('c'), say("Automatic merge failed. Fix conflicts and try again.", "Automatischer Merge fehlgeschlagen. Konflikte lösen und nochmal versuchen."), delay = 0.35f),
                 trap(PastX(19f), Play(Card.UNDO), Undo(2f), Fall('e'), say("git reset --hard HEAD~1. Conflict resolved. Mostly.", "git reset --hard HEAD~1. Konflikt gelöst. Größtenteils."), delay = 0.1f),
@@ -169,6 +174,7 @@ object World2Part3D {
             rematch = listOf(
                 Round(
                     T("Rematch. Force-pushed.", "Revanche. Force-Push."),
+                    hint = T("Stop a bit earlier for each slab this time. The undo hits right before the door and sends you all the way back: run at once and clear both slabs again.", "Bleib diesmal vor beiden Platten etwas früher stehen. Kurz vor der Tür wirft dich Rückgängig ganz zurück: Lauf sofort los und spring wieder über beide."),
                     traps = listOf(
                         trap(PastX(7.5f), Fall('c'), say("Your history is mine now.", "Deine Historie gehört jetzt mir."), delay = 0.35f),
                         trap(PastX(16.5f), Fall('d'), say("Both changes were mine anyway.", "Beide Änderungen waren sowieso von mir."), delay = 0.35f),
@@ -234,6 +240,7 @@ object World2Part3D {
             rematch = listOf(
                 Round(
                     T("Demoted. Climb again, intern.", "Zurückgestuft. Die Leiter läuft jetzt gegen dich."),
+                    hint = T("The stairs carry you left now: ride each belt and jump off its end. From the top belt leap right onto the carpet and push against it to the door.", "Die Stufen tragen dich jetzt nach links: Fahr jeweils bis ans Ende und spring ab. Oben spring nach rechts auf den Teppich und halt gegen ihn bis zur Tür."),
                     start = listOf(Belt('a', 0f), Belt('b', 0f), Belt('c', 0f), Belt('q', 0f)),
                     traps = listOf(
                         trap(Touch('a'), Belt('a', -2.4f), say("intern: please hurry.", "Praktikant: Kaffee holen, aber zackig."), delay = 0.1f),
@@ -265,6 +272,7 @@ object World2Part3D {
         Level(
             name = T("Math Problem", "Rechenaufgabe"),
             intro = T("What's 127 plus 1? Take your time.", "Was ist 127 plus 1? Lass dir Zeit."),
+            hint = T("Jumping the first cart flips your keys in mid-air. Keep using the opposite key under the pendulum until the first stair step fixes them, then hop the cart upstairs.", "Beim Sprung über die erste Lore drehen sich die Tasten in der Luft. Lauf unterm Pendel mit der anderen Taste weiter bis zur ersten Treppenstufe, und spring oben nochmal."),
             traps = listOf(
                 trap(PastX(3f), Saw(22.5f, 14.4f, -7f, 0f), say("127 carts in the queue. One is yours.", "127 Loren in der Schlange. Eine ist deine.")),
                 trap(Airborne(7.5f, 16f), Play(Card.TWISTED), Swap(true), say("127 + 1 = -128. Left is right now.", "127 + 1 = -128. Links ist jetzt rechts.")),
@@ -286,6 +294,7 @@ object World2Part3D {
         Level(
             name = T("shutdown -h now", "shutdown -h now"),
             intro = T("Broadcast from mephi@hell: maintenance. Do not disturb.", "Rundruf von mephi@hoelle: Wartungsarbeiten. Bitte nicht stören."),
+            hint = T("Hit the pad behind the start to aim the portal up onto the deck. Wait out the beam, hop the tripwire, and watch your flipped controls once the wall breaks open.", "Drück den Schalter hinter dem Start, um das Portal aufs Deck zu richten. Warte den Strahl ab, hüpf über den Stolperdraht und achte hinter dem Durchbruch auf die vertauschte Steuerung."),
             rooms = 2,
             start = listOf(
                 Portal('2', 9 to 14, 5 to 14, twoWay = false),

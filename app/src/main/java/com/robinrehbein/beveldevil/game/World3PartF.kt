@@ -31,6 +31,7 @@ object World3PartF {
             rematch = listOf(
                 Round(
                     T("Same bridge. Mephi read the manual.", "Gleiche Brücke. Mephi hat das Handbuch gelesen."),
+                    hint = T("Do not jump across the bridge: any hop hides the next plank. Keep walking straight over it, then step off the landing strip before it drops.", "Spring nicht auf der Brücke: Jeder Hüpfer lässt die nächste Planke verschwinden. Lauf einfach geradeaus drüber und tritt oben sofort von der Landebahn."),
                     traps = listOf(
                         trap(Zone(3f, 8.5f, 6.5f, 9.7f), Fall('k'), say("The lift ceiling, again. It missed you.", "Wieder die Liftdecke. Sie hat dich vermisst.")),
                         trap(Landed(6f, 9f), Bluff(Card.CRUMBLE), say("Planks ahead: crumbling. Or not. Trust me.", "Planken voraus: bröckeln. Oder nicht. Vertrau mir.")),

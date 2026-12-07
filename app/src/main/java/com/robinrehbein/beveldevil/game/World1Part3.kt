@@ -49,9 +49,9 @@ object World1Part3 {
 
     val levels: List<Level> = listOf(
         // 33 — clear road: the strip of the road is pulled away from under the runner, oncoming traffic, and at the door the end of
-        // the road turns out to be a lie: the wall breaks open and the road goes on, with a ferry that leaves as you board it.
+        // the road turns out to be a lie: a fake clear screen pops up, then the wall breaks open and the road goes on, with a ferry that leaves as you board it.
         // Rematch: Mephi built ahead (the road is longer from the first second), the hop that saved you lands on spikes now
-        // TWIST: Extend (the end was a lie), no FakeWin: a fake screen (3.4 s) cannot meet the density rule
+        // TWIST: FakeWin(CLEAR) + Extend (the end was a lie)
         Level(
             name = T("Clear Road", "Freie Fahrt"),
             intro = T("No traps today. I'm on vacation.", "Heute keine Fallen. Ich habe Urlaub."),
@@ -60,7 +60,7 @@ object World1Part3 {
             traps = listOf(
                 trap(PastX(5.2f), Move('a', -3f, 0f, 9f), Say(T("Roadworks. Unannounced.", "Baustelle. Unangekündigt."))),
                 trap(Landed(12.5f, 17f), Saw(35.5f, 14.4f, -6.5f, 0f, 0.62f), Say(T("Oncoming traffic. Not a trap. A vehicle.", "Gegenverkehr. Keine Falle. Ein Fahrzeug."))),
-                trap(AtDoor, Play(Card.ANNEX), Extend(into = 1, door = roomX(1, 28) to 14, line = T("Clear road, you said. The road disagrees.", "Freie Fahrt, sagtest du. Die Straße sieht das anders."))),
+                trap(AtDoor, FakeWin(FakeEnd.CLEAR, null, Play(Card.ANNEX), Extend(into = 1, door = roomX(1, 28) to 14, line = T("Clear road, you said. The road disagrees.", "Freie Fahrt, sagtest du. Die Straße sieht das anders.")))),
                 trap(PastX(roomX(1, 2.5f)), Saw(roomX(1, 9.5f), 14.4f, -6f, 0f, 0.62f), Say(T("Road continues. So does the traffic.", "Die Straße geht weiter. Der Verkehr auch."))),
                 trap(Landed(roomX(1, 12.5f), roomX(1, 16f)), Move('b', -3.5f, 0f, 6f), Say(T("The ferry leaves now. With or without you.", "Die Fähre legt jetzt ab. Mit oder ohne dich."))),
             ),
@@ -328,6 +328,7 @@ object World1Part3 {
             rematch = listOf(
                 Round(
                     T("Rematch. The wind dropped.", "Revanche. Der Wind hat sich gelegt."),
+                    hint = T("The wind dropped downstairs, and the stones take turns blinking over the pit. Wait for each stone before you jump.", "Unten ist Windstille, und die Steine über dem Loch blinken abwechselnd. Warte auf jeden Stein, bevor du springst."),
                     traps = listOf(
                         trap(PastX(5.5f), Play(Card.STALKER), Chase('W', 6.8f, left = 0f, right = 20f), Say(T("Tailwind again. Only upstairs.", "Wieder Rückenwind. Nur oben."))),
                         trap(Landed(22f, 30f), Move('Y', -20f, 0f, 5.5f), Say(T("Still blowing on this floor.", "Auf diesem Stockwerk weht es noch."))),
@@ -454,6 +455,7 @@ object World1Part3 {
             rematch = listOf(
                 Round(
                     T("Rematch. I moved the button.", "Revanche. Ich hab den Knopf versetzt."),
+                    hint = T("The old button is gone. Climb the ledge above it for the real switch, then leave at once before the shelf drops.", "Der alte Knopf ist weg. Klettere auf den Sims darüber zum echten Schalter und verschwinde sofort, bevor das Regal fällt."),
                     start = listOf(Circuit('w'), Pad('1', at = 29 to 10, circuits = "w", mode = PadMode.OFF)),
                     traps = listOf(
                         trap(Zone(21.5f, 12f, 22.9f, 15.5f), Bluff(Card.SPIKE_SEED), Say(T("That button retired. Think higher.", "Der Knopf ist in Rente. Denk höher."))),

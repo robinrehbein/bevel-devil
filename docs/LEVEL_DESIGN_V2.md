@@ -134,7 +134,7 @@ H1 bleibt die harte Regel: **Die Kamera zeigt immer genau einen ganzen Raum (32�
 
 **Regeln**
 
-- **Höchstens etwa 10 Level im ganzen Spiel.** Zugeteilt in §8: W1 16, 32, 33, 48 · W2 30, 48 · W3 16, 32, 47, 48. Mehr nur nach Absprache, sonst nutzt sich der Gag ab.
+- **Höchstens etwa 10 Level im ganzen Spiel.** Zugeteilt in §8: W1 16, 32, 33, 48 · W2 30, 48 · W3 16, 32, 48. Mehr nur nach Absprache, sonst nutzt sich der Gag ab.
 - **Ein Raum, ein Bild:** Ein Level hat 2 oder 3 Räume nebeneinander. Die Kamera folgt dem Spieler raumweise. Sobald seine Mitte eine Viertelkachel im Nachbarraum steht, schwenkt sie in 0,5 s hinüber. **Währenddessen steht das Spiel still** (wie beim Revanche-Freeze: Zeit, Sägen, Takte, Laser). Jeder Raum ist also ganz zu sehen, bevor man darin handelt. Zurücklaufen funktioniert genauso.
 - **Tod und Revanche:** Nach einem Tod beginnt der Versuch im Raum des Spawns, die Kamera steht wieder dort. Revanche-Runden starten ebenfalls im Spawn-Raum. Checkpoint-Verhalten unverändert.
 - **Fairness am Eingang:** Die ersten 3 Kacheln hinter dem Durchbruch sind sicher (keine Stacheln, keine Säge, kein Loch). Der Spieler steht nach dem Schwenk dort und muss erst schauen dürfen.
@@ -483,7 +483,7 @@ Für Welt 3 gilt zusätzlich: Die Zehnerblöcke einer Mechanik werden aufgebroch
 |44|Display ★|–|U10|★|
 |45|Cold Air|–|U3|Falle|
 |46|POST|R5|U16|Rätsel|
-|47|Boot Order|R7+R6|U14+U4+U18|Rätsel|
+|47|Boot Order|R7+R6|U14+U4|Rätsel|
 |48|BIOS Setup (Finale)|R4+R10+R11|U12+U10+U18|Finale|
 
 ## 9. Qualitätstests (Leitplanken)

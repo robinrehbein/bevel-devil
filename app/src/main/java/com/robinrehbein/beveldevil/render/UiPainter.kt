@@ -7,7 +7,10 @@ import android.graphics.Paint
 import com.robinrehbein.beveldevil.game.T
 import com.robinrehbein.beveldevil.game.Card
 import com.robinrehbein.beveldevil.game.CardSlot
+import com.robinrehbein.beveldevil.game.EndlessMutator
+import com.robinrehbein.beveldevil.game.EndlessRun
 import com.robinrehbein.beveldevil.game.Game
+import com.robinrehbein.beveldevil.game.GameMode
 import com.robinrehbein.beveldevil.game.Hit
 import com.robinrehbein.beveldevil.game.Mood
 import com.robinrehbein.beveldevil.game.PauseTrick
@@ -92,7 +95,7 @@ class UiPainter(px: Pixels) : Painter(px) {
     private fun bubble(text: String, age: Float, right: Float, top: Float, maxW: Float = 118f, tailLeft: Boolean = false) {
         val size = 5.5f
         val lines = wrap(text, size, maxW - 10)
-        val w = lines.maxOf { textWidth(it, size) } + 12
+        val w = lines.maxOf { max(textWidth(it, size), px.fineWidth(it, size)) } + 12
         val h = 6f + lines.size * 7f
         // tailLeft: [right] is the bubble's left edge incl. tail (Mephi sits to its left)
         val x = if (tailLeft) right + 5 else right - 5 - w
@@ -107,17 +110,20 @@ class UiPainter(px: Pixels) : Painter(px) {
 
     /** Narrow bubble hanging below Mephi's frame (tail up at [tailX]), shrinking its text to fit [area]. */
     private fun bubbleBelow(text: String, age: Float, tailX: Float, area: Hit) {
+        val maxTextW = (area.w - 8f).coerceAtLeast(12f)
         var size = 5.5f
         var lines: List<String>
         while (true) {
-            lines = wrap(text, size, area.w - 6f)
-            val fits = lines.maxOf { textWidth(it, size) } <= area.w - 6f && 5f + lines.size * size * 1.27f <= area.h
-            if (fits || size <= 3.5f) break
+            lines = wrapFine(text, size, maxTextW).flatMap { line ->
+                if (px.fineWidth(line, size) <= maxTextW) listOf(line) else hyphenate(line, size, maxTextW)
+            }
+            val fits = lines.maxOf { max(textWidth(it, size), px.fineWidth(it, size)) } <= maxTextW && 5f + lines.size * size * 1.27f <= area.h
+            if (fits || size <= 3.0f) break
             size -= 0.5f
         }
         val lh = size * 1.27f
-        val tw = lines.maxOf { textWidth(it, size) }
-        val w = min(area.w.toFloat(), tw + 10)
+        val tw = lines.maxOf { max(textWidth(it, size), px.fineWidth(it, size)) }
+        val w = min(area.w.toFloat(), tw + 8f)
         val h = (5f + lines.size * lh).roundToInt().toFloat()
         val x = (tailX - w / 2).coerceIn(area.x.toFloat(), area.x + area.w - w).roundToInt().toFloat()
         val top = area.y.toFloat()
@@ -141,7 +147,11 @@ class UiPainter(px: Pixels) : Painter(px) {
         val t = game.time
         if (l.hud == HudMode.TOP) header(l)
         pauseButton(game, l)
-        if (l.hud == HudMode.SIDE) sidePills(game, l.pills) else pillRow(game, l)
+        if (game.mode == GameMode.ENDLESS && game.endless != null) {
+            if (l.hud == HudMode.SIDE) endlessSidePills(game, l.pills) else endlessPillRow(game, l)
+        } else {
+            if (l.hud == HudMode.SIDE) sidePills(game, l.pills) else pillRow(game, l)
+        }
         val f = l.frame
         devilFrame(f.x.toFloat(), f.y.toFloat(), f.w.toFloat(), game.mood, t, tell = game.bluffTell)
         game.bubble?.let {
@@ -149,7 +159,52 @@ class UiPainter(px: Pixels) : Painter(px) {
             else bubble(it, game.bubbleAge, l.bubble.x.toFloat(), l.bubble.y.toFloat(), l.bubble.w.toFloat())
         }
         // the banner gives way to a trap card: never both at once
-        if (game.rematchAge < REMATCH_BANNER && game.card == null) rematchBanner(game, l)
+        if (game.mode == GameMode.ENDLESS && game.endless != null) {
+            if (game.card == null) {
+                if (game.endlessMutatorAge < ENDLESS_BANNER) endlessFloorBanner(game, l)
+                else if (game.endlessBonusLifeAge < BONUS_BANNER) endlessBonusBanner(game, l)
+            }
+        } else if (game.rematchAge < REMATCH_BANNER && game.card == null) {
+            rematchBanner(game, l)
+        }
+    }
+
+    /** Floor and mutator announcement banner on entering an Endless room. */
+    private fun endlessFloorBanner(game: Game, l: Layout) = stage(l, Screen.PLAY) {
+        val run = game.endless ?: return@stage
+        val stage = run.current
+        val a = game.endlessMutatorAge
+        val size = if (a < 0.12f) 18f - a / 0.12f * 6f else 12f
+        if (a > ENDLESS_BANNER - 0.3f && ((a * 12).toInt() % 2 == 0)) return@stage
+        rect(0f, 46f, 256f, 30f, 0xC0100818.toInt())
+        rect(0f, 46f, 256f, 1f, GOLD); rect(0f, 75f, 256f, 1f, GOLD_LO)
+        val headline = if (run.isDaily && stage.floor == 1) "${Txt.daily} · ${Txt.floor} ${stage.floor}" else "${Txt.floor} ${stage.floor}"
+        say(headline, 128f, 56f, size, GOLD_HI, Paint.Align.CENTER, DEVIL_RED_LO)
+        val sub = when {
+            stage.mutator != EndlessMutator.NONE -> "${stage.mutator.badge}: ${stage.mutator.desc}"
+            game.endlessBonusLifeAge < BONUS_BANNER -> "${Txt.bonusLife}!"
+            else -> stage.level.name.toString().uppercase()
+        }
+        var subSize = 5f
+        while (subSize > 3f && textWidth(sub, subSize) > 240f) subSize -= 0.5f
+        val subColor = if (stage.mutator == EndlessMutator.NONE && game.endlessBonusLifeAge < BONUS_BANNER) MINT_HI else CREAM
+        say(sub, 128f, 68f, subSize, subColor, Paint.Align.CENTER)
+        if (stage.mutator != EndlessMutator.NONE && game.endlessBonusLifeAge < BONUS_BANNER) {
+            endlessBonusPill(128f, 79f)
+        }
+    }
+
+    private fun endlessBonusBanner(game: Game, l: Layout) = stage(l, Screen.PLAY) {
+        val a = game.endlessBonusLifeAge
+        if (a > BONUS_BANNER - 0.3f && ((a * 12).toInt() % 2 == 0)) return@stage
+        endlessBonusPill(128f, 48f)
+    }
+
+    private fun endlessBonusPill(cx: Float, y: Float) {
+        val label = "${Txt.bonusLife}!"
+        val w = textWidth(label, 5.5f) + 12f
+        box(cx - w / 2f, y, w, 12f, MINT_LO, MINT)
+        say(label, cx, y + 6.3f, 5.5f, WHITE, Paint.Align.CENTER, HERO_OUT)
     }
 
     /** "REMATCH!" slams in over the room for a moment when Mephi deals another round. */
@@ -250,6 +305,120 @@ class UiPainter(px: Pixels) : Painter(px) {
         rect(x, y + 11, w, 1f, DEVIL_RED_LO)
         lc.drawBitmap(Icons.skull, dx, y + 3.5f, null)
         say(dLabel, dx + 9, y + 6.3f, 5f)
+    }
+
+    private fun infinityIcon(x: Float, y: Float, color: Int) {
+        for (r in INFINITY.indices) {
+            val row = INFINITY[r]
+            for (c in row.indices) if (row[c] == '#') rect(x + c, y + r, 1f, 1f, color)
+        }
+    }
+
+    private fun heartIcon(x: Float, y: Float, filled: Boolean) {
+        val color = if (filled) DEVIL_RED else VELVET_LO
+        for (r in HEART.indices) {
+            val row = HEART[r]
+            for (c in row.indices) if (row[c] == '#') rect(x + c, y + r, 1f, 1f, color)
+        }
+        if (filled) rect(x + 1, y + 1, 1f, 1f, WHITE)
+    }
+
+    private fun fitFine(s: String, size: Float, maxW: Float): String {
+        if (px.fineWidth(s, size) <= maxW) return s
+        var n = s.length - 1
+        while (n > 1 && px.fineWidth(s.take(n) + "..", size) > maxW) n--
+        return if (n > 1) s.take(n) + ".." else s.take(1)
+    }
+
+    /** TOP/OVERLAY Endless HUD: floor + level name pill, 5 life hearts, and active mutator badge. */
+    private fun endlessPillRow(game: Game, l: Layout) {
+        val run = game.endless ?: return
+        val stage = run.current
+        val x = l.pills.x.toFloat()
+        val y = l.pills.y.toFloat()
+        val livesW = 37f
+        val hasMutator = stage.mutator != EndlessMutator.NONE
+        val badge = if (hasMutator) stage.mutator.badge.toString() else ""
+        val badgeW = if (hasMutator) px.fineWidth(badge, 4.5f) + 8f else 0f
+        val rightSpace = livesW + 4f + if (hasMutator) badgeW + 4f else 0f
+        val maxFloorW = (l.frame.x - 4f - x - rightSpace).coerceAtLeast(32f)
+        val raw = "${stage.floor} · ${stage.level.name.toString().uppercase()}"
+        var size = 5f
+        while (size > 2.5f && 15f + px.fineWidth(raw, size) + 4f > maxFloorW) size -= 0.5f
+        val textMaxW = (maxFloorW - 19f).coerceAtLeast(10f)
+        val shown = fitFine(raw, size, textMaxW)
+        val nw = (15f + px.fineWidth(shown, size) + 4f).coerceAtMost(maxFloorW)
+        box(x, y, nw, 12f, PLUM, PLUM_HI)
+        infinityIcon(x + 4f, y + 3.5f, GOLD_HI)
+        say(shown, x + 15f, y + 6.3f, size)
+
+        val lx = x + nw + 4f
+        box(lx, y, livesW, 12f, PLUM, PLUM_HI)
+        for (i in 0 until EndlessRun.MAX_LIVES) heartIcon(lx + 4f + i * 6f, y + 3.5f, i < run.lives)
+
+        if (hasMutator) {
+            val mx = lx + livesW + 4f
+            box(mx, y, badgeW, 12f, GOLD_LO2, GOLD)
+            say(badge, mx + badgeW / 2f, y + 6.3f, 4.5f, CREAM, Paint.Align.CENTER)
+        }
+    }
+
+    /** SIDE Endless HUD: floor plaque, life hearts, and optional mutator badge in the left column. */
+    private fun endlessSidePills(game: Game, col: Hit) {
+        val run = game.endless ?: return
+        val stage = run.current
+        val x = col.x.toFloat()
+        val w = col.w.toFloat()
+        val cx = x + w / 2f
+        val name = stage.level.name.toString().uppercase()
+        val maxW = w - 8
+        var size = 4f
+        while (size > 2.5f && name.split(' ').any { px.fineWidth(it, size) > maxW }) size -= 0.5f
+        val lines = wrapFine(name, size, maxW).flatMap { line -> if (px.fineWidth(line, size) <= maxW) listOf(line) else hyphenate(line, size, maxW) }
+        val lh = size * 1.3f
+        val dailyTag = if (run.isDaily) Txt.daily.toString().uppercase() else null
+        val bh = (17f + lines.size * lh + 3 + (if (dailyTag != null) 7 else 0)).roundToInt().toFloat()
+        var y = col.y.toFloat()
+        plaque(x, y, w, bh)
+        val hx = cx.roundToInt().toFloat()
+        rect(hx - 6, y - 3, 2f, 3f, INK); rect(hx - 5, y - 4, 1f, 2f, INK); rect(hx - 5, y - 2, 1f, 2f, BONE)
+        rect(hx + 4, y - 3, 2f, 3f, INK); rect(hx + 4, y - 4, 1f, 2f, INK); rect(hx + 4, y - 2, 1f, 2f, BONE)
+        val floorStr = stage.floor.toString()
+        var ls = 8.5f
+        while (ls > 5.5f && 11f + textWidth(floorStr, ls) > w - 6f) ls -= 0.5f
+        val headerW = 11f + textWidth(floorStr, ls)
+        val hx0 = (cx - headerW / 2f).roundToInt().toFloat()
+        infinityIcon(hx0, y + 6f, GOLD_HI)
+        say(floorStr, hx0 + 11f, y + 8.5f, ls, GOLD_HI, Paint.Align.LEFT, GOLD_LO)
+        rect(x + 5, y + 15, w - 10, 1f, GOLD_LO2)
+        lines.forEachIndexed { i, s -> say(s, cx, y + 17.5f + lh / 2 + i * lh, size, CREAM, Paint.Align.CENTER) }
+        dailyTag?.let {
+            var ds = 3.5f
+            while (ds > 2.5f && px.fineWidth(it, ds) > maxW) ds -= 0.5f
+            say(it, cx, y + 17.5f + lines.size * lh + 3, ds, GOLD_HI, Paint.Align.CENTER)
+        }
+        y += bh + 5f
+
+        box(x, y, w, 12f, PLUM, PLUM_HI)
+        if (w >= 33f) {
+            val startX = (cx - 14.5f).roundToInt().toFloat()
+            for (i in 0 until EndlessRun.MAX_LIVES) heartIcon(startX + i * 6f, y + 3.5f, i < run.lives)
+        } else {
+            val lText = "${run.lives}/${EndlessRun.MAX_LIVES}"
+            val lw = 7f + textWidth(lText, 4.5f)
+            val lx0 = (cx - lw / 2f).roundToInt().toFloat()
+            heartIcon(lx0, y + 3.5f, run.lives > 0)
+            say(lText, lx0 + 7f, y + 6.3f, 4.5f, CREAM)
+        }
+        y += 16f
+
+        if (stage.mutator != EndlessMutator.NONE) {
+            val badge = stage.mutator.badge.toString()
+            var bs = 4.5f
+            while (bs > 2.5f && px.fineWidth(badge, bs) > w - 4f) bs -= 0.5f
+            box(x, y, w, 12f, GOLD_LO2, GOLD)
+            say(badge, cx, y + 6.3f, bs, CREAM, Paint.Align.CENTER)
+        }
     }
 
     private fun wrapFine(text: String, size: Float, maxW: Float): List<String> {
@@ -490,7 +659,9 @@ class UiPainter(px: Pixels) : Painter(px) {
             say(Txt.tap.toString(), 20f, 82f, 5.5f, if ((t * 2).toInt() % 2 == 0) CREAM else 0xFFB9A6CF.toInt())
             devilFrame(172f, 22f, 68f, if ((t % 6f) < 1.2f) Mood.LAUGH else Mood.GRIN, t, spriteScale = 2)
             button(Ui.titlePlay, Txt.play.toString(), true)
+            button(Ui.titleEndless, Txt.endless.toString(), false)
             button(Ui.titleAlbum, "${Txt.album} ${Card.entries.count { game.cardFound(it) }}/${Card.entries.size}", false)
+            button(Ui.titleDaily, Txt.daily.toString(), false)
             box(Ui.sound, PLUM, PLUM_HI)
             say(if (game.soundOn) Txt.soundOn.toString() else Txt.soundOff.toString(), Ui.sound.x + Ui.sound.w / 2f, Ui.sound.y + 6.3f, 4f, CREAM, Paint.Align.CENTER)
             // Bevel strolls along the floor, bobbing and blinking
@@ -754,6 +925,7 @@ class UiPainter(px: Pixels) : Painter(px) {
         dim(l)
         stage(l, Screen.PAUSE) {
             say(Txt.pause.toString(), 128f, 32f, 14f, GOLD_HI, Paint.Align.CENTER, GOLD_LO)
+            val exitLabel = if (game.mode == GameMode.ENDLESS) Txt.toTitle.toString() else Txt.levels.toString()
             if (game.pauseSwapped) {
                 // the two buttons trade places in front of you, swinging out to either side
                 val f = ((game.time - game.pausedAt - 0.15f) / 0.5f).coerceIn(0f, 1f)
@@ -761,13 +933,46 @@ class UiPainter(px: Pixels) : Painter(px) {
                 val dy = ((Ui.pauseLevels.y - Ui.pauseResume.y) * e).roundToInt()
                 val dx = (sin(e * PI.toFloat()) * 46f).roundToInt()
                 val r = Ui.pauseResume
-                button(Hit(r.x - dx, r.y + dy, r.w, r.h), Txt.levels.toString(), false)
+                button(Hit(r.x - dx, r.y + dy, r.w, r.h), exitLabel, false)
                 button(Hit(r.x + dx, Ui.pauseLevels.y - dy, r.w, r.h), Txt.resume.toString(), true)
                 button(Ui.pauseRestart, Txt.restart.toString(), false)
             } else {
                 button(Ui.pauseResume, Txt.resume.toString(), true)
                 button(Ui.pauseRestart, Txt.restart.toString(), false)
-                button(Ui.pauseLevels, Txt.levels.toString(), false)
+                button(Ui.pauseLevels, exitLabel, false)
+            }
+        }
+    }
+
+    fun endlessOver(game: Game, l: Layout) {
+        val run = game.endless ?: return
+        dim(l)
+        stage(l, Screen.ENDLESS_OVER) {
+            plaque(28f, 10f, 200f, 124f)
+            say(Txt.endlessOver.toString(), 128f, 22f, 9f, DEVIL_RED, Paint.Align.CENTER, INK)
+            if (run.isDaily) {
+                say("${Txt.daily} · ${EndlessRun.dailyDateKey()}", 128f, 32f, 4.5f, GOLD_HI, Paint.Align.CENTER)
+            }
+            val best = if (run.isDaily) maxOf(run.cleared, game.dailyBestStreak) else maxOf(run.cleared, game.endlessBestStreak)
+            say("${Txt.streak} ${run.cleared}   ${Txt.bestStreak} $best", 128f, 43f, 5.5f, CREAM, Paint.Align.CENTER)
+            devilFrame(42f, 52f, 34f, Mood.LAUGH, game.time)
+            val quips = Txt.endlessQuips
+            val quip = quips[Math.floorMod(run.seed.toInt() + run.cleared, quips.size)].toString()
+            bubble(quip, 10f, 78f, 55f, 136f, tailLeft = true)
+            if (game.endlessContinueOffered) {
+                val ready = game.endlessContinueReady
+                val label = when {
+                    !game.endlessContinueNeedsAd -> Txt.continueRun
+                    ready -> Txt.continueAd
+                    else -> Txt.adLoading
+                }
+                box(Ui.endlessContinue, if (ready) RED_BTN else PLUM, if (ready) RED_BTN_HI else PLUM_HI)
+                say(label.toString(), Ui.endlessContinue.x + Ui.endlessContinue.w / 2f, Ui.endlessContinue.y + Ui.endlessContinue.h / 2f + 0.5f, 6f, if (ready) CREAM else 0xFFB9A6CF.toInt(), Paint.Align.CENTER)
+                button(Ui.endlessAgain, Txt.again.toString(), false)
+                button(Ui.endlessTitle, Txt.toTitle.toString(), false)
+            } else {
+                button(Ui.endlessAgain, Txt.again.toString(), true)
+                button(Ui.endlessTitle, Txt.toTitle.toString(), false)
             }
         }
     }
@@ -804,6 +1009,24 @@ class UiPainter(px: Pixels) : Painter(px) {
         val DODGE_HOPS = listOf(64f to 4f, 26f to 70f, 150f to 22f)
         /** Seconds the rematch banner stays up. */
         const val REMATCH_BANNER = 1.2f
+        /** Seconds the Endless floor/mutator banner stays up. */
+        const val ENDLESS_BANNER = 1.3f
+        /** Seconds the Endless +1 life banner stays up. */
+        const val BONUS_BANNER = 1.5f
+        private val INFINITY = arrayOf(
+            ".##...##.",
+            "#..#.#..#",
+            "#...#...#",
+            "#..#.#..#",
+            ".##...##.",
+        )
+        private val HEART = arrayOf(
+            ".#.#.",
+            "#####",
+            "#####",
+            ".###.",
+            "..#..",
+        )
         /** The flying trap card's size; after [CARD_SOLID] seconds it fades over [CARD_FADE] seconds to the alpha [CARD_GHOST]. */
         const val CARD_SCALE = 0.8f
         const val CARD_SOLID = 1.2f

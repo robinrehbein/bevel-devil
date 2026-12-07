@@ -15,11 +15,6 @@ object PendingRounds {
     val ENTRIES: List<String> = listOf(
         // World 1
         // World 2
-        "2-24-1 L", "2-24-1 Q",
-        "2-25-1 M",
-        "2-27-1 M",
-        "2-28-1 M", "2-28-1 O",
-        "2-31-1 M",
         // World 3
     )
 }

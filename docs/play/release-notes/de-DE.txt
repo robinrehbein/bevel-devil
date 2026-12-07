@@ -1,6 +1,5 @@
-Version 0.6.0
-• Welt 3 „Platine“: 48 neue Level mit Kupferbahnen, Herdplatten und Lüftern, dazu ein BIOS-Finale und ein echtes Ende
-• Musik und Sound überarbeitet
-• Feinschliff an Steuerung, Fallen und Darstellung
-• Kleine Fehler behoben, Mephi ist beleidigt
-• Kurze Werbung zwischen den Leveln und optional zum Überspringen eines Levels; ein Einmalkauf entfernt alle Werbung
+Version 2.1.0
+• Neu: Endlos-Modus „Daemon Loop“ & Tageslauf mit 5 Leben, gespiegelten Räumen, eigenen Templates und Mephi-Mutatoren
+• Alle 144 Kampagnen-Level und 47 Revanchen mit vollständigen DE/EN-Hinweisen
+• Welt 2 & Welt 3 im Feinschliff: knackigeres Tempo und saubere Fallen-Signaturen
+• Fake-Sieg in Welt 1-33 („Freie Fahrt“) zurück

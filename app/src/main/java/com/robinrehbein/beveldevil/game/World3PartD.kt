@@ -139,10 +139,10 @@ object World3PartD {
             intro = T("Take a seat on the heatsink. Relax.", "Setz dich auf den Kühlkörper. Entspann dich."),
             start = listOf(Heat('h', rise = 1.3f), Heat('g', rise = 1.3f), Heatsink('k', cools = "hg"), Heatsink('l', cools = "hg")),
             traps = listOf(
-                trap(Landed(8f, 12.9f), Play(Card.DEVIL_SAW), Saw(33f, 12.4f, -8f, 0f), say("A blade! It rotates. On the floor.", "Ein Blatt! Es dreht sich. Am Boden.")),
+                trap(Landed(8f, 12.9f), Play(Card.DEVIL_SAW), Saw(28.5f, 12.4f, -9f, 0f), say("A blade! It rotates. On the floor.", "Ein Blatt! Es dreht sich. Am Boden.")),
                 trap(Zone(17f, 13.8f, 19f, 15.1f), PathSaw(3.2f, 11f to 14.4f, 18.4f to 14.4f), say("Fans have more than one blade.", "Lüfter haben mehr als ein Blatt.")),
-                trap(Zone(25f, 13.8f, 27f, 15.1f), Saw(33f, 12.4f, -7.5f, 0f), PathSaw(2.6f, 20f to 14.4f, 26.4f to 14.4f), say("Second bench, second blades. I do the seating plan.", "Zweite Bank, zweite Blätter. Ich mache den Sitzplan.")),
-                trap(Landed(26.8f, 31f), PathSaw(6f, 29.5f to 12.2f, 29.5f to 15.5f), say("And the toaster by the door. It pops when it is ready, not when you are.", "Und der Toaster an der Tür. Er springt, wenn er so weit ist, nicht wenn du es bist.")),
+                trap(Zone(25f, 13.8f, 27f, 15.1f), Saw(30.5f, 12.4f, -9f, 0f), PathSaw(2.6f, 20f to 14.4f, 26.4f to 14.4f), say("Second bench, second blades. I do the seating plan.", "Zweite Bank, zweite Blätter. Ich mache den Sitzplan.")),
+                trap(Landed(26.8f, 31f), PathSaw(7f, 29.5f to 12.2f, 29.5f to 15.5f), say("And the toaster by the door. It pops when it is ready, not when you are.", "Und der Toaster an der Tür. Er springt, wenn er so weit ist, nicht wenn du es bist.")),
             ),
             hint = T("The dips are the one place the blades cannot reach. Sit on the heatsink, and do not stay.", "Die Mulden sind der einzige Ort, den die Blätter nicht erreichen. Setz dich auf den Kühlkörper, aber bleib nicht."),
             rematch = listOf(
@@ -152,11 +152,11 @@ object World3PartD {
                     start = listOf(Heat('h', rise = 1.3f), Heat('g', rise = 1.3f)),
                     traps = listOf(
                         trap(
-                            Landed(6f, 12f), Play(Card.DEVIL_SAW), Heat('h', rise = 0.5f), Heat('g', rise = 0.5f), Saw(18f, 10.9f, -8f, 0f),
+                            Landed(6f, 12f), Play(Card.DEVIL_SAW), Heat('h', rise = 0.5f), Heat('g', rise = 0.5f), Saw(15.5f, 10.9f, -9.5f, 0f),
                             PathSaw(3.2f, 13.2f to 14.4f, 15.4f to 14.4f),
                             say("Staff meeting in the break room. Blades only.", "Teambesprechung im Pausenraum. Nur Blätter."),
                         ),
-                        trap(Landed(16f, 19f), Saw(28f, 10.9f, -8f, 0f), PathSaw(3.2f, 21.2f to 14.4f, 23.4f to 14.4f), say("Second shift, same height. Ergonomics is a lifestyle.", "Zweite Schicht, gleiche Höhe. Ergonomie ist ein Lebensstil.")),
+                        trap(Landed(16f, 19f), Saw(25f, 10.9f, -9.5f, 0f), PathSaw(3.2f, 21.2f to 14.4f, 23.4f to 14.4f), say("Second shift, same height. Ergonomics is a lifestyle.", "Zweite Schicht, gleiche Höhe. Ergonomie ist ein Lebensstil.")),
                         trap(Landed(24f, 26.5f), Saw(33f, 12.4f, -8f, 0f), say("One more for the stairs. Hop, do not queue.", "Noch eins für die Treppe. Hüpf, nicht anstellen.")),
                         trap(Landed(27.6f, 30f), Saw(33f, 8.4f, -8f, 0f), say("And one down the stairs. Up is the only way past it.", "Und eins die Treppe runter. Nur nach oben kommst du dran vorbei."), delay = 0.3f),
                     ),

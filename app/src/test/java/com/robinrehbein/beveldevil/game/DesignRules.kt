@@ -135,19 +135,28 @@ object DesignRules {
         return bot.world.time
     }
 
+    private fun fakeOverlap(a: Float, b: Float, windows: List<Pair<Float, Float>>): Float =
+        windows.sumOf { (s, e) -> maxOf(0f, minOf(b, e) - maxOf(a, s)).toDouble() }.toFloat()
+
+    private fun fakeDuration(bot: Bot): Float =
+        bot.fakeWindows.sumOf { (s, e) -> (e - s).toDouble() }.toFloat()
+
     /**
      * H3 as violations: the solution does not win, or wins faster than [min] seconds. Standing still does not make a
      * room longer: the solution is played a second time with every idle command skipped ([Bot.skipIdle]); if it still
      * wins, that (shorter) run is the one measured. Waits the room really needs make the second run lose and count.
+     * Cutscene time spent inside [Action.FakeWin] does not count towards [min].
      */
     fun cleanRunViolations(level: Level, round: Int, solution: Solution, min: Float): List<String> {
         val bot = play(level, round, solution)
         val where = "${level.name.en} round ${round + 1}"
         if (bot.world.state != WorldState.WON) return listOf("$where: the solution ends ${bot.world.state} at t=%.2f".format(bot.world.time))
-        if (bot.world.time < min) return listOf("$where: clean run %.2f s, needs %.0f s".format(bot.world.time, min))
-        val brisk = Bot(level, round, skipIdle = true).apply(solution).world
-        if (brisk.state == WorldState.WON && brisk.time < min) {
-            return listOf("$where: clean run %.2f s, but %.2f s without its idle waits, needs %.0f s".format(bot.world.time, brisk.time, min))
+        val playTime = bot.world.time - fakeDuration(bot)
+        if (playTime < min) return listOf("$where: clean run %.2f s, needs %.0f s".format(java.util.Locale.US, playTime, min))
+        val brisk = Bot(level, round, skipIdle = true).apply(solution)
+        val briskPlay = brisk.world.time - fakeDuration(brisk)
+        if (brisk.world.state == WorldState.WON && briskPlay < min) {
+            return listOf("$where: clean run %.2f s, but %.2f s without its idle waits, needs %.0f s".format(java.util.Locale.US, playTime, briskPlay, min))
         }
         return emptyList()
     }
@@ -602,14 +611,18 @@ object DesignRules {
         val w = bot.world
         val run = if (bot.skipIdle) " (without its idle waits, which the room does not need)" else ""
         val marks = (listOf(0f) + counted(bot, level, round, solution).filter { it.real }.map { it.time } + w.time).sorted()
-        for ((a, b) in marks.zipWithNext()) if (b - a > GAP + 1e-3f) {
-            val what = if (a == 0f && b == w.time) "start to door" else if (a == 0f) "start to first trap" else if (b == w.time) "last trap to door" else "between traps"
-            out += "$where: no real trap for %.2f s (t=%.2f–%.2f, %s; max %.1f s)%s".format(b - a, a, b, what, GAP, run)
+        for ((a, b) in marks.zipWithNext()) {
+            val gap = (b - a) - fakeOverlap(a, b, bot.fakeWindows)
+            if (gap > GAP + 1e-3f) {
+                val what = if (a == 0f && b == w.time) "start to door" else if (a == 0f) "start to first trap" else if (b == w.time) "last trap to door" else "between traps"
+                out += "$where: no real trap for %.2f s (t=%.2f–%.2f, %s; max %.1f s)%s".format(java.util.Locale.US, gap, a, b, what, GAP, run)
+            }
         }
-        if (bot.idleTime > WAIT_SHARE * w.time + 1e-3f) {
-            out += "$where: stands still %.1f %% of the run (%.2f of %.2f s, max %.0f %%)".format(100 * bot.idleTime / w.time, bot.idleTime, w.time, 100 * WAIT_SHARE)
+        val activeTime = (w.time - fakeDuration(bot)).coerceAtLeast(Bot.DT)
+        if (bot.idleTime > WAIT_SHARE * activeTime + 1e-3f) {
+            out += "$where: stands still %.1f %% of the run (%.2f of %.2f s, max %.0f %%)".format(java.util.Locale.US, 100 * bot.idleTime / activeTime, bot.idleTime, activeTime, 100 * WAIT_SHARE)
         }
-        if (bot.longestIdle > WAIT_STRETCH + 1e-3f) out += "$where: stands still %.2f s in one go (max %.1f s)".format(bot.longestIdle, WAIT_STRETCH)
+        if (bot.longestIdle > WAIT_STRETCH + 1e-3f) out += "$where: stands still %.2f s in one go (max %.1f s)".format(java.util.Locale.US, bot.longestIdle, WAIT_STRETCH)
         return out
     }
 

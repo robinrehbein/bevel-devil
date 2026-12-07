@@ -1,6 +1,5 @@
-Version 0.6.0
-• World 3 "Circuit Board": 48 new levels with copper rails, hot plates and fans, plus a BIOS finale and a real ending
-• Music and sound reworked
-• Polish for controls, traps and visuals
-• Small bugs fixed, Mephi is offended
-• Short ads between levels, plus an optional ad to skip a level; a one-time purchase removes all ads
+Version 2.1.0
+• New: Endless Mode ("Daemon Loop") & Daily Run with 5 lives, mirrored rooms, custom templates, and Mephi mutators
+• All 144 campaign levels and 47 rematches now have complete EN/DE hints
+• World 2 & World 3 polish: tighter pacing and sharper trap signatures
+• Fake win returns in World 1-33 ("Clear Road")

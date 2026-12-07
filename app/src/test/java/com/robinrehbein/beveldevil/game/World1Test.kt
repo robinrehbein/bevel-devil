@@ -24,7 +24,7 @@ class World1Test {
         if (g.visible) 0f else k.period - k.cycle(time - g.blinkT0)
     }
 
-    private fun actions(l: Level) = l.start + l.traps.flatMap { it.actions }
+    private fun actions(l: Level) = (l.start + l.traps.flatMap { it.actions }).flatMap { it.flat() }
 
     // ---------- structure ----------
 
@@ -65,7 +65,7 @@ class World1Test {
         World1.levels.forEachIndexed { i, l ->
             l.rounds.forEachIndexed { k, r ->
                 if (r.traps.isNotEmpty()) {
-                    val plays = r.traps.sumOf { t -> t.actions.count { it is Action.Play || it is Action.Bluff } }
+                    val plays = actions(r).count { it is Action.Play || it is Action.Bluff }
                     assertEquals("level ${i + 1} round ${k + 1} should play exactly one card", 1, plays)
                 }
             }
@@ -118,7 +118,7 @@ class World1Test {
             a is Action.FakeWin || a is Action.PauseTrap || a is Action.FrameCrack || a is Action.Flip || a is Action.Roll || a is Action.Ghost
         }
         assertTrue((World1Part1.levels + World1Part2.levels).none { l -> actions(l).any(meta) })
-        assertEquals(setOf("PauseTrap", "FrameCrack", "Flip"),
+        assertEquals(setOf("FakeWin", "PauseTrap", "FrameCrack", "Flip"),
             World1Part3.levels.flatMap { l -> actions(l).filter(meta).map { it::class.simpleName!! } }.toSet())
     }
 
@@ -412,6 +412,10 @@ class World1Test {
     @Test fun level33TheEndOfTheRoadIsALie() {
         val run = b(33).also(World1DesignTest.SOLUTIONS.getValue(33)[0]).also { it.expect(WorldState.WON) }
         assertEquals(1, run.world.room)
+        assertEquals(1, run.fakeWindows.size)
+        val (fakeStart, fakeEnd) = run.fakeWindows.single()
+        assertEquals(Twists.FAKE_DELAY + Twists.FAKE_CLEAR, fakeEnd - fakeStart, 0.05f)
+        println("W1-33 Clear Road fakeWindows=$fakeStart..$fakeEnd totalTime=${run.world.time}")
         assertTrue("the door slipped into the second room", run.world.door.box.cx > 32f)
         val pressed = b(48).hopR(2.5f, 0.5f).hopR(4.7f, 0.5f).rightTo(8.4f).waitFor { it.group('S').oy >= 7.5f }.rightTo(11.8f)
             .waitFor { it.ropeUpE(14f, 0f, from = 0.643f, to = 0.843f) }.rightUntil { it.pads[0].down }.right(0.6f).waitFor { it.group('V').oy >= 11.5f }.rightTo(28.6f)
