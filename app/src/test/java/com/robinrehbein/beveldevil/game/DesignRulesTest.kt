@@ -1041,6 +1041,61 @@ class DesignRulesTest {
     }
 
     @Test
+    fun fakeWinCutsceneDoesNotCauseFalseDensityFailureWhileRealGapsStillFail() {
+        val fakeRoom = Level(
+            T("Demo: FakeWin", "Demo: FakeWin"),
+            T("Go.", "Los."),
+            traps = listOf(
+                trap(Trigger.PastX(5f), Action.Fall('a')),
+                trap(Trigger.AtDoor, Action.FakeWin(FakeEnd.CLEAR, null, listOf(Action.DoorTo(26, 14, speed = 30f)))),
+            ),
+        ) {
+            border(); floor()
+            fill(8..10, 15..17, 'a')
+            put(2, 14, 'P'); put(18, 14, 'D')
+        }
+        val run: Solution = {
+            hopR(6.5f).rightUntil(6f) { it.fake != null }.rightUntil(6f) { it.fake == null && it.player.grounded && it.door.box.x > 24f }.rightTo(27f)
+        }
+        val bot = DesignRules.cleanRun(fakeRoom, 0, run)
+        bot.expect(WorldState.WON)
+        assertEquals(1, bot.fakeWindows.size)
+        val fakeDur = bot.fakeWindows.single().let { it.second - it.first }
+        assertEquals(Twists.FAKE_DELAY + Twists.FAKE_CLEAR, fakeDur, 0.05f)
+        // Gameplay duration is under 4s (the 3.4s cutscene does not pad minDuration)
+        assertEquals(emptyList<String>(), DesignRules.densityViolations(fakeRoom, 0, run, 2f))
+        assertTrue(DesignRules.cleanRunViolations(fakeRoom, 0, run, 4f).any { "needs 4 s" in it })
+        // WAIT_SHARE is also checked against active gameplay time (excluding FakeWin): a required wait that exceeds
+        // 40% of active gameplay time (but would look <40% if FakeWin's 3.4s were included) still fails H3
+        val idleFakeRoom = Level(
+            T("Demo: IdleFakeWin", "Demo: IdleFakeWin"),
+            T("Go.", "Los."),
+            legend = mapOf('b' to Glyph(spike = false, hidden = true)),
+            traps = listOf(
+                trap(Trigger.PastX(4f), Action.Fall('a')),
+                trap(Trigger.After(2.25f), Action.Show('b')),
+                trap(Trigger.AtDoor, Action.FakeWin(FakeEnd.CLEAR, null, listOf(Action.DoorTo(17, 14, speed = 30f)))),
+            ),
+        ) {
+            border(); floor()
+            fill(6..7, 15..17, 'a')
+            pit(10..11); fill(10..11, 15..15, 'b')
+            put(2, 14, 'P'); put(14, 14, 'D')
+        }
+        val idleFakeRun: Solution = {
+            hopR(5.0f).rightTo(9.2f).waitFor { it.group('b').visible }.rightUntil(6f) { it.fake != null }
+                .rightUntil(6f) { it.fake == null && it.player.grounded && it.door.box.x > 16f }.rightTo(18f)
+        }
+        val idleFakeViolations = DesignRules.densityViolations(idleFakeRoom, 0, idleFakeRun, 0f)
+        assertTrue(idleFakeViolations.joinToString("\n"), idleFakeViolations.any { "% of the run" in it })
+        // A genuine >2.5s gameplay gap without FakeWin still fails H3
+        val slowGap = corner(trap(Trigger.PastX(5f), Action.Fall('a'))) { fill(8..10, 15..17, 'a') }
+        val slowRun: Solution = { hopR(6.5f).rightTo(29.5f) }
+        val gapViolations = DesignRules.densityViolations(slowGap, 0, slowRun, 0f)
+        assertTrue(gapViolations.joinToString("\n"), gapViolations.any { "no real trap for" in it && "last trap to door" in it })
+    }
+
+    @Test
     fun theNewRoundRulesHaveTheirLetters() {
         assertEquals("ABCDEFGHIJKLMNOPQ", DesignRules.ROUND_RULES)
         assertEquals(10f, DesignRules.DOOR_DX)

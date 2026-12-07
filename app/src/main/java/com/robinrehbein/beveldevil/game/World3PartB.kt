@@ -69,8 +69,8 @@ object World3PartB {
             name = T("Metronome", "Metronom"),
             intro = T("Step to the beat. Mine.", "Tritt im Takt. In meinem."),
             traps = listOf(
-                trap(Landed(7.5f, 12.6f), Clock('b', on = 2.2f, off = 1.0f, phase = 1.8f), say("The metronome starts when you step up. Not before.", "Das Metronom startet, wenn du aufsteigst. Nicht vorher.")),
-                trap(Touch('b'), Clock('c', on = 1.4f, off = 60f, phase = 60.4f), say("Stone three clocks in. Late, as ever.", "Stein drei stempelt ein. Wie immer zu spät.")),
+                trap(Landed(7.5f, 12.6f), Clock('b', on = 2.0f, off = 0.7f, phase = 1.85f), say("The metronome starts when you step up. Not before.", "Das Metronom startet, wenn du aufsteigst. Nicht vorher.")),
+                trap(Touch('b'), Clock('c', on = 1.4f, off = 60f, phase = 60.9f), say("Stone three clocks in. Late, as ever.", "Stein drei stempelt ein. Wie immer zu spät.")),
                 trap(Touch('c'), Clock('c', on = 1.0f, off = 60f), say("The island has a shift too. A short one.", "Die Insel hat auch Schicht. Eine kurze.")),
                 trap(Landed(15.5f, 19.5f), Play(Card.SHY_DOOR), DoorTo(30, 8), say("The door took the stairs. It does that.", "Die Tür hat die Treppe genommen. Macht sie öfter.")),
                 trap(Landed(21.5f, 27.5f), Clock('p', on = 2.0f, off = 60f), say("The stairs keep time too. Badly.", "Auch die Treppe hält den Takt. Schlecht.")),
@@ -126,8 +126,8 @@ object World3PartB {
             traps = listOf(
                 trap(Pressed('1'), say("Nothing happened. Suspicious, isn't it?", "Nichts passiert. Verdächtig, oder?")),
                 trap(Zone(19.5f, 12f, 23.5f, 15f), Fall('d'), say("Hurry up. Nobody likes standing under a ceiling.", "Beeil dich. Niemand steht gern unter einer Decke."), delay = 0.4f),
-                trap(BeforeX(19.5f), Fall('c'), say("The button was a decoy. The ceiling is real.", "Der Knopf war Attrappe. Die Decke ist echt.")),
-                trap(Zone(8.9f, 10f, 14.1f, 12.5f), Play(Card.DEVIL_SAW), Saw(-1f, 14.4f, 8f, 0f), say("Delivery! One blade, rolling, no returns.", "Lieferung! Ein Blatt, rollend, Rückgabe ausgeschlossen.")),
+                trap(BeforeX(20.5f), Fall('c'), say("The button was a decoy. The ceiling is real.", "Der Knopf war Attrappe. Die Decke ist echt.")),
+                trap(Zone(8.9f, 10f, 14.1f, 12.5f), Play(Card.DEVIL_SAW), Saw(-0.5f, 14.4f, 8.5f, 0f), say("Delivery! One blade, rolling, no returns.", "Lieferung! Ein Blatt, rollend, Rückgabe ausgeschlossen.")),
             ),
             hint = T("Run under the low slab. Do not run under the high one: stand next to it and let it land.", "Unter der niedrigen Platte durchrennen. Unter die hohe nicht: daneben stehen und sie landen lassen."),
             rematch = listOf(
@@ -138,8 +138,8 @@ object World3PartB {
                     traps = listOf(
                         trap(Zone(19.5f, 12f, 23.5f, 15f), Fall('d'), say("Hurry up. Nobody likes standing under a ceiling.", "Beeil dich. Niemand steht gern unter einer Decke."), delay = 0.4f),
                         trap(BeforeX(19.5f), Bluff(Card.DEVIL_SAW), say("A second blade. Cancelled: budget cuts.", "Ein zweites Messer. Gestrichen: Sparmaßnahmen.")),
-                        trap(Pressed('1'), Fall('c'), say("Now it works. Mondays.", "Jetzt geht er. Montags eben."), delay = 0.9f),
-                        trap(Zone(8.9f, 10f, 14.1f, 12.5f), Saw(-1f, 14.4f, 8f, 0f), say("Delivery! One blade, rolling, no returns.", "Lieferung! Ein Blatt, rollend, Rückgabe ausgeschlossen.")),
+                        trap(Pressed('1'), Fall('c'), say("Now it works. Mondays.", "Jetzt geht er. Montags eben."), delay = 0.55f),
+                        trap(Zone(8.9f, 10f, 14.1f, 12.5f), Saw(-0.5f, 14.4f, 8.5f, 0f), say("Delivery! One blade, rolling, no returns.", "Lieferung! Ein Blatt, rollend, Rückgabe ausgeschlossen.")),
                     ),
                 ),
             ),

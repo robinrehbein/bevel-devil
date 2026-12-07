@@ -53,7 +53,7 @@ object World3RoomsC {
                 .rightUntil { w -> gx(w, 'G') > w.player.box.cx && gx(w, 'G') - w.player.box.cx <= 3.8f }.rightJump(0.55f).landRight().right(2f) },
         ),
         23 to listOf<Solution>(
-            { rightTo(5.2f).waitFor { it.player.grounded }.rightTo(6.8f).waitFor { landed(it, 'a', 1f) }.rightJump(0.55f).landRight()
+            { rightUntil { it.player.grounded && it.player.box.b > 14f }.waitFor { landed(it, 'a', 1f) }.rightJump(0.55f).landRight()
                 .rightTo(24.0f).waitFor { landed(it, 'e', 1f) }.rightJump(0.55f).landRight().rightJump(0.55f).landRight().right(1.5f) },
         ),
         24 to listOf<Solution>(

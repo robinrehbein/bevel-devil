@@ -18,7 +18,7 @@ object KitLock {
      * is deliberately not here: it may only shrink (docs/LEVEL_DESIGN_V2.md §9a), and deleting a line needs no new hash.
      */
     val HASHES = mapOf(
-        "DesignRules.kt" to "827117f98050586250084dab5812e44d6da199b7257e34933e4190951a5dbd11",
+        "DesignRules.kt" to "fdfc70dba6a6c91d7ed3bbf8d7904b10cbfe9a865564dfc058df73ed590ce17a",
         "DesignTestBase.kt" to "de858b4a146faaceef6114263b756d46df8635ae9f5dab823c950392544d849c",
         "NaiveProbes.kt" to "915788d33fe652b16fd4be4023576997e4c171fddc8051c851456c6d6c929dc6",
     )

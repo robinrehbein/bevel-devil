@@ -63,6 +63,8 @@ class Bot(level: Level, round: Int = 0, val slop: Slop = Slop.NONE, val skipIdle
     private var idleRun = 0f
     /** The traps that went off, grouped and weighed ([DesignRules.Moment]); filled as they spring. */
     val moments = ArrayList<DesignRules.Moment>()
+    /** The `[tStart, tEnd]` intervals (in world time) spent inside a [Action.FakeWin] cutscene. */
+    val fakeWindows = ArrayList<Pair<Float, Float>>()
     private var seen = 0
 
     /** Everything that happened to [world] since it was made, so an early [Slop] can play it again up to a cut. */
@@ -95,10 +97,27 @@ class Bot(level: Level, round: Int = 0, val slop: Slop = Slop.NONE, val skipIdle
         return out.map { "${it.first}${if (it.third) "^" else ""}" }
     }
 
+    private fun stepWorld(c: Controls) {
+        val t0 = world.time
+        val wasFake = world.fake != null
+        world.step(DT, c)
+        if (wasFake) {
+            val end = world.time
+            if (end > t0) {
+                val last = fakeWindows.lastOrNull()
+                if (last != null && kotlin.math.abs(last.second - t0) < 1e-4f) {
+                    fakeWindows[fakeWindows.size - 1] = last.first to end
+                } else {
+                    fakeWindows += t0 to end
+                }
+            }
+        }
+    }
+
     private fun step() {
         val idle = !input.left && !input.right && world.state == WorldState.PLAYING && world.fake == null
         log += Entry.Step(input.left, input.right, input.jump, input.jumpPressed, input.tilt, input.shake)
-        world.step(DT, input)
+        stepWorld(input)
         if (idle) { idleTime += DT; idleRun += DT; longestIdle = maxOf(longestIdle, idleRun) } else idleRun = 0f
         observe()
         val p = probe ?: return
@@ -127,7 +146,7 @@ class Bot(level: Level, round: Int = 0, val slop: Slop = Slop.NONE, val skipIdle
     /** One step without the probe (it is running), still logged and observed. */
     private fun stepPlain() {
         log += Entry.Step(input.left, input.right, input.jump, input.jumpPressed, input.tilt, input.shake)
-        world.step(DT, input)
+        stepWorld(input)
         observe()
     }
 
@@ -144,12 +163,13 @@ class Bot(level: Level, round: Int = 0, val slop: Slop = Slop.NONE, val skipIdle
         world = World(stage, past)
         seen = 0
         moments.clear()
+        fakeWindows.clear()
         val c = Controls()
         for (e in keep) {
             when (e) {
                 is Entry.Step -> {
                     c.left = e.left; c.right = e.right; c.jump = e.jump; c.jumpPressed = e.jumpPressed; c.tilt = e.tilt; c.shake = e.shake
-                    world.step(DT, c)
+                    stepWorld(c)
                 }
                 Entry.Pause -> world.pausePressed()
                 Entry.Resume -> world.resumed()
@@ -322,6 +342,7 @@ class Bot(level: Level, round: Int = 0, val slop: Slop = Slop.NONE, val skipIdle
         world = World(stage, past)
         log.clear()
         seen = 0
+        fakeWindows.clear()
         trace.append("--- retry\n")
         return this
     }

@@ -9,6 +9,8 @@ import com.robinrehbein.beveldevil.game.AdRules
 import com.robinrehbein.beveldevil.game.Monetization
 import com.robinrehbein.beveldevil.game.Card
 import com.robinrehbein.beveldevil.game.Demo
+import com.robinrehbein.beveldevil.game.EndlessMutator
+import com.robinrehbein.beveldevil.game.EndlessRun
 import com.robinrehbein.beveldevil.game.Bot
 import com.robinrehbein.beveldevil.game.Game
 import com.robinrehbein.beveldevil.game.HardwareDemos
@@ -978,6 +980,109 @@ class ScreenshotTest {
             game.input.right = false
             play(0.05f); save("28-bouncer-carpet-trap")
             play(0.3f); save("28-bouncer-carpet-trap-later")
+        }
+    }
+
+    @Test
+    fun endless() {
+        val three = sizes.take(3) // 20x9 (SIDE), 16x9 (OVERLAY), 4x3 (TOP)
+        val fakeAds = object : Monetization {
+            override var adsRemoved = false
+            override val canPurchase = true
+            override val privacyOptionsRequired = false
+            override fun rewardedReady() = true
+            override fun showInterstitial(closed: () -> Unit) = false
+            override fun showRewarded(closed: (Boolean) -> Unit) = false
+            override fun purchaseRemoveAds() {}
+            override fun showPrivacyOptions() {}
+        }
+        // Find a deterministic seed whose floor 4 has a non-NONE mutator (for banner + badge screenshots)
+        var mutSeed = 100L
+        while (true) {
+            val probe = EndlessRun(mutSeed)
+            repeat(3) { probe.onClear() }
+            if (probe.current.mutator != EndlessMutator.NONE) break
+            mutSeed++
+        }
+
+        fun winFloor(g: Game) {
+            var guard = 0
+            while (g.world!!.state != WorldState.WON && guard < 10) {
+                val w = g.world!!
+                w.player.box.x = w.door.box.x + w.door.box.w / 2f - w.player.box.w / 2f
+                w.player.box.y = w.door.box.y + w.door.box.h - w.player.box.h
+                run(g, 0.1f)
+                guard++
+            }
+            check(g.world!!.state == WorldState.WON)
+            run(g, Game.WIN_DELAY + 0.1f)
+        }
+
+        for (de in listOf(true, false)) {
+            Lang.german = de
+            val lang = if (de) "de" else "en"
+
+            // 1. Title screen (4 buttons: PLAY, ENDLESS, ALBUM, DAILY)
+            val titleGame = Game(MemoryProgress(), silent, fakeAds)
+            run(titleGame, 0.8f)
+            shoot("200-endless-title-$lang", titleGame, three)
+
+            // 2. Endless HUD normal (floor 1, after banner fades)
+            val hudGame = Game(MemoryProgress(), silent, fakeAds).apply { startEndless(seed = 42L) }
+            run(hudGame, 1.6f)
+            shoot("201-endless-hud-$lang", hudGame, three)
+
+            // 3. Endless HUD with mutator banner (t = 0.25s) and persistent mutator badge (t = 1.6s)
+            val mutGame = Game(MemoryProgress(), silent, fakeAds).apply { startEndless(seed = mutSeed) }
+            repeat(3) { winFloor(mutGame) }
+            mutGame.endless!!.onDeath()
+            run(mutGame, 0.25f)
+            shoot("202-endless-mutator-banner-$lang", mutGame, three)
+            run(mutGame, 1.4f)
+            shoot("203-endless-mutator-hud-$lang", mutGame, three)
+
+            // 4. ENDLESS_OVER screen with Continue button
+            val overGame = Game(MemoryProgress().apply { endlessBestStreak = 7 }, silent, fakeAds).apply {
+                startEndless(seed = mutSeed, daily = true)
+            }
+            repeat(4) { winFloor(overGame) }
+            repeat(EndlessRun.MAX_LIVES) {
+                val w = overGame.world!!
+                w.player.box.y = w.rows + 6f
+                run(overGame, Game.RESPAWN + 0.25f)
+            }
+            check(overGame.screen == Screen.ENDLESS_OVER)
+            shoot("204-endless-over-$lang", overGame, three)
+        }
+    }
+
+    @Test
+    fun fakeWinCampaign() {
+        for (de in listOf(true, false)) {
+            Lang.german = de
+            val lang = if (de) "de" else "en"
+            for (s in sizes.take(2)) {
+                val tag = if (s === sizes[0]) "" else "-${s.tag}"
+                Film(Game(MemoryProgress(), silent).apply { startLevel(32) }, s).apply {
+                    fun w() = game.world!!
+                    game.input.right = true
+                    play(3f) { w().player.box.cx >= 9.0f }
+                    game.input.jumpPressed = true; game.input.jump = true
+                    play(0.4f)
+                    game.input.jump = false
+                    play(2f) { w().player.grounded }
+                    play(6f) { w().saws.any { it.x > w().player.box.cx && it.x - w().player.box.cx <= 4.5f } }
+                    game.input.jumpPressed = true; game.input.jump = true
+                    play(0.5f)
+                    game.input.jump = false
+                    play(2f) { w().player.grounded }
+                    play(6f) { w().fake != null }
+                    game.input.right = false
+                    play(Twists.FAKE_DELAY + 1.2f)
+                    check(game.fakeShown)
+                    save("205-w1-33-fakewin-$lang$tag")
+                }
+            }
         }
     }
 }

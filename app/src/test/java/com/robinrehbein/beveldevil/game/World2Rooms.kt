@@ -97,14 +97,14 @@ object World2Rooms {
     fun l23(b: Bot) = b.hopR(5.3f).rightUntil { it.player.box.cx > 13f }.hopR(18.0f).rightUntil { it.group('c').oy < -3.9f }.leftTo(19f).left(1f)
 
     /** 24: stop short of the deck piece until it has slid into the gap, jump the gap it leaves, stop for the rack and hop it, along the deck and off the end, back left under the deck without stopping, hop the saw that comes down the hole, to the door. */
-    fun l24(b: Bot) = b.rightTo(7.4f).waitFor { it.group('a').ox > 2.9f }.hopR(8.4f, 0.5f).rightTo(16.8f).waitFor { it.group('c').oy > 3.9f }.hopR(17.6f, 0.5f).rightUntil { it.player.box.cx > 28f }.rightUntil { it.player.grounded && it.player.box.b > 14.5f }
-        .leftUntil { sawAheadLeft(it, 3.5f) }.leftJump(0.35f).landLeft().left(1.5f)
+    fun l24(b: Bot) = b.rightTo(4.8f).waitFor { it.group('a').ox > 1.9f }.rightJump(0.5f).landRight().rightTo(17.7f).waitFor { it.group('c').oy > 3.9f }.rightJump(0.5f).landRight().rightUntil { it.player.box.cx > 28f }.rightUntil { it.player.grounded && it.player.box.b > 14.5f }
+        .leftUntil { sawAheadLeft(it, 3.5f) }.leftJump(0.40f).landLeft().left(1.5f)
 
     // ---------- block B (25-32): the rebuilt rooms ----------
 
-    /** 25: onto the sinking node and straight off its end, hop straight on from the belt node, wait on the steady node until the floor is back, hop to it and on to the door. */
+    /** 25: onto the sinking node and straight off its end, hop straight on from the belt node, wait on the steady node until the floor is back, hop to it and hop the dropped block to the door. */
     fun l25(b: Bot) = b.rightTo(8.2f).rightJump(0.35f).landRight().rightJump(0.35f).landRight()
-        .waitFor { it.group('e').oy > 2f }.waitFor { it.group('e').oy < 0.05f }.right(2f)
+        .waitFor { it.group('e').oy > 2f }.waitFor { it.group('e').oy < 0.05f }.rightTo(22.4f).rightJump(0.35f).landRight().right(2f)
 
     /** 25, round 2: across the first node, onto the sinking second and straight on to the third; walk against its belt, let it carry you back and walk again until the last node is back, then run across it and hop off its end before it sinks. */
     fun l25r2(b: Bot): Bot {
@@ -130,16 +130,16 @@ object World2Rooms {
         .rightUntil { wallOnTheRight(it, 'S', 3.8f) }.rightJump(0.4f).landRight().rightTo(18.0f).rightJump(0.35f).landRight()
         .rightUntil { it.player.box.cx > 25.3f }.leftUntil { it.player.grounded && it.player.box.b > 14.5f }.hopL(17.9f).left(2.5f)
 
-    /** 27: stop as the first packet starts to fall (the belt carries you back), hop up onto it, back off the edge, onto the second, step down onto the lift, ride it up to the walkway and get off, let the belt hold you back while the last packet drops, hop it. */
+    /** 27: stop as the first packet starts to fall (the belt carries you back), hop up onto it, back off the edge, onto the second, step down onto the lift, ride it up to the walkway and get off, let the belt hold you back while the last packet drops, hop it, then hop the dropped tile before the door. */
     fun l27(b: Bot) = b.rightUntil { it.group('c').mode != GroupMode.IDLE }.waitFor { it.group('c').oy > 12.9f }.rightTo(4.8f).rightJump(0.3f).landRight()
         .waitFor { it.group('d').oy > 11.9f }.rightTo(9.5f).rightJump(0.3f).landRight()
         .rightTo(14.7f).waitFor { it.player.grounded && it.player.box.b > 14.5f }.waitFor { it.group('e').oy < -5.1f }.rightUntil { it.player.box.cx > 18.2f }
-        .rightUntil { it.group('f').oy > 0.1f }.waitFor { it.group('f').oy > 7.9f }.hopR(21.1f).right(3f)
+        .rightUntil { it.group('f').oy > 0.1f }.waitFor { it.group('f').oy > 7.9f }.hopR(21.1f).rightTo(24.6f).rightJump(0.22f).landRight().rightTo(29.4f).leftTo(29.4f)
 
     /** 28: into the tunnel, out of it in front of the first gate; wait for each gate to go dark, cross, on into the second tunnel, and back along the walkway to the door. */
-    fun l28(b: Bot) = b.rightUntil { it.player.box.cx > 13.3f }.wait(0.05f).waitFor(cond = clear('M')).rightUntil { it.player.box.cx > 17.8f }
-        .wait(0.05f).waitFor(cond = clear('N')).rightUntil { it.player.box.cx > 22.8f }.wait(0.05f).waitFor(cond = clear('P')).rightUntil { it.player.box.b < 9.5f }
-        .leftUntil { it.player.box.cx < 19.6f }.wait(0.05f).waitFor(cond = clear('O')).leftTo(13.0f).leftJump(0.35f).landLeft().left(1f)
+    fun l28(b: Bot) = b.rightUntil { it.player.box.cx > 10.6f }.wait(0.05f).waitFor(cond = clear('M')).rightUntil { it.player.box.cx > 18.8f }
+        .wait(0.03f).waitFor(cond = clear('N')).rightUntil { it.player.box.cx > 23.0f }.wait(0.03f).waitFor(cond = clear('P')).rightUntil { it.player.box.b < 9.5f }
+        .leftUntil { it.player.box.cx < 24.5f }.wait(0.03f).waitFor(cond = clear('O')).leftTo(18.6f).leftJump(0.35f).landLeft().left(2f)
 
     /** The pendulum saw at [x] stays clear of the lane (up, not coming down) for the next [from]..[to] seconds. */
     fun pendulumCalm(w: World, x: Float, from: Float = 0.1f, to: Float = 0.5f, yMax: Float = 12.2f): Boolean {
@@ -166,11 +166,11 @@ object World2Rooms {
         return (0..6).all { k -> b.solidAt(w.time - g.blinkT0 + from + (to - from) * k / 6f) }
     }
 
-    /** 31: wait on the deck for the first stone, hop over the three stones as each one is up, off the end of the deck, and back left along the lane to the door. */
+    /** 31: wait on the deck for the first stone, hop over the three stones as each one is up, off the end of the deck, and back left along the lane (hop the sunken floor) to the door. */
     fun l31(b: Bot) = b.rightTo(7.5f).waitFor { stoneUp(it, 's', 0.3f, 0.75f) }.rightJump(0.35f).landRight()
         .rightTo(12.5f).waitFor { stoneUp(it, 't', 0.3f, 0.75f) }.rightJump(0.35f).landRight()
         .rightTo(17.4f).waitFor { stoneUp(it, 'u', 0.3f, 0.75f) }.rightJump(0.35f).landRight()
-        .rightUntil { it.player.box.cx > 27.4f }.leftUntil { it.player.grounded && it.player.box.b > 14.5f }.left(2.5f)
+        .rightUntil { it.player.box.cx > 27.4f }.leftUntil { it.player.grounded && it.player.box.b > 14.5f }.hopL(22.4f).left(2.5f)
 
     /** 32: along the belt, hop the LED, through the tunnel, hop the belt that turns, up the tunnel to the deck, back left (hop the LED, hop the belt that turns up), onto the switch, down to the lane, hop the spikes, the same way again, and let the belt carry you into the second tunnel. */
     fun l32(b: Bot) = b.hopR(7.4f).rightUntil { it.player.box.cx > 16.9f }.rightJump(0.35f).landRight()

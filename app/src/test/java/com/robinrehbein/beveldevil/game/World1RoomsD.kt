@@ -13,9 +13,9 @@ object World1RoomsD {
     fun World.pieceLanded(i: Int, oy: Float): Boolean = cracks.getOrNull(i)?.group?.oy?.let { it >= oy - 0.05f } == true
 
     val solutions: Map<Int, List<Solution>> = mapOf(
-        // 33: hop the strip, hop the oncoming saw, through the breach, board the ferry and hop off it at once; rematch: the rope, the strips, the ferry
+        // 33: hop the strip, hop the oncoming saw, hit the fake win, through the breach, board the ferry and hop off it at once; rematch: the rope, the strips, the ferry
         33 to listOf<Solution>(
-            { hopR(9.0f, 0.4f).rightUntilSaw(4.5f).rightJump(0.5f).landRight().rightUntil(4f) { it.cracks.isNotEmpty() }
+            { hopR(9.0f, 0.4f).rightUntilSaw(4.5f).rightJump(0.5f).landRight().rightUntil(6f) { it.cracks.isNotEmpty() }
                 .rightUntil(3f) { it.cracks.any { c -> c.fell } }.rightUntilSaw(4.5f).rightJump(0.5f).landRight().rightTo(roomX(1, 9.9f)).rightJump(0.4f).landRight()
                 .rightJump(0.35f).landRight().right(3f) },
             { rightTo(16.6f).waitFor { it.ropeUp(19.5f, 1.4f) }.hopR(23.8f, 0.4f).rightUntil(4f) { it.cracks.any { c -> c.fell } }.hopR(roomX(1, 4.6f), 0.4f).rightTo(roomX(1, 10.4f)).rightJump(0.4f).landRight()

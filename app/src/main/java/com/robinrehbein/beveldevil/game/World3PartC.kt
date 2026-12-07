@@ -236,9 +236,9 @@ object World3PartC {
             intro = T("Please take a seat. You will be called.", "Bitte nehmen Sie Platz. Sie werden aufgerufen."),
             start = listOf(Heat('p', rise = 1.0f)),
             traps = listOf(
-                trap(Landed(4.4f, 8f), Play(Card.HEADBUTT), Fall('a'), say("Number one, please.", "Nummer eins, bitte."), delay = 0.85f),
+                trap(Landed(4.4f, 9.2f), Play(Card.HEADBUTT), Fall('a'), say("Number one, please.", "Nummer eins, bitte."), delay = 0.45f),
                 trap(Zone(17f, 11f, 21f, 15f), Fall('m'), say("Number two. I did not say wait this time.", "Nummer zwei. Diesmal hatte ich nicht gesagt, Sie sollen warten."), delay = 0.45f),
-                trap(Zone(23f, 11f, 26f, 15f), Fall('e'), say("Number three. Take the stairs.", "Nummer drei. Nehmen Sie die Treppe."), delay = 0.65f),
+                trap(Zone(23f, 11f, 26f, 15f), Fall('e'), say("Number three. Take the stairs.", "Nummer drei. Nehmen Sie die Treppe."), delay = 0.45f),
             ),
             hint = T("Some of them want you to wait for them to land, one wants you gone before it does. Wait where it falls ahead of you, run where it falls behind.", "Manche wollen, dass du wartest, bis sie unten liegen, eine will, dass du weg bist, bevor sie fällt. Warte, wo sie vor dir fällt, lauf, wo sie hinter dir fällt."),
         ) {
@@ -258,11 +258,11 @@ object World3PartC {
         Level(
             name = T("Cooling Fins", "Kühlrippen"),
             intro = T("Nice view from up there.", "Schöne Aussicht von da oben."),
-            start = listOf(Heat('a', rise = 0.8f, cool = 1.3f), Heat('b', rise = 0.8f, cool = 1.3f), Circuit('Z', on = false)),
+            start = listOf(Heat('a', rise = 0.7f, cool = 0.8f), Heat('b', rise = 0.7f, cool = 0.8f), Circuit('Z', on = false)),
             traps = listOf(
                 trap(Landed(19.5f, 28f), HeatSpike('a', 1f), say("Fins upgraded: now with extra heat.", "Rippen aufgerüstet: jetzt mit Extrawärme.")),
-                trap(Touch('w'), HeatSpike('b', 1f), Heat('w', rise = 1.8f, cool = 1.7f), say("The second set was just plugged in. So was the stone.", "Der zweite Satz wurde gerade eingesteckt. Der Stein auch.")),
-                trap(Zone(8f, 13f, 9.9f, 15.2f), Play(Card.SHORT_CIRCUIT), Clock('Z', on = 0.7f, off = 2.0f), say("The last set is wired differently. It blinks. Politely.", "Der letzte Satz ist anders verdrahtet. Er blinkt. Höflich.")),
+                trap(Touch('w'), HeatSpike('b', 1f), Heat('w', rise = 1.4f, cool = 1.3f), say("The second set was just plugged in. So was the stone.", "Der zweite Satz wurde gerade eingesteckt. Der Stein auch.")),
+                trap(Zone(8f, 13f, 9.9f, 15.2f), Play(Card.SHORT_CIRCUIT), Clock('Z', on = 0.45f, off = 2.0f), say("The last set is wired differently. It blinks. Politely.", "Der letzte Satz ist anders verdrahtet. Er blinkt. Höflich.")),
             ),
             hint = T("Wait until the fins have cooled, but not too long: the stone between them warms up as well. The last set pulses: cross it while it is dark.", "Warte, bis die Rippen abgekühlt sind, aber nicht zu lange: Der Stein dazwischen wird auch warm. Der letzte Satz pulsiert: lauf drüber, solange er dunkel ist."),
         ) {

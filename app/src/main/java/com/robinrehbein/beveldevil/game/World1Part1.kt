@@ -121,6 +121,7 @@ object World1Part1 {
         Level(
             name = T("House Rules", "Hausordnung"),
             intro = T("The floor here is a bit shaky. Watch your feet.", "Der Boden hier ist etwas wackelig. Schau auf deine Füße."),
+            hint = T("That ceiling slab falls ahead of you, and another drops where you stopped. Step back, let it land, then climb over.", "Die Deckenplatte fällt vor dir, und noch eine fällt auf deinen Warteplatz. Geh ein Stück zurück, lass sie landen, und klettere drüber."),
             traps = listOf(
                 trap(PastX(13.1f), Play(Card.HEADBUTT), Fall('c'), Say(T("Ceiling delivery!", "Deckenlieferung!"))),
                 trap(PastX(13.1f), Fall('b'), Say(T("And one for whoever waits.", "Und eins für alle, die warten.")), delay = 0.9f),
@@ -132,6 +133,7 @@ object World1Part1 {
             rematch = listOf(
                 Round(
                     T("Rematch. Same ceiling, new grudge.", "Revanche. Gleiche Decke, frischer Groll."),
+                    hint = T("The first slab only rattles. Keep walking, stop for the third, and jump it before the next one joins you.", "Die erste Platte klappert nur. Geh weiter, bleib vor der dritten stehen und spring drüber, bevor die nächste nachkommt."),
                     traps = listOf(
                         trap(PastX(13.1f), Shake(0.5f), Say(T("Flinched. Cute.", "Gezuckt. Niedlich."))),
                         trap(PastX(13.1f), Fall('b'), delay = 0.45f),
@@ -171,6 +173,7 @@ object World1Part1 {
         Level(
             name = T("Cozy", "Gemütlich"),
             intro = T("Take your time.", "Lass dir ruhig Zeit."),
+            hint = T("Outrun the saw behind you, jump the floor before it gives way, and save a hop for the saw from the front.", "Lauf der Säge hinter dir davon, spring über den Boden, bevor er nachgibt, und heb dir einen Sprung für die Säge von vorn auf."),
             legend = mapOf('A' to hiddenSpike),
             traps = listOf(
                 trap(PastX(5f), Play(Card.DEVIL_SAW), Saw(-1.5f, 14.4f, 6.5f, 0f, 0.62f), Say(T("It only wants a hug!", "Sie will nur kuscheln!"))),

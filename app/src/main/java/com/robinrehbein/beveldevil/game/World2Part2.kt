@@ -300,17 +300,17 @@ object World2Part2 {
             name = T("Uplink", "Uplink"),
             intro = T("The uplink is in the basement. So is the elevator.", "Der Uplink ist im Keller. Der Aufzug auch."),
             traps = listOf(
-                trap(PastX(4.5f), Move('a', 3f, 0f, 12f), say("Packet reordered. Your floor arrives out of sequence.", "Paket umsortiert. Dein Boden kommt in falscher Reihenfolge an."), delay = 0.1f),
+                trap(After(0.65f), Move('a', 2f, 0f, 16f), say("Packet reordered. Your floor arrives out of sequence.", "Paket umsortiert. Dein Boden kommt in falscher Reihenfolge an.")),
                 trap(PastX(16.6f), Move('c', 0f, 4f, 14f), say("A rack for you. Delivered from above.", "Ein Rack für dich. Von oben geliefert."), delay = 0.15f),
-                trap(Zone(19f, 12.5f, 26.9f, 15.5f), Move('r', 0f, 6f, 3.6f), say("Uplink full. Try the downlink.", "Uplink voll. Versuch's mit dem Downlink.")),
-                trap(Landed(26f, 31f), Play(Card.DEVIL_SAW), PathSaw(12f, 10f to 6.5f, 10f to 14.4f, 30f to 14.4f), say("Downlink traffic. It came through your hole.", "Downlink-Verkehr. Er kam durch dein Loch.")),
+                trap(Zone(22f, 12.5f, 26.9f, 15.5f), Move('r', 0f, 6f, 4.8f), say("Uplink full. Try the downlink.", "Uplink voll. Versuch's mit dem Downlink.")),
+                trap(Landed(23f, 31f), Play(Card.DEVIL_SAW), PathSaw(15f, 10f to 6.5f, 10f to 14.4f, 30f to 14.4f), say("Downlink traffic. It came through your hole.", "Downlink-Verkehr. Er kam durch dein Loch.")),
             ),
             hint = T("The gap in the deck moves: stop when it does, then jump it. Under the deck, keep running, and hop what comes down the hole.", "Die Lücke im Deck wandert: Bleib stehen, wenn sie es tut, dann spring. Unter dem Deck: weiterlaufen, und spring über das, was durchs Loch kommt."),
         ) {
             border(); floor()
-            fill(0..26, 6..6); fill(9..11, 6..6, 'a'); fill(12..14, 6..6, '.')
+            fill(0..26, 6..6); fill(6..7, 6..6, 'a'); fill(8..9, 6..6, '.')
             leds(8..14); fill(19..20, 1..1, 'c')
-            fill(19..26, 7..8, 'r')
+            fill(22..26, 7..8, 'r')
             spawn(1, 5); door(16, 14); bits(24)
         },
 
@@ -322,13 +322,13 @@ object World2Part2 {
             name = T("Load Balancer", "Lastverteiler"),
             intro = T("I distribute the load evenly. Onto you.", "Ich verteile die Last gleichmäßig. Auf dich."),
             traps = listOf(
-                trap(Touch('a'), Play(Card.HEADBUTT), Move('a', 0f, 3f, 2.4f), say("Node 1 is overloaded.", "Knoten 1 ist überlastet.")),
+                trap(Touch('a'), Move('a', 0f, 3f, 2.4f), say("Node 1 is overloaded.", "Knoten 1 ist überlastet.")),
                 trap(Touch('b'), Belt('b', -6f), say("Node 2 passes the load back.", "Knoten 2 reicht die Last zurück.")),
                 trap(Landed(14.5f, 18f), Move('e', 0f, 2.5f, 10f), say("Node 4 is busy. Please hold.", "Knoten 4 ist besetzt. Bitte warten.")),
                 trap(Landed(14.5f, 18f), Move('e', 0f, -2.5f, 5f), delay = 0.9f),
-                trap(Touch('e'), Move('e', 0f, 3f, 6f), say("Node 4: maintenance window. Starts now.", "Knoten 4: Wartungsfenster. Beginnt jetzt."), delay = 1.05f),
+                trap(Touch('e'), Play(Card.HEADBUTT), Move('e', 0f, 3f, 6f), Move('k', 0f, 12f, 22f), say("Node 4: maintenance window. Starts now.", "Knoten 4: Wartungsfenster. Beginnt jetzt."), delay = 1.05f),
             ),
-            hint = T("Do not stop on the first two nodes. On the third, wait for the floor to come back.", "Bleib auf den ersten zwei Knoten nicht stehen. Auf dem dritten: warte, bis der Boden zurück ist."),
+            hint = T("Do not stop on the first two nodes. On the third, wait for the floor to come back, then hop the block that drops ahead.", "Bleib auf den ersten zwei Knoten nicht stehen. Auf dem dritten warte auf den Boden, dann spring über den Block, der vorn fällt."),
             // rematch: rebalanced against what worked: the first node holds now, the second sinks under you (hop straight on), and the third,
             // where you waited, is a belt that runs back toward the pit: you cannot stand and wait on it. Walk against it, let it carry you back,
             // walk again, until the floor in front of the door is back, and then over it at once: its maintenance window is shorter (hop off its end)
@@ -349,7 +349,7 @@ object World2Part2 {
             border(); floor()
             pit(5..24); fill(5..24, 17..17, '^')
             fill(5..8, 15..15, 'a'); fill(11..13, 15..15, 'b'); fill(15..17, 15..15, 'c')
-            fill(18..24, 15..15, 'e')
+            fill(18..24, 15..15, 'e'); fill(25..26, 1..2, 'k')
             spawn(1); door(29); bits(25)
         },
 
@@ -399,18 +399,20 @@ object World2Part2 {
         Level(
             name = T("DDoS", "DDoS"),
             intro = T("Light traffic today. Just you and the stairs.", "Heute wenig Verkehr. Nur du und die Treppe."),
-            start = listOf(Belt('b', -3f), Belt('l', -4f)),
+            start = listOf(Belt('b', -3f), Belt('l', -4f), Belt('g', -4f)),
             traps = listOf(
-                trap(PastX(5.9f), Play(Card.COLLAPSE), Move('c', 0f, 13f, 24f), say("10,000 packets per second.", "10.000 Pakete pro Sekunde."), delay = 0.1f),
+                trap(PastX(5.9f), Move('c', 0f, 13f, 24f), say("10,000 packets per second.", "10.000 Pakete pro Sekunde."), delay = 0.1f),
                 trap(Touch('c'), Move('d', 0f, 12f, 30f), say("Request 10,001.", "Anfrage 10.001.")),
                 trap(Touch('e'), Move('e', 0f, -14f, 6f), say("Request 10,002. It comes from below, and it does not stop.", "Anfrage 10.002. Die kommt von unten, und sie hält nicht an.")),
                 trap(PastX(19.5f), Move('f', 0f, 8f, 16f), say("And one more for the road.", "Und noch eins für unterwegs."), delay = 0.4f),
+                trap(Landed(22.0f, 25.9f), Play(Card.COLLAPSE), Move('g', 0f, 3f, 20f), say("Timeout on the last hop.", "Zeitüberschreitung beim letzten Sprung.")),
             ),
+            hint = T("Let each packet fall before you jump onto it, get off the lift at the walkway, and jump the last gap after the belt slows you.", "Lass jedes Paket fallen, bevor du draufspringst, steig am Steg vom Lift ab und spring nach der Drosselung über die letzte Lücke."),
         ) {
             border(); floor()
-            fill(3..24, 15..15, 'b')
+            fill(3..24, 15..15, 'b'); pit(26..27); fill(26..27, 17..17, '^')
             fill(8..10, 1..1, 'c'); fill(11..13, 1..2, 'd'); fill(14..16, 15..15, 'e'); put(23, 1, 'f')
-            fill(17..30, 10..10, 'l')
+            fill(17..30, 10..10, 'l'); fill(26..27, 10..10, 'g')
             spawn(1, 14); door(29, 9); bits(27)
         },
 
@@ -422,19 +424,20 @@ object World2Part2 {
         Level(
             name = T("Split Tunnel", "Split Tunnel"),
             intro = T("The tunnel is the only shortcut. I swear.", "Der Tunnel ist die einzige Abkürzung. Ich schwöre."),
-            start = listOf(Laser('F', 8 to 10, 8 to 14), Portal('1', 5 to 14, 11 to 14, twoWay = false), Portal('2', 28 to 14, 30 to 8, twoWay = false)),
+            start = listOf(Laser('F', 8 to 10, 8 to 14), Laser('M', 18 to 10, 18 to 14, on = 0.35f, off = 2.0f), Power('M', false), Portal('1', 5 to 14, 11 to 14, twoWay = false), Portal('2', 28 to 14, 30 to 8, twoWay = false)),
             traps = listOf(
-                trap(Zone(3.4f, 12f, 4.9f, 15f), Reroute('1', 13 to 14), say("Split tunnel: your exit has moved.", "Split Tunnel: Dein Ausgang ist umgezogen.")),
-                trap(Zone(12.4f, 12f, 13.8f, 15f), Play(Card.SPIKE_SEED), Laser('M', 17 to 10, 17 to 14, on = 0.4f, off = 2.0f, delay = 0.2f), say("IPS: tunnel detected. New rule installed.", "IPS: Tunnel erkannt. Neue Regel installiert.")),
-                trap(PastX(17.6f), Laser('N', 22 to 10, 22 to 14, on = 0.4f, off = 2.0f, delay = 0.3f), say("Rule 2. Same rhythm, other hole.", "Regel 2. Gleicher Takt, anderes Loch.")),
-                trap(PastX(22.6f), Laser('P', 26 to 10, 26 to 14, on = 0.4f, off = 2.0f, delay = 0.2f), say("Rule 3. I have a lot of rules.", "Regel 3. Ich habe viele Regeln.")),
-                trap(Zone(18f, 6f, 24f, 9f), Laser('O', 14 to 1, 14 to 8, on = 0.4f, off = 2.0f, delay = 0.9f), say("Rule 4. This one is a rule I made up just now.", "Regel 4. Diese Regel habe ich mir gerade ausgedacht.")),
-                trap(Zone(9.5f, 6f, 13.2f, 9.2f), Laser('T', 9 to 8, 13 to 8, delay = 0.3f), say("Rule 5: no loitering in front of the door.", "Regel 5: Kein Herumlungern vor der Tür.")),
+                trap(Zone(3.4f, 12f, 4.9f, 15f), Reroute('1', 11 to 14), say("Split tunnel: your exit has moved.", "Split Tunnel: Dein Ausgang ist umgezogen.")),
+                trap(Zone(10.4f, 12f, 12.2f, 15f), Play(Card.BIOS), Power('M', true), say("IPS: tunnel detected. New rule installed.", "IPS: Tunnel erkannt. Neue Regel installiert.")),
+                trap(PastX(18.5f), Laser('N', 22 to 10, 22 to 14, on = 0.35f, off = 2.0f, delay = 0.2f), say("Rule 2. Same rhythm, other hole.", "Regel 2. Gleicher Takt, anderes Loch.")),
+                trap(PastX(22.6f), Laser('P', 26 to 10, 26 to 14, on = 0.35f, off = 2.0f, delay = 0.1f), say("Rule 3. I have a lot of rules.", "Regel 3. Ich habe viele Regeln.")),
+                trap(Zone(24f, 6f, 29f, 9f), Laser('O', 21 to 1, 21 to 8, on = 0.4f, off = 2.0f, delay = 0.65f), say("Rule 4. This one is a rule I made up just now.", "Regel 4. Diese Regel habe ich mir gerade ausgedacht.")),
+                trap(Zone(15.5f, 6f, 19.5f, 9.2f), Laser('T', 15 to 8, 19 to 8, delay = 0.3f), say("Rule 5: no loitering in front of the door.", "Regel 5: Kein Herumlungern vor der Tür.")),
             ),
+            hint = T("The first tunnel moves its exit into the firewall gates. Wait for each dark beat, take the second tunnel up, and hop the tripwire before the door.", "Der erste Tunnel verlegt seinen Ausgang vor die Firewall-Tore. Warte auf jede Pause, nimm den zweiten Tunnel hoch und spring vor der Tür über den Stolperdraht."),
         ) {
             border(); floor()
             fill(2..30, 9..9)
-            spawn(); door(8, 8); bits(28)
+            spawn(); door(13, 8); bits(28)
         },
 
         // 29 — the race condition, a trap room (U7 the saw, U1 the floor): the lane ends in three steps up to the door, and the threads fight for
@@ -498,6 +501,7 @@ object World2Part2 {
                 trap(Zone(roomX(1, 6f), 1f, roomX(1, 9.5f), 9f), Reroute('c', roomX(1, 20) to 16), say("TTL 0. The backup route is gone, too.", "TTL 0. Die Ersatzroute ist auch weg."), delay = 2.5f),
                 trap(Landed(roomX(1, 24.5f), roomX(1, 27.5f)), Show('A'), say("Hop 3 of 3: spikes. Right where the link drops you.", "Hop 3 von 3: Spikes. Genau da, wo der Link dich absetzt."), delay = 0.4f),
             ),
+            hint = T("Jump the ledge gap before the door breaks through. Next room, the front portal goes home—take the back one under the ledge, then hop the spikes.", "Spring oben über die Lücke, bevor die Tür durchbricht. Im nächsten Raum führt das vordere Portal heim – nimm das hintere unterm Sims, dann über die Spikes."),
         ) {
             border(); floor()
             room(0) {
@@ -523,16 +527,18 @@ object World2Part2 {
             intro = T("No rush. I've got all day.", "Keine Hektik. Ich habe den ganzen Tag Zeit."),
             legend = mapOf('W' to Glyph(spike = true, dir = Dir.RIGHT), 'X' to Glyph(spike = true, dir = Dir.LEFT)),
             traps = listOf(
-                trap(PastX(5.5f), Play(Card.SINKING), Move('W', 13f, 0f, 3.2f), say("Detention. Sit down. Stay seated.", "Nachsitzen. Setzen. Sitzen bleiben.")),
+                trap(PastX(5.5f), Move('W', 13f, 0f, 3.2f), say("Detention. Sit down. Stay seated.", "Nachsitzen. Setzen. Sitzen bleiben.")),
                 trap(PastX(5f), Blink('s', 1.6f, 1.2f, phase = -1.2f), say("Please take a seat. The seat is leaving.", "Bitte nehmen Sie Platz. Der Platz geht gerade.")),
                 trap(Zone(11f, 6f, 14f, 8.5f), Blink('t', 1.6f, 1.2f, phase = -0.9f)),
                 trap(Zone(16f, 6f, 19f, 8.5f), Blink('u', 1.6f, 1.2f, phase = -0.9f)),
                 trap(Zone(26f, 12f, 31f, 15.5f), Move('X', -25f, 0f, 7f), say("The second class has to go home, too.", "Die zweite Klasse muss auch nach Hause.")),
                 trap(Zone(19f, 12f, 21f, 15.5f), Move('X', -25f, 0f, 9.5f), say("Oh, and they are in a hurry.", "Ach so, und sie haben es eilig.")),
+                trap(Landed(26.0f, 30.5f), Play(Card.SINKING), Move('a', 0f, 3f, 10f), say("Detention extended. The floor is leaving early.", "Nachsitzen verlängert. Der Boden geht früher.")),
             ),
-            hint = T("The wall is slower than you. The stones are not.", "Die Wand ist langsamer als du. Die Steine nicht."),
+            hint = T("The walls are slower than you, the stones are not. Watch the floor drop on your way back to the door.", "Die Wände sind langsamer als du, die Steine nicht. Auf dem Rückweg sackt der Boden noch weg."),
         ) {
             border(); floor()
+            pit(19..21); fill(19..21, 17..17, '^'); fill(19..21, 15..15, 'a')
             fill(1..2, 1..8, 'W'); fill(30..30, 10..14, 'X')
             fill(1..26, 9..9)
             fill(10..25, 9..9, '^')
@@ -571,6 +577,7 @@ object World2Part2 {
                 trap(Zone(26.5f, 6f, 31f, 9.3f), Show('A'), say("Broadcast storm.", "Broadcast-Sturm.")),
                 trap(Zone(0f, 9.6f, 3f, 13.5f), Reroute('1', 19 to 14), say("DNS changed. Tunnel 1 comes out further on now.", "DNS geändert. Tunnel 1 kommt jetzt weiter hinten raus."), delay = 1.2f),
             ),
+            hint = T("Wait out Tunnel 1's reboot, hop the reversed belt, ride Tunnel 3 to the switch upstairs, then head back down and wait for Tunnel 2.", "Warte den Neustart von Tunnel 1 ab, spring über das gedrehte Band, nimm Tunnel 3 hoch zum Schalter, dann runter und auf Tunnel 2 warten."),
         ) {
             border(); floor()
             fill(3..30, 9..9)

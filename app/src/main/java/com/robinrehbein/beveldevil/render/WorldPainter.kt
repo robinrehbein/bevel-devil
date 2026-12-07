@@ -90,7 +90,10 @@ class WorldPainter(px: Pixels) : Painter(px) {
 
     fun draw(game: Game, l: Layout) {
         val w = game.world ?: return
-        draw(w, game.time, game.heat, game.particles, l, themeOverride ?: Themes.forLevel(game.levelIndex))
+        val theme = themeOverride
+            ?: game.endless?.current?.let { Themes.of(it.worldNumber, it.localLevel) }
+            ?: Themes.forLevel(game.levelIndex)
+        draw(w, game.time, game.heat, game.particles, l, theme)
     }
 
     fun draw(w: World, t: Float, heat: Float, particles: List<Particle>, l: Layout, theme: Theme = Themes.HELL) {

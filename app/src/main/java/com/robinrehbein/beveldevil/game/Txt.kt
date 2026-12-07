@@ -60,4 +60,21 @@ object Txt {
     val adLoading = T("AD LOADING...", "WERBUNG LÄDT...")
     val adChoices = T("AD CHOICES", "WERBE-WAHL")
     val worldNo = T("WORLD %d", "WELT %d")
+    val endless = T("ENDLESS", "ENDLOS")
+    val daily = T("DAILY", "TAGESLAUF")
+    val endlessOver = T("RUN TERMINATED.", "LAUF BEENDET.")
+    val streak = T("STREAK", "SERIE")
+    val bestStreak = T("BEST", "REKORD")
+    val floor = T("FLOOR", "ETAGE")
+    val lives = T("LIVES", "LEBEN")
+    val bonusLife = T("+1 LIFE", "+1 LEBEN")
+    val again = T("AGAIN", "NOCHMAL")
+    val continueRun = T("CONTINUE", "WEITER")
+    val continueAd = T("CONTINUE: AD", "WEITER: WERBUNG")
+    val endlessQuips = listOf(
+        T("Out of lives. Back to square one.", "Keine Leben mehr. Zurück auf Los."),
+        T("Process out of memory. Run killed.", "Speicher voll. Lauf beendet."),
+        T("Nice streak. Shame about the spikes.", "Nette Serie. Schade um die Stacheln."),
+        T("Same time tomorrow? Wait, don't.", "Morgen wieder? Nein, lass gut sein."),
+    )
 }

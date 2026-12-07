@@ -548,11 +548,11 @@ class World2Test {
     @Test fun l23StandingOnTheExitLiftIsFatal() = b(23).rightUntil { it.player.box.cx > 11f }.hopR(15.8f).rightTo(27.2f).wait(2.5f).expect(WorldState.DEAD)
 
     // 24: the deck piece slides into the gap and the gap is where you run, a rack drops onto the deck, the deck comes down on the lane, a saw comes down the hole
-    private fun l24Top(b: Bot) = b.rightTo(7.4f).waitFor { it.group('a').ox > 2.9f }.hopR(8.4f, 0.5f).rightTo(16.8f).waitFor { it.group('c').oy > 3.9f }.hopR(17.6f, 0.5f)
+    private fun l24Top(b: Bot) = b.rightTo(4.8f).waitFor { it.group('a').ox > 1.9f }.rightJump(0.5f).landRight().rightTo(16.8f).waitFor { it.group('c').oy > 3.9f }.hopR(17.6f, 0.5f)
         .rightUntil { it.player.box.cx > 28f }.rightUntil { it.player.grounded && it.player.box.b > 14.5f }
     @Test fun l24RunningIntoTheMovedGapIsFatal() = b(24).right(3f).expect(WorldState.DEAD)
     @Test fun l24WaitingShortOfTheGapIsSafe() = b(24).rightTo(4.6f).wait(2f).expect(WorldState.PLAYING)
-    @Test fun l24RunningUnderTheRackIsFatal() = b(24).rightTo(7.4f).waitFor { it.group('a').ox > 2.9f }.hopR(8.4f, 0.5f).right(2f).expect(WorldState.DEAD)
+    @Test fun l24RunningUnderTheRackIsFatal() = b(24).rightTo(4.8f).waitFor { it.group('a').ox > 1.9f }.rightJump(0.5f).landRight().right(2f).expect(WorldState.DEAD)
     @Test fun l24StandingUnderTheDeckIsFatal() = l24Top(b(24)).leftTo(22f).wait(3f).expect(WorldState.DEAD)
     @Test fun l24RunningStraightIntoTheSawFromTheHoleIsFatal() = l24Top(b(24)).left(5f).expect(WorldState.DEAD)
 

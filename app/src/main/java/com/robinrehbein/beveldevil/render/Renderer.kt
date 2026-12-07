@@ -116,6 +116,7 @@ class Renderer(context: Context) {
             Screen.PAUSE -> { level(game, l); ui.pause(game, l); settings.extras(game, l) }
             Screen.CLEAR -> { level(game, l); ui.clear(game, l) }
             Screen.END -> if (game.endAge < Intro.endDuration) intro.ending(game, l) else { level(game, l); ui.end(game, l) }
+            Screen.ENDLESS_OVER -> { level(game, l); ui.endlessOver(game, l) }
             Screen.INTRO -> intro.intro(game, l)
             Screen.WORLD_INTRO -> intro.worldIntro(game, l)
         }

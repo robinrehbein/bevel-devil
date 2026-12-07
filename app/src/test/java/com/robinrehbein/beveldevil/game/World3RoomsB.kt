@@ -36,13 +36,13 @@ object World3RoomsB {
         12 to listOf<Solution>(
             // over the decoy button, under the low slab at a run, stop next to the high slab, climb it, wait out the blade on the wall
             { leftTo(17.8f)
-                .waitFor { w -> w.group('c').let { it.mode == GroupMode.IDLE && it.oy > 1.5f } }.wait(0.25f)
+                .waitFor { w -> w.group('c').let { it.mode == GroupMode.IDLE && it.oy > 1.5f } }
                 .leftJump(0.35f).landLeft().leftJump(0.55f).landLeft()
                 .waitFor { w -> w.saws.any { it.y > 12f } && w.saws.filter { it.y > 12f }.all { it.x > w.player.box.cx + 0.3f } }
                 .leftUntil { it.player.grounded && it.player.box.b > 14.5f }.leftTo(5.0f).left(0.5f) },
             // rematch: press the button under the slab, step out from under it, wait for the stair, then as before
             { leftTo(15.8f).rightTo(18.2f)
-                .waitFor { w -> w.group('c').let { it.mode == GroupMode.IDLE && it.oy > 1.5f } }.wait(0.25f)
+                .waitFor { w -> w.group('c').let { it.mode == GroupMode.IDLE && it.oy > 1.5f } }
                 .leftJump(0.35f).landLeft().leftJump(0.55f).landLeft()
                 .waitFor { w -> w.saws.any { it.y > 12f } && w.saws.filter { it.y > 12f }.all { it.x > w.player.box.cx + 0.3f } }
                 .leftUntil { it.player.grounded && it.player.box.b > 14.5f }.leftTo(5.0f).left(0.5f) },

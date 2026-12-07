@@ -1,0 +1,607 @@
+package com.robinrehbein.beveldevil.game
+
+import com.robinrehbein.beveldevil.render.Layout
+import com.robinrehbein.beveldevil.render.TS
+import java.time.LocalDate
+import kotlin.math.abs
+import kotlin.random.Random
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class EndlessTest {
+    private fun TemplateResult.toSolution(): Solution = {
+        for (step in steps) {
+            when (step) {
+                is TemplateStep.RightTo -> rightTo(step.x)
+                is TemplateStep.LeftTo -> leftTo(step.x)
+                is TemplateStep.HopR -> hopR(step.x, step.hold)
+                is TemplateStep.HopL -> hopL(step.x, step.hold)
+                is TemplateStep.Right -> right(step.seconds)
+                is TemplateStep.Left -> left(step.seconds)
+                is TemplateStep.Wait -> wait(step.seconds)
+                is TemplateStep.WaitGroupLanded -> waitFor { w ->
+                    w.group(step.group).let { it.mode == GroupMode.IDLE && it.oy > step.minOy }
+                }
+                is TemplateStep.WaitGroupRetracted -> {
+                    waitFor { w -> w.group(step.group).oy > step.peakOy }
+                    waitFor { w -> w.group(step.group).oy < 0.5f }
+                }
+                is TemplateStep.WaitLaserClear -> {
+                    wait(0.05f)
+                    waitFor(cond = World2Rooms.clear(step.id))
+                }
+                is TemplateStep.WaitCyBelow -> waitFor { it.player.box.cy < step.y }
+                is TemplateStep.RightUntilCyBelow -> rightUntil { it.player.box.cy < step.y }
+                is TemplateStep.RightUntilGroundedBottom -> rightUntil {
+                    it.player.grounded && it.player.box.b > step.minBottom
+                }
+                is TemplateStep.LeftUntilGroundedBottom -> leftUntil {
+                    it.player.grounded && it.player.box.b > step.minBottom
+                }
+                is TemplateStep.WaitUntilSawAway -> waitFor { w ->
+                    w.saws.none { it.path != null && it.y >= 4.5f }
+                }
+            }
+        }
+    }
+
+    /** Exact replica of LayoutTest's touch-button overlap check. */
+    private fun coveredByTouchControls(l: Layout, col: Int, row: Int, tall: Float): Boolean {
+        val c = l.controls
+        val pad = 3f * l.sc
+        val xs = if (c.stick) listOf(c.jumpX) else listOf(c.leftX, c.rightX, c.jumpX)
+        val x0 = (l.fx + col * TS) * l.sc.toFloat()
+        val x1 = x0 + TS * l.sc
+        val y1 = (l.fy + (row + 1) * TS) * l.sc.toFloat()
+        val y0 = y1 - tall * TS * l.sc
+        return xs.any { x0 < it + c.r + pad && x1 > it - c.r - pad && y0 < c.y + c.r + pad && y1 > c.y - c.r - pad }
+    }
+
+    private fun assertSpawnAndDoorClearOfControls(level: Level, label: String) {
+        val spots = ArrayList<Triple<String, Int, Int>>()
+        for (y in 0 until level.rows) for (x in 0 until level.cols) when (level.map.grid[y][x]) {
+            'P' -> spots += Triple("spawn", x, y)
+            'D' -> spots += Triple("door", x, y)
+        }
+        val actions = level.traps.flatMap { it.actions }.flatMap { it.flat() }
+        actions.filterIsInstance<Action.DoorTo>().filter { it.row <= 14 }.forEach {
+            spots += Triple("doorTo", it.col, it.row)
+        }
+        assertTrue("$label must have spawn and door", spots.any { it.first == "spawn" } && spots.any { it.first == "door" })
+        for ((w, h) in listOf(1920 to 1080, 2400 to 1080, 2340 to 1080, 2560 to 1080)) {
+            for (mirror in listOf(false, true)) {
+                val l = Layout()
+                l.controls.mirror = mirror
+                l.update(w, h, 2.75f)
+                for ((what, cx, cy) in spots) {
+                    assertTrue("$label $what ($cx,$cy) must have row <= 14", cy <= 14)
+                    assertFalse(
+                        "$label $what ($cx,$cy) under controls at ${w}x$h mirror=$mirror",
+                        coveredByTouchControls(l, Math.floorMod(cx, ROOM_COLS), cy, if (what == "spawn") 1f else 1.6f),
+                    )
+                }
+            }
+        }
+    }
+
+    @Test
+    fun endlessRunIsDeterministicAndRespectsPoolRules() {
+        val a = EndlessRun(seed = 123456L, isDaily = false, allowMotion = false)
+        val b = EndlessRun(seed = 123456L, isDaily = false, allowMotion = false)
+        val c = EndlessRun(seed = 987654L, isDaily = false, allowMotion = false)
+
+        val seenFloorsA = ArrayList<String>()
+        var sawDifference = false
+        for (floor in 1..20) {
+            assertEquals(floor, a.current.floor)
+            assertEquals(a.current.floor, b.current.floor)
+            assertEquals(a.current.worldNumber, b.current.worldNumber)
+            assertEquals(a.current.localLevel, b.current.localLevel)
+            assertEquals(a.current.mutator, b.current.mutator)
+            assertEquals(a.current.isTemplate, b.current.isTemplate)
+            assertEquals(a.current.level.name.en, b.current.level.name.en)
+            assertEquals(a.current.level.map.ascii(), b.current.level.map.ascii())
+            assertEquals(1, a.current.level.rooms)
+            assertFalse("motion disallowed when allowMotion=false", a.current.level.usesMotion)
+            val hasPauseTrap = (a.current.level.start + a.current.level.traps.flatMap { it.actions })
+                .flatMap { it.flat() }.any { it is Action.PauseTrap }
+            assertFalse("no PauseTrap in Endless", hasPauseTrap)
+            if (floor <= 3) assertEquals(EndlessMutator.NONE, a.current.mutator)
+            if (a.current.level.name.en != c.current.level.name.en || a.current.mutator != c.current.mutator) {
+                sawDifference = true
+            }
+            if (!a.current.isTemplate) {
+                seenFloorsA += "${a.current.worldNumber}-${a.current.localLevel}-${a.current.level.intro.en}"
+            }
+            a.onClear()
+            b.onClear()
+            c.onClear()
+        }
+        assertTrue("different seeds must diverge", sawDifference)
+        // Anti-repeat window >= 12 among campaign levels
+        for (i in seenFloorsA.indices) {
+            for (j in (i + 1) until minOf(i + 12, seenFloorsA.size)) {
+                assertNotEquals("campaign level repeated within 12 floors at $i and $j", seenFloorsA[i], seenFloorsA[j])
+            }
+        }
+    }
+
+    @Test
+    fun dailySeedAndDateKeyAreStable() {
+        val d1 = LocalDate.of(2026, 12, 7)
+        val d2 = LocalDate.of(2026, 12, 8)
+        assertEquals(EndlessRun.dailySeed(d1), EndlessRun.dailySeed(d1))
+        assertNotEquals(EndlessRun.dailySeed(d1), EndlessRun.dailySeed(d2))
+        assertEquals("2026-12-07", EndlessRun.dailyDateKey(d1))
+        assertEquals("2026-12-08", EndlessRun.dailyDateKey(d2))
+
+        val r1 = EndlessRun(EndlessRun.dailySeed(d1), isDaily = true)
+        val r2 = EndlessRun(EndlessRun.dailySeed(d1), isDaily = true)
+        for (i in 1..10) {
+            assertEquals(r1.current.level.map.ascii(), r2.current.level.map.ascii())
+            assertEquals(r1.current.mutator, r2.current.mutator)
+            r1.onClear()
+            r2.onClear()
+        }
+    }
+
+    @Test
+    fun livesBonusAndContinueWork() {
+        val run = EndlessRun(seed = 42L)
+        assertEquals(EndlessRun.START_LIVES, run.lives)
+        assertFalse(run.dead)
+
+        // Lose 2 lives -> 3 left
+        assertTrue(run.onDeath())
+        assertTrue(run.onDeath())
+        assertEquals(3, run.lives)
+
+        // Clear 4 times -> no bonus yet; 5th clear -> +1 life (4)
+        repeat(4) { assertFalse(run.onClear()) }
+        assertEquals(3, run.lives)
+        assertTrue(run.onClear())
+        assertEquals(4, run.lives)
+        assertEquals(5, run.cleared)
+
+        // Cannot exceed MAX_LIVES
+        repeat(5) { run.onClear() }
+        assertEquals(EndlessRun.MAX_LIVES, run.lives)
+        assertFalse(run.onClear())
+
+        // Lose all lives -> dead
+        repeat(EndlessRun.MAX_LIVES - 1) { assertTrue(run.onDeath()) }
+        assertFalse(run.onDeath())
+        assertTrue(run.dead)
+        assertEquals(0, run.lives)
+
+        // Continue works once
+        assertTrue(run.applyContinue())
+        assertTrue(run.continued)
+        assertFalse(run.dead)
+        assertEquals(1, run.lives)
+
+        // Cannot continue twice
+        assertFalse(run.onDeath())
+        assertTrue(run.dead)
+        assertFalse(run.applyContinue())
+    }
+
+    @Test
+    fun mirroredRepresentativeLevelsFromAllWorldsWin() {
+        // W1-3 (DoorTo, Move, Fall)
+        Bot(World1.levels[2].mirrored(), 0).apply {
+            hopL(32f - 21.2f).leftTo(32f - 26.5f).rightTo(32f - 24.3f).rightJump(0.35f).landRight()
+                .leftTo(32f - 21.3f).leftJump(0.35f).landLeft()
+                .leftTo(32f - 25.6f).leftJump(0.35f).landLeft().rightTo(32f - 23f).left(4f)
+        }.expect(WorldState.WON)
+
+        // W1-11 (PathSaw, Fall)
+        Bot(World1.levels[10].mirrored(), 0).apply {
+            rightTo(32f - 12.6f).rightJump(0.5f).landRight().right(1.0f).landRight().leftTo(32f - 2.3f)
+                .waitFor { w ->
+                    w.saws.any { s -> s.path != null && s.y in 15.6f..16.4f }
+                }
+                .leftJump(0.3f).landLeft().leftTo(32f - 8.4f).leftJump(0.45f).landLeft()
+                .leftTo(32f - 13.6f).leftJump(0.5f).landLeft().left(1.5f)
+        }.expect(WorldState.WON)
+
+        // W2-2 (Portal, Reroute, Power, Show)
+        Bot(World2.levels[1].mirrored(), 0).apply {
+            hopL(32f - 15.0f, 0.5f).hopL(32f - 21.9f).leftJump(0.4f).landLeft()
+                .leftUntil { it.player.box.cy < 11.5f }.rightUntil { it.player.box.cx > 32f - 20.4f }
+                .waitFor { w -> w.links.first { it.id == 'g' }.on }.rightUntil { it.player.box.cx > 32f - 5f }
+                .leftJump(0.4f).landLeft().leftJump(0.4f).landLeft().leftJump(0.4f).landLeft().leftJump(0.4f).landLeft().left(1f)
+        }.expect(WorldState.WON)
+
+        // W2-3 (DoorTo trail, Saw)
+        Bot(World2.levels[2].mirrored(), 0).apply {
+            hopL(32f - 7.2f).hopL(32f - 12.8f).hopL(32f - 17.2f).leftUntil { it.player.box.cy > 12.5f }
+                .rightUntil { World2Rooms.sawAhead(it, 4.4f) }
+                .rightJump(0.35f).landRight().right(3f)
+        }.expect(WorldState.WON)
+
+        // W2-17 (Belt, Touch, Fall)
+        Bot(World2.levels[16].mirrored(), 0).apply {
+            leftJump(0.35f).landLeft().leftJump(0.35f).landLeft()
+                .leftUntil { it.group('c').mode == GroupMode.FALL }
+                .waitFor { it.group('c').let { g -> g.mode == GroupMode.IDLE && g.oy > 1f } }
+                .leftJump(0.35f).landLeft().leftTo(32f - 17.4f).leftJump(0.4f).landLeft()
+                .wait(0.12f).rightJump(0.4f).landRight().hopR(32f - 15.2f)
+                .rightTo(32f - 8.2f).waitFor { it.group('k').let { g -> g.mode == GroupMode.IDLE && g.oy > 1f } }
+                .hopR(32f - 7.8f).rightTo(32f - 2.6f).waitFor { it.player.grounded && it.player.box.b > 13.9f }
+                .leftJump(0.35f).landLeft().leftTo(32f - 23.5f).leftJump(0.35f).landLeft().left(1.5f)
+        }.expect(WorldState.WON)
+
+        // W2-18 (Laser, Pad, Power, Move)
+        Bot(World2.levels[17].mirrored(), 0).apply {
+            hopL(32f - 15.6f).leftTo(32f - 21.3f).wait(0.05f).waitFor(cond = World2Rooms.clear('G'))
+                .leftTo(32f - 23.1f).leftJump(0.24f).landLeft().rightTo(32f - 26.3f)
+                .rightTo(32f - 17.0f).rightJump(0.24f).landRight().rightTo(32f - 13.6f).rightJump(0.24f).landRight()
+                .rightTo(32f - 9.6f).rightJump(0.24f).landRight().rightTo(32f - 5.6f).rightJump(0.24f)
+                .landRight().wait(0.3f).leftJump(0.45f).landLeft().left(1f)
+        }.expect(WorldState.WON)
+
+        // W3-1 (Circuit, Pad)
+        Bot(World3.levels[0].mirrored(), 0).apply {
+            rightTo(32f - 23.8f).rightJump(0.4f).landRight().rightUntil { it.player.box.b > 8f }.landRight()
+                .leftTo(32f - 25.0f).leftJump(0.55f).landLeft()
+                .rightTo(32f - 27.7f).rightJump(0.55f).landRight().rightTo(32f - 19.3f).right(0.5f)
+        }.expect(WorldState.WON)
+
+        // W3-17 (Heat, Heatsink)
+        Bot(World3.levels[16].mirrored(), 0).apply {
+            leftTo(32f - 6.3f).waitCooled('g').leftTo(32f - 24.8f).landLeft()
+                .rightTo(32f - 19.9f).rightTo(32f - 17.8f).rightJump(0.55f).landRight().rightTo(32f - 12.4f).right(0.5f)
+        }.expect(WorldState.WON)
+
+        // W3-33 (Fan)
+        Bot(World3.levels[32].mirrored(), 0).apply {
+            leftTo(32f - 6.6f).leftUntil { it.player.grounded && it.player.box.cx < 32f - 12.3f }
+                .leftTo(32f - 15.3f).leftJump(0.5f).landLeft()
+                .leftTo(32f - 24.6f).leftUntil { it.fans[1].wind < 1f }.rightUntil { it.player.grounded }
+                .waitFor { it.fans[1].wind > 8.5f }.leftUntil { it.player.box.cx < 32f - 29.3f }
+        }.expect(WorldState.WON)
+
+        // FrameCrack + Chase + Blink + Tilt sanity via mirrored Demo & synthetic FrameCrack
+        Bot(Demo.blink.mirrored(), 0).apply {
+            leftTo(32f - 10.2f).waitFor { !it.group('a').visible }.waitFor { it.group('a').visible }.leftTo(32f - 29f)
+        }.expect(WorldState.WON)
+
+        val crackLevel = Level(
+            name = T("Crack", "Riss"),
+            intro = T("Test", "Test"),
+            traps = listOf(trap(Trigger.PastX(5f), Action.FrameCrack(10, 0, 12, 0, warn = 0.4f))),
+        ) {
+            border(); floor()
+            put(2, 14, 'P'); put(29, 14, 'D')
+        }.mirrored()
+        val crackAction = crackLevel.traps.single().actions.single() as Action.FrameCrack
+        assertEquals(32 - 1 - 12, crackAction.x0)
+        assertEquals(32 - 1 - 10, crackAction.x1)
+        assertTrue(crackLevel.traps.single().trigger is Trigger.BeforeX)
+    }
+
+    @Test
+    fun tempoScaledModifiesCyclesSpeedsDelaysAndHeatSafely() {
+        val level = Level(
+            name = T("Timing", "Takt"),
+            intro = T("Fast", "Schnell"),
+            start = listOf(
+                Action.Blink('a', on = 1.6f, off = 1.2f, phase = 0.4f),
+                Action.Clock('b', on = 2.0f, off = 1.0f, phase = 0.2f),
+                Action.Laser('L', 10 to 1, 10 to 14, on = 1.0f, off = 1.6f, delay = 0.8f),
+                Action.Heat('h', rise = 1.6f, cool = 1.6f),
+            ),
+            traps = listOf(
+                trap(Trigger.After(1.0f), Action.Move('a', 4f, 0f, speed = 5f), delay = 0.8f),
+            ),
+        ) {
+            border(); floor()
+            fill(5..8, 15..15, 'a')
+            fill(12..14, 15..15, 'b')
+            fill(16..18, 15..15, 'h')
+            put(2, 14, 'P'); put(29, 14, 'D')
+        }
+        val scaled = level.tempoScaled(2.0f)
+        val blink = scaled.start[0] as Action.Blink
+        val clock = scaled.start[1] as Action.Clock
+        val laser = scaled.start[2] as Action.Laser
+        val heat = scaled.start[3] as Action.Heat
+        val trap = scaled.traps[0]
+        val move = trap.actions[0] as Action.Move
+
+        assertEquals(0.8f, blink.on, 1e-4f)
+        assertEquals(0.6f, blink.off, 1e-4f)
+        assertEquals(1.0f, clock.on, 1e-4f)
+        assertEquals(0.5f, clock.off, 1e-4f)
+        assertEquals(0.5f, laser.on, 1e-4f)
+        assertEquals(0.8f, laser.off, 1e-4f)
+        assertEquals(0.4f, laser.delay, 1e-4f)
+        assertEquals(0.8f, heat.rise, 1e-4f)
+        assertEquals(0.4f, trap.delay, 1e-4f)
+        assertEquals(0.5f, (trap.trigger as Trigger.After).seconds, 1e-4f)
+        assertEquals(10f, move.speed, 1e-4f)
+    }
+
+    @Test
+    fun allSixTemplatesPassAcross240Seeds() {
+        val templates = EndlessTemplates.all
+        assertTrue("need >= 6 templates", templates.size >= 6)
+        val seedsPerTemplate = 40 // 6 * 40 = 240 total runs (>= 200)
+
+        val failures = ArrayList<String>()
+        templates.forEachIndexed { tIdx, gen ->
+            for (s in 0 until seedsPerTemplate) {
+                val seed = (tIdx + 1) * 10000L + s * 7919L
+                val result = gen(Random(seed))
+                val label = "template[$tIdx] seed=$seed (${result.level.name.en})"
+                val solution = result.toSolution()
+
+                val clean = DesignRules.play(result.level, 0, solution)
+                if (clean.world.state != WorldState.WON) {
+                    failures += "$label clean run state=${clean.world.state} x=%.1f t=%.1f".format(clean.world.player.box.cx, clean.world.time)
+                    break
+                }
+
+                val slopV = DesignRules.slopViolations(result.level, 0, solution)
+                if (slopV.isNotEmpty()) {
+                    failures += "$label slop: ${slopV.joinToString()}"
+                    break
+                }
+
+                val naiveV = DesignRules.holdRightWithHopsViolations(result.level, 0)
+                if (naiveV.isNotEmpty()) {
+                    failures += "$label naive: ${naiveV.joinToString()}"
+                    break
+                }
+
+                val realTraps = DesignRules.ablation(result.level, 0, solution).real
+                if (realTraps.size < 2) {
+                    failures += "$label realTraps=${realTraps.size}"
+                    break
+                }
+
+                assertSpawnAndDoorClearOfControls(result.level, label)
+            }
+        }
+        assertTrue("template failures (${failures.size}):\n${failures.joinToString("\n")}", failures.isEmpty())
+    }
+
+    // ---------- Part 2: Game Endless mode integration ----------
+
+    private class EndlessMemoryProgress : Progress {
+        override var unlocked = 1
+        override var sound = true
+        override var stickScheme = false
+        override var buttonSize = 1
+        override var haptics = true
+        override var leftHanded = false
+        override var introSeen = true
+        override var tiltSensor = true
+        override var endlessBestStreak = 0
+        override var dailyBestDate = ""
+        override var dailyBestStreak = 0
+        override fun bestDeaths(level: Int): Int? = null
+        override fun saveBest(level: Int, deaths: Int) {}
+        override fun cardFound(card: Card) = false
+        override fun findCard(card: Card) {}
+        override fun cardDeaths(card: Card) = 0
+        override fun addCardDeath(card: Card) {}
+    }
+
+    private class EndlessFakeAds : Monetization {
+        override var adsRemoved = false
+        override var canPurchase = true
+        override var privacyOptionsRequired = false
+        var rewardedLoaded = true
+        var interstitialLoaded = true
+        var interstitials = 0
+        var rewardeds = 0
+        private var closeRewarded: ((Boolean) -> Unit)? = null
+        override fun rewardedReady() = rewardedLoaded
+        override fun showInterstitial(closed: () -> Unit): Boolean {
+            if (!interstitialLoaded) return false
+            interstitials++
+            closed()
+            return true
+        }
+        override fun showRewarded(closed: (Boolean) -> Unit): Boolean {
+            if (!rewardedLoaded) return false
+            rewardeds++
+            closeRewarded = closed
+            return true
+        }
+        override fun purchaseRemoveAds() {}
+        override fun showPrivacyOptions() {}
+        fun finishRewarded(earned: Boolean) = closeRewarded!!.invoke(earned)
+    }
+
+    private val endlessSilent = object : Audio { override fun play(sound: Sound) {} }
+
+    private fun Game.stepFor(seconds: Float) {
+        var t = 0f
+        while (t < seconds) {
+            update(Bot.DT)
+            t += Bot.DT
+        }
+    }
+
+    private fun Game.killCurrentWorld() {
+        val w = world!!
+        w.player.box.y = w.rows + 6f
+        stepFor(Game.RESPAWN + 0.25f)
+    }
+
+    private fun Game.winCurrentFloor() {
+        val startFloor = endless!!.floor
+        var guard = 0
+        while (world!!.state != WorldState.WON && guard < 200) {
+            val w = world!!
+            w.player.box.x = w.door.box.x + w.door.box.w / 2f - w.player.box.w / 2f
+            w.player.box.y = w.door.box.y + w.door.box.h - w.player.box.h
+            update(Bot.DT)
+            guard++
+        }
+        assertEquals(WorldState.WON, world!!.state)
+        var winGuard = 0
+        while (endless!!.floor == startFloor && winGuard < 200) {
+            update(Bot.DT)
+            winGuard++
+        }
+        assertEquals(startFloor + 1, endless!!.floor)
+    }
+
+    @Test
+    fun endlessGameFlowLivesBonusContinueDailyAndNoInterstitials() {
+        val prog = EndlessMemoryProgress()
+        val ads = EndlessFakeAds()
+        val g = Game(prog, endlessSilent, ads)
+
+        // Start endless from Title button
+        g.tap(Ui.titleEndless.x + 2f, Ui.titleEndless.y + 2f)
+        assertEquals(GameMode.ENDLESS, g.mode)
+        assertEquals(Screen.PLAY, g.screen)
+        assertEquals(1, g.endless!!.floor)
+        assertEquals(EndlessRun.START_LIVES, g.endless!!.lives)
+        assertTrue(g.endlessMutatorAge < 0.2f)
+
+        // Pause menu in Endless never offers campaign Skip
+        g.tap(Ui.hudPause.x + 1f, Ui.hudPause.y + 1f)
+        assertEquals(Screen.PAUSE, g.screen)
+        assertFalse(g.skipOffered)
+        g.tap(Ui.pauseResume.x + 1f, Ui.pauseResume.y + 1f)
+        assertEquals(Screen.PLAY, g.screen)
+
+        // Die 4 times -> stays on floor 1 with 1 life remaining
+        repeat(4) { i ->
+            g.stepFor(0.1f)
+            val prevWorld = g.world!!
+            g.killCurrentWorld()
+            assertEquals(Screen.PLAY, g.screen)
+            assertEquals(1, g.endless!!.floor)
+            assertEquals(EndlessRun.START_LIVES - 1 - i, g.endless!!.lives)
+            assertTrue("new World instance on respawn", g.world !== prevWorld)
+        }
+        assertEquals(1, g.endless!!.lives)
+
+        // Clear 5 floors directly in PLAY (no Screen.CLEAR, 0 interstitials) and earn +1 life at 5th clear
+        for (expectedCleared in 1..5) {
+            g.winCurrentFloor()
+            assertEquals(Screen.PLAY, g.screen)
+            assertEquals(expectedCleared, g.endless!!.cleared)
+            assertEquals(expectedCleared + 1, g.endless!!.floor)
+            assertEquals(expectedCleared, prog.endlessBestStreak)
+            assertTrue(g.endlessMutatorAge < 0.2f)
+        }
+        assertEquals(2, g.endless!!.lives)
+        assertTrue(g.endlessBonusLifeAge < 0.2f)
+        assertEquals(0, ads.interstitials)
+
+        // Earn 3 more bonus lives (up to MAX_LIVES = 5) and verify cap at 5
+        repeat(20) { g.winCurrentFloor() }
+        assertEquals(25, g.endless!!.cleared)
+        assertEquals(EndlessRun.MAX_LIVES, g.endless!!.lives)
+        assertEquals(25, prog.endlessBestStreak)
+        assertEquals(0, ads.interstitials)
+
+        // Lose all 5 lives -> transitions to Screen.ENDLESS_OVER
+        repeat(EndlessRun.MAX_LIVES - 1) {
+            g.killCurrentWorld()
+            assertEquals(Screen.PLAY, g.screen)
+        }
+        g.killCurrentWorld()
+        assertEquals(Screen.ENDLESS_OVER, g.screen)
+        assertEquals(0, g.endless!!.lives)
+        assertTrue(g.endlessContinueOffered)
+        assertTrue(g.endlessContinueReady)
+
+        // Continue via mocked rewarded ad (declined first -> stays on ENDLESS_OVER, accepted -> resumes with 1 life)
+        g.tap(Ui.endlessContinue.x + 2f, Ui.endlessContinue.y + 2f)
+        assertEquals(1, ads.rewardeds)
+        assertEquals(Screen.ENDLESS_OVER, g.screen)
+        ads.finishRewarded(false)
+        g.update(Bot.DT)
+        assertEquals(Screen.ENDLESS_OVER, g.screen)
+        assertTrue(g.endlessContinueOffered)
+
+        g.tap(Ui.endlessContinue.x + 2f, Ui.endlessContinue.y + 2f)
+        assertEquals(2, ads.rewardeds)
+        ads.finishRewarded(true)
+        g.update(Bot.DT)
+        assertEquals(Screen.PLAY, g.screen)
+        assertEquals(1, g.endless!!.lives)
+        assertTrue(g.endless!!.continued)
+        assertEquals(26, g.endless!!.floor)
+
+        // 2nd death does not re-offer Continue
+        g.killCurrentWorld()
+        assertEquals(Screen.ENDLESS_OVER, g.screen)
+        assertFalse(g.endlessContinueOffered)
+
+        // Exit to Title and verify Daily run + adsRemoved instant Continue + pauseRestart death
+        g.tap(Ui.endlessTitle.x + 2f, Ui.endlessTitle.y + 2f)
+        assertEquals(Screen.TITLE, g.screen)
+        assertEquals(GameMode.CAMPAIGN, g.mode)
+        assertEquals(null, g.endless)
+
+        ads.adsRemoved = true
+        g.tap(Ui.titleDaily.x + 2f, Ui.titleDaily.y + 2f)
+        assertEquals(GameMode.ENDLESS, g.mode)
+        assertTrue(g.endless!!.isDaily)
+        repeat(2) { g.winCurrentFloor() }
+        assertEquals(2, prog.dailyBestStreak)
+        assertEquals(EndlessRun.dailyDateKey(), prog.dailyBestDate)
+
+        // Lose all lives via pauseRestart -> ENDLESS_OVER
+        repeat(EndlessRun.MAX_LIVES) {
+            g.tap(Ui.hudPause.x + 1f, Ui.hudPause.y + 1f)
+            assertEquals(Screen.PAUSE, g.screen)
+            g.tap(Ui.pauseRestart.x + 1f, Ui.pauseRestart.y + 1f)
+        }
+        assertEquals(Screen.ENDLESS_OVER, g.screen)
+        assertTrue(g.endlessContinueOffered)
+
+        // Free Continue when adsRemoved = true (no rewarded ad requested)
+        val rewardedsBefore = ads.rewardeds
+        g.tap(Ui.endlessContinue.x + 2f, Ui.endlessContinue.y + 2f)
+        assertEquals(rewardedsBefore, ads.rewardeds)
+        assertEquals(Screen.PLAY, g.screen)
+        assertEquals(1, g.endless!!.lives)
+
+        // Pause -> Title exits cleanly, and startLevel resets to CAMPAIGN
+        g.tap(Ui.hudPause.x + 1f, Ui.hudPause.y + 1f)
+        g.tap(Ui.pauseLevels.x + 1f, Ui.pauseLevels.y + 1f)
+        assertEquals(Screen.TITLE, g.screen)
+        assertEquals(GameMode.CAMPAIGN, g.mode)
+
+        g.startEndless(seed = 77L)
+        assertEquals(GameMode.ENDLESS, g.mode)
+        g.startLevel(0)
+        assertEquals(GameMode.CAMPAIGN, g.mode)
+        assertEquals(null, g.endless)
+
+        // Verify Ghost mutator preserves trail across respawn in Endless
+        var ghostSeed = 1L
+        while (true) {
+            val probe = EndlessRun(ghostSeed)
+            var found = false
+            for (f in 1..10) {
+                if (probe.current.mutator == EndlessMutator.GHOST) { found = true; break }
+                probe.onClear()
+            }
+            if (found) break
+            ghostSeed++
+        }
+        g.startEndless(seed = ghostSeed)
+        while (g.endless!!.current.mutator != EndlessMutator.GHOST) g.winCurrentFloor()
+        g.stepFor(0.2f)
+        val ghostPrev = g.world!!
+        g.killCurrentWorld()
+        assertTrue("Ghost floor records trail", ghostPrev.trail.size > 0)
+        g.stepFor(1.0f)
+        assertTrue("Ghost spawns from preserved trail", g.world!!.ghost != null)
+    }
+}

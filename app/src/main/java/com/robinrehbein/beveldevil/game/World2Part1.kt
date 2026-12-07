@@ -45,6 +45,7 @@ object World2Part1 {
         Level(
             name = T("Hello, World!", "Hallo, Welt!"),
             intro = T("Print it, then walk to the door.", "Gib es aus, dann lauf zur Tür."),
+            hint = T("The floor breaks ahead of you, then breaks again when you land. Hop both gaps cleanly.", "Der Boden bricht vor dir weg und beim Landen gleich nochmal. Hüpf sauber über beide Lücken."),
             legend = mapOf('C' to hidden),
             traps = listOf(
                 trap(PastX(9f), Play(Card.COLLAPSE), Fall('a'), say("Hello, World! Segfault in the floor driver.", "Hallo, Welt! Segfault im Boden-Treiber.")),
@@ -54,6 +55,7 @@ object World2Part1 {
             rematch = listOf(
                 Round(
                     T("Retransmit. Same text, new bugs.", "Nochmal gesendet. Diesmal mit Bonus-Bugs."),
+                    hint = T("That first collapse is a bluff: keep walking, or spikes catch your jump. Only hop the last stretch.", "Der erste Einsturz ist ein Bluff: Geh einfach weiter, sonst landest du beim Springen in den Stacheln. Hüpf erst ganz hinten."),
                     traps = listOf(
                         trap(PastX(9f), Bluff(Card.COLLAPSE)),
                         trap(Airborne(2f, 16.5f), Show('C'), say("Jumped to conclusions.", "Voreilig gesprungen.")),
@@ -259,6 +261,7 @@ object World2Part1 {
         Level(
             name = T("Memory Test", "Speichertest"),
             intro = T("POST: 640K ought to be enough for anybody.", "POST: 640K sollten für jeden reichen."),
+            hint = T("Hop the first dead block, wait for it to power back on after the rewind, then jump the last two tiles from the edge.", "Spring über den ersten toten Block, warte nach dem Zurückspulen, bis er wieder Strom hat, und hüpf dann von der Kante über die letzten zwei Kacheln."),
             start = listOf(Circuit('a'), Circuit('b')),
             traps = listOf(
                 trap(PastX(16.4f), Power('a', false), say("RAM check: 3 of 4 blocks OK. Yours is number 4.", "RAM-Check: 3 von 4 Blöcken OK. Deiner ist Nummer 4."), delay = 0.12f),

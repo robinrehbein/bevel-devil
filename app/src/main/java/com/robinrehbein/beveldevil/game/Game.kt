@@ -49,6 +49,18 @@ interface Progress {
     fun findCard(card: Card)
     fun cardDeaths(card: Card): Int
     fun addCardDeath(card: Card)
+    /** Best floor streak reached in Endless mode. */
+    var endlessBestStreak: Int
+        get() = 0
+        set(_) {}
+    /** ISO date (`YYYY-MM-DD`) of [dailyBestStreak]. */
+    var dailyBestDate: String
+        get() = ""
+        set(_) {}
+    /** Best floor streak reached in Daily Endless mode on [dailyBestDate]. */
+    var dailyBestStreak: Int
+        get() = 0
+        set(_) {}
 }
 
 enum class Sound { JUMP, LAND, DIE, WIN, CARD, LAUGH, CLICK, CRASH, BONK, FLIP, SWITCH, SIZZLE, HUM }
@@ -59,7 +71,9 @@ interface Audio {
     fun music(tune: Tune?, duck: Boolean) {}
 }
 
-enum class Screen { TITLE, SELECT, PLAY, PAUSE, CLEAR, ALBUM, END, SETTINGS, INTRO, WORLD_INTRO }
+enum class GameMode { CAMPAIGN, ENDLESS }
+
+enum class Screen { TITLE, SELECT, PLAY, PAUSE, CLEAR, ALBUM, END, SETTINGS, INTRO, WORLD_INTRO, ENDLESS_OVER }
 
 enum class Mood { GRIN, LAUGH, SULK, SHOCK }
 
@@ -72,8 +86,13 @@ data class Hit(val x: Int, val y: Int, val w: Int, val h: Int) {
 object Ui {
     const val W = 256
     const val H = 144
-    val titlePlay = Hit(88, 90, 80, 18)
-    val titleAlbum = Hit(88, 112, 80, 14)
+    val titlePlay = Hit(38, 92, 86, 16)
+    val titleAlbum = Hit(38, 112, 86, 14)
+    val titleEndless = Hit(132, 92, 86, 16)
+    val titleDaily = Hit(132, 112, 86, 14)
+    val endlessContinue = Hit(54, 91, 148, 16)
+    val endlessAgain = Hit(54, 111, 72, 14)
+    val endlessTitle = Hit(130, 111, 72, 14)
     val sound = Hit(224, 6, 26, 12)
     val gear = Hit(196, 6, 24, 12)
     val pauseSettings = Hit(88, 110, 80, 16)
@@ -132,13 +151,21 @@ class Particle(var x: Float, var y: Float, var vx: Float, var vy: Float, var lif
 
 /** Everything above a single attempt: screens, Mephi, cards, progress. */
 class Game(private val progress: Progress, private val audio: Audio, private val ads: Monetization = NoAds) {
+    var mode = GameMode.CAMPAIGN
+        private set
+    var endless: EndlessRun? = null
+        private set
+    var endlessMutatorAge = 99f
+        private set
+    var endlessBonusLifeAge = 99f
+        private set
     var screen = Screen.TITLE
         private set
     var levelIndex = 0
         private set
     var world: World? = null
         private set
-    val level get() = sandbox ?: Levels.all[levelIndex]
+    val level get() = endless?.current?.level ?: sandbox ?: Levels.all[levelIndex]
     /** The round being played (0 = the level itself, then its rematches, see [Level.rounds]). */
     var round = 0
         private set
@@ -243,6 +270,9 @@ class Game(private val progress: Progress, private val audio: Audio, private val
     /** A rare or legendary card just found for the first time: Mephi shows it off once the bubble is free. */
     private var rareFind: Card? = null
     val totalDeaths get() = progress.totalDeaths
+    val endlessBestStreak get() = progress.endlessBestStreak
+    val dailyBestDate get() = progress.dailyBestDate
+    val dailyBestStreak get() = progress.dailyBestStreak
 
     val soundOn get() = progress.sound
     fun unlocked() = progress.unlocked
@@ -280,12 +310,18 @@ class Game(private val progress: Progress, private val audio: Audio, private val
     /** The "NO ADS" button is offered: the store is ready and the player has not bought yet. */
     val noAdsOffered get() = ads.canPurchase && !ads.adsRemoved
     val adChoicesOffered get() = ads.privacyOptionsRequired
-    /** The pause menu offers skipping this level: stuck for a while, and not the finale. */
-    val skipOffered get() = screen == Screen.PAUSE && deaths >= AdRules.SKIP_AFTER_DEATHS && levelIndex != Levels.all.lastIndex
+    /** The pause menu offers skipping this level: stuck for a while, campaign only, and not the finale. */
+    val skipOffered get() = mode == GameMode.CAMPAIGN && screen == Screen.PAUSE && deaths >= AdRules.SKIP_AFTER_DEATHS && levelIndex != Levels.all.lastIndex
     /** The skip can start now: free after the purchase, otherwise needs a loaded rewarded ad. */
     val skipReady get() = !adShowing && (ads.adsRemoved || ads.rewardedReady())
     /** The skip costs watching an ad (drives the button's label). */
     val skipNeedsAd get() = !ads.adsRemoved
+    /** Endless game-over offers a once-per-run continue. */
+    val endlessContinueOffered get() = mode == GameMode.ENDLESS && endless?.continued == false
+    /** The continue can start now: free after the purchase, otherwise needs a loaded rewarded ad. */
+    val endlessContinueReady get() = !adShowing && (ads.adsRemoved || ads.rewardedReady())
+    /** The continue costs watching an ad (drives the button's label). */
+    val endlessContinueNeedsAd get() = !ads.adsRemoved
 
     /** Intro page and seconds on it. */
     var introPage = 0
@@ -365,10 +401,13 @@ class Game(private val progress: Progress, private val audio: Audio, private val
         startLevel((progress.unlocked - 1).coerceIn(selWorld.firstLevel, selWorld.firstLevel + selWorld.size - 1))
     }
 
+    private fun worldTune(): Tune =
+        Tune.ofWorld(if (mode == GameMode.ENDLESS) endless?.current?.worldNumber ?: 1 else Worlds.of(levelIndex).number)
+
     /** The loop for the current screen; levels keep their world's tune across deaths, restarts and the pause menu. */
     private fun tune(): Tune? = when (screen) {
-        Screen.PLAY, Screen.PAUSE, Screen.CLEAR -> Tune.ofWorld(Worlds.of(levelIndex).number)
-        Screen.SETTINGS -> if (settingsFrom == Screen.PAUSE) Tune.ofWorld(Worlds.of(levelIndex).number) else Tune.TITLE
+        Screen.PLAY, Screen.PAUSE, Screen.CLEAR, Screen.ENDLESS_OVER -> worldTune()
+        Screen.SETTINGS -> if (settingsFrom == Screen.PAUSE) worldTune() else Tune.TITLE
         else -> Tune.TITLE
     }
 
@@ -380,6 +419,8 @@ class Game(private val progress: Progress, private val audio: Audio, private val
         heat = (heat - dt * 0.8f).coerceAtLeast(0f)
         glitch = (glitch - dt).coerceAtLeast(0f)
         rematchAge += dt
+        endlessMutatorAge += dt
+        endlessBonusLifeAge += dt
         introAge += dt
         worldAge += dt
         endAge += dt
@@ -415,11 +456,26 @@ class Game(private val progress: Progress, private val audio: Audio, private val
         when (w.state) {
             WorldState.DEAD -> {
                 deadTimer += dt
-                if (deadTimer > RESPAWN) restartAttempt()
+                if (deadTimer > RESPAWN) {
+                    val run = endless
+                    if (mode == GameMode.ENDLESS && run != null) {
+                        if (run.onDeath()) restartAttempt()
+                        else {
+                            saveEndlessBest(run)
+                            releaseInput()
+                            screen = Screen.ENDLESS_OVER
+                        }
+                    } else restartAttempt()
+                }
             }
             WorldState.WON -> {
                 deadTimer += dt
-                if (deadTimer > WIN_DELAY) { if (round < level.rounds.lastIndex) nextRound() else finishLevel() }
+                if (deadTimer > WIN_DELAY) {
+                    val run = endless
+                    if (mode == GameMode.ENDLESS && run != null) finishEndlessFloor(run)
+                    else if (round < level.rounds.lastIndex) nextRound()
+                    else finishLevel()
+                }
             }
             WorldState.PLAYING -> {}
         }
@@ -629,6 +685,12 @@ class Game(private val progress: Progress, private val audio: Audio, private val
 
     /** Mephi's quip for the death just counted when it is the 3rd, 6th or 10th in this level; never in the finale. */
     private fun quip(): String? {
+        if (mode == GameMode.ENDLESS) {
+            val idx = Worlds.get(endless?.current?.worldNumber ?: 1).firstLevel
+            val line = DevilQuips.pick(idx, deaths, lastQuip) ?: return null
+            lastQuip = line
+            return line
+        }
         if (sandbox == null && levelIndex == Levels.all.lastIndex) return null
         val line = DevilQuips.pick(levelIndex, deaths, lastQuip) ?: return null
         lastQuip = line
@@ -652,6 +714,10 @@ class Game(private val progress: Progress, private val audio: Audio, private val
     // ---------- flow ----------
 
     fun startLevel(i: Int) {
+        mode = GameMode.CAMPAIGN
+        endless = null
+        endlessMutatorAge = 99f
+        endlessBonusLifeAge = 99f
         levelIndex = i
         skippedLevel = false
         particles.clear()
@@ -684,6 +750,30 @@ class Game(private val progress: Progress, private val audio: Audio, private val
         startLevel(levelIndex)
     }
 
+    /** Starts an Endless (or Daily) run with the given [seed]. */
+    fun startEndless(seed: Long = System.currentTimeMillis(), daily: Boolean = false) {
+        mode = GameMode.ENDLESS
+        sandbox = null
+        val run = EndlessRun(seed, daily, allowMotion = false)
+        endless = run
+        particles.clear()
+        round = 0
+        deaths = 0
+        roundDeaths = 0
+        hinted = false
+        rematchAge = 99f
+        endlessMutatorAge = 0f
+        endlessBonusLifeAge = 99f
+        world = World(run.current.level)
+        deadTimer = 0f
+        card = null
+        survivalCheck = -1f
+        releaseInput()
+        setMood(Mood.GRIN, 0f)
+        say(run.current.level.intro.toString(), 2.8f)
+        screen = Screen.PLAY
+    }
+
     private fun restartAttempt() {
         world = World(stage, world?.trail)
         rareFind = null
@@ -710,6 +800,18 @@ class Game(private val progress: Progress, private val audio: Audio, private val
         particles.clear()
         setMood(Mood.GRIN, 0f)
         bubble = null
+        val run = endless
+        if (mode == GameMode.ENDLESS && run != null) {
+            if (run.onDeath()) {
+                restartAttempt()
+                go(Screen.PLAY)
+            } else {
+                saveEndlessBest(run)
+                releaseInput()
+                go(Screen.ENDLESS_OVER)
+            }
+            return
+        }
         restartAttempt()
         go(Screen.PLAY)
     }
@@ -744,6 +846,66 @@ class Game(private val progress: Progress, private val audio: Audio, private val
         audio.play(Sound.LAUGH)
         setMood(Mood.LAUGH, 1.6f)
         say(stage.intro.toString(), 2.8f)
+    }
+
+    private fun finishEndlessFloor(run: EndlessRun) {
+        val bonus = run.onClear()
+        saveEndlessBest(run)
+        if (bonus) endlessBonusLifeAge = 0f
+        endlessMutatorAge = 0f
+        hinted = false
+        round = 0
+        roundDeaths = 0
+        deaths = 0
+        releaseInput()
+        world = World(run.current.level)
+        deadTimer = 0f
+        card = null
+        survivalCheck = -1f
+        particles.clear()
+        setMood(Mood.GRIN, 0f)
+        say(run.current.level.intro.toString(), 2.8f)
+    }
+
+    private fun saveEndlessBest(run: EndlessRun) {
+        if (run.cleared > progress.endlessBestStreak) progress.endlessBestStreak = run.cleared
+        if (run.isDaily) {
+            val today = EndlessRun.dailyDateKey()
+            if (progress.dailyBestDate != today || run.cleared > progress.dailyBestStreak) {
+                progress.dailyBestDate = today
+                progress.dailyBestStreak = run.cleared
+            }
+        }
+    }
+
+    private fun continueEndless() {
+        val run = endless ?: return
+        if (!endlessContinueOffered || !endlessContinueReady || adShowing) return
+        if (ads.adsRemoved) {
+            resumeEndlessContinue(run)
+            return
+        }
+        if (ads.showRewarded { earned -> post { adShowing = false; if (earned) resumeEndlessContinue(run) } }) adShowing = true
+    }
+
+    private fun resumeEndlessContinue(run: EndlessRun) {
+        if (screen != Screen.ENDLESS_OVER || mode != GameMode.ENDLESS) return
+        if (!run.applyContinue()) return
+        particles.clear()
+        setMood(Mood.GRIN, 0f)
+        bubble = null
+        releaseInput()
+        restartAttempt()
+        go(Screen.PLAY)
+    }
+
+    private fun exitEndlessToTitle() {
+        mode = GameMode.CAMPAIGN
+        endless = null
+        world = null
+        endlessMutatorAge = 99f
+        endlessBonusLifeAge = 99f
+        go(Screen.TITLE)
     }
 
     private fun finishLevel() {
@@ -830,12 +992,15 @@ class Game(private val progress: Progress, private val audio: Audio, private val
                 p in Ui.noAdsTitle && noAdsOffered -> ads.purchaseRemoveAds()
                 p in Ui.titleStory -> { click(); startIntro() }
                 p in Ui.titleAlbum -> go(Screen.ALBUM)
+                p in Ui.titleEndless -> { click(); startEndless() }
+                p in Ui.titleDaily -> { click(); startEndless(seed = EndlessRun.dailySeed(), daily = true) }
                 else -> openSelect(progress.unlocked - 1)
             }
             Screen.SELECT -> tapSelect(p)
             Screen.PLAY -> if (p in Ui.hudPause && world?.pausePressed() != false) go(Screen.PAUSE)
             Screen.PAUSE -> when {
-                p in (if (pauseSwapped) Ui.pauseResume else Ui.pauseLevels) -> openSelect(levelIndex)
+                p in (if (pauseSwapped) Ui.pauseResume else Ui.pauseLevels) ->
+                    if (mode == GameMode.ENDLESS) exitEndlessToTitle() else openSelect(levelIndex)
                 p in Ui.pauseRestart -> restartFromPause()
                 p in Ui.pauseSettings -> openSettings()
                 p in Ui.pauseSkip && skipOffered -> if (skipReady) skip()
@@ -871,6 +1036,15 @@ class Game(private val progress: Progress, private val audio: Audio, private val
             Screen.END -> when {
                 endAge < Intro.endDuration -> endAge = Intro.endDuration
                 p in Ui.endTitle -> go(Screen.TITLE)
+            }
+            Screen.ENDLESS_OVER -> when {
+                p in Ui.endlessContinue && endlessContinueOffered -> if (endlessContinueReady) continueEndless()
+                p in Ui.endlessAgain -> {
+                    click()
+                    val daily = endless?.isDaily == true
+                    startEndless(seed = if (daily) EndlessRun.dailySeed() else System.currentTimeMillis(), daily = daily)
+                }
+                p in Ui.endlessTitle -> exitEndlessToTitle()
             }
         }
     }
@@ -950,9 +1124,10 @@ class Game(private val progress: Progress, private val audio: Audio, private val
             Screen.SETTINGS -> go(settingsFrom)
             Screen.INTRO -> finishIntro()
             Screen.WORLD_INTRO -> openSelect(if (worldInfo.size > 0) worldInfo.firstLevel else progress.unlocked - 1)
-            Screen.PAUSE -> openSelect(levelIndex)
+            Screen.PAUSE -> if (mode == GameMode.ENDLESS) exitEndlessToTitle() else openSelect(levelIndex)
             // after a world's last level, back shows the world just opened
             Screen.CLEAR -> openSelect(levelIndex + 1)
+            Screen.ENDLESS_OVER -> exitEndlessToTitle()
         }
         return true
     }

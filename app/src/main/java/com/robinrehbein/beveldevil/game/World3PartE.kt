@@ -35,6 +35,7 @@ object World3PartE {
             rematch = listOf(
                 Round(
                     T("Same ride. A different bridge.", "Gleiche Fahrt. Eine andere Brücke."),
+                    hint = T("The first draft also pauses now: drift back left to the ledge before you hit the pit spikes. On the bridge, hop low over the stud on the far plank.", "Auch der erste Aufwind macht jetzt Pause: Lass dich zurück nach links auf den Sims treiben, bevor du in die Grubenstacheln fällst. Auf der Brücke spring flach über den Stift auf der hinteren Planke."),
                     traps = listOf(
                         trap(Zone(7f, 9.5f, 12f, 12.5f), FanSet('f', 0f), say("Lunch break. The draft is out. Mid-ride, yes.", "Mittagspause. Der Aufwind ist aus. Mitten in der Fahrt, ja.")),
                         trap(Landed(3.5f, 9.7f), FanSet('f', 9f), say("Back from lunch. Boarding again.", "Zurück aus der Pause. Wieder einsteigen."), delay = 0.4f),
@@ -102,6 +103,7 @@ object World3PartE {
             rematch = listOf(
                 Round(
                     T("Same wind. Better manners.", "Gleicher Wind. Bessere Manieren."),
+                    hint = T("The gale is off unless you touch the button: jump over it, then push left against the wind and hop each blade.", "Der Sturm bleibt aus, solange du den Knopf nicht berührst: Spring drüber, lauf links gegen den Wind und hüpf über jedes Blatt."),
                     start = listOf(
                         Fan('w', at = 0 to 9, dir = Dir.RIGHT, reach = 22, speed = 6.6f, width = 6),
                         Fan('g', at = 8 to 9, dir = Dir.RIGHT, reach = 4, speed = 14f, width = 6), Power('g', false),
@@ -256,6 +258,7 @@ object World3PartE {
             rematch = listOf(
                 Round(
                     T("Same castle. Fresh perspective.", "Gleiches Schloss. Frische Perspektive."),
+                    hint = T("Your keys swap as soon as you leave the ledge, swap back mid-flight past the keep, and swap once more when you land on the far side.", "Deine Tasten tauschen beim Abheben, drehen im Flug hinter dem Bergfried zurück und tauschen bei der Landung drüben noch einmal."),
                     traps = listOf(
                         trap(BeforeX(23.5f), Play(Card.TWISTED), Swap(true), say("Left is right. Probably.", "Links ist rechts. Vermutlich.")),
                         trap(BeforeX(22f), FanSet('f', -4f), say("Reverse thrust, as advertised.", "Schubumkehr, wie angekündigt.")),

@@ -73,4 +73,16 @@ class PrefsProgress(context: Context) : Progress {
     override fun findCard(card: Card) = prefs.edit().putBoolean("card_${card.name}", true).apply()
     override fun cardDeaths(card: Card) = prefs.getInt("card_deaths_${card.name}", 0)
     override fun addCardDeath(card: Card) = prefs.edit().putInt("card_deaths_${card.name}", cardDeaths(card) + 1).apply()
+
+    override var endlessBestStreak: Int
+        get() = prefs.getInt("endless_best", 0)
+        set(v) = prefs.edit().putInt("endless_best", v).apply()
+
+    override var dailyBestDate: String
+        get() = prefs.getString("daily_best_date", "") ?: ""
+        set(v) = prefs.edit().putString("daily_best_date", v).apply()
+
+    override var dailyBestStreak: Int
+        get() = prefs.getInt("daily_best", 0)
+        set(v) = prefs.edit().putInt("daily_best", v).apply()
 }

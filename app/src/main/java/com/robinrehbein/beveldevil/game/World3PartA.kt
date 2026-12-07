@@ -118,12 +118,12 @@ object World3PartA {
         Level(
             name = T("Clock Cycle", "Taktgeber"),
             intro = T("Punctuality is a feature. Mine, not yours.", "Pünktlichkeit ist ein Feature. Meins, nicht deins."),
-            start = listOf(Clock('p', on = 2.2f, off = 2.1f, phase = 2.2f), Clock('m', on = 1.8f, off = 1.6f, phase = 2.0f)),
+            start = listOf(Clock('p', on = 1.8f, off = 1.5f, phase = 1.9f), Clock('m', on = 1.5f, off = 1.2f, phase = 1.95f)),
             traps = listOf(
                 trap(PastX(3.9f), Fall('g'), say("A hole. The floor had a better offer.", "Ein Loch. Der Boden hatte ein besseres Angebot."), delay = 0.2f),
-                trap(PastX(8.0f), Fall('w'), say("The edge waits one beat. Not two.", "Die Kante wartet einen Takt. Nicht zwei."), delay = 1.75f),
+                trap(PastX(8.0f), Fall('w'), say("The edge waits one beat. Not two.", "Die Kante wartet einen Takt. Nicht zwei."), delay = 1.15f),
                 trap(Touch('s'), Play(Card.CRUMBLE), Fall('s'), say("The stone was only on loan.", "Der Stein war nur geliehen."), delay = 0.4f),
-                trap(Touch('i'), Fall('i'), say("Island time is limited. Check the clock.", "Inselzeit ist begrenzt. Schau auf die Uhr."), delay = 1.8f),
+                trap(Touch('i'), Fall('i'), say("Island time is limited. Check the clock.", "Inselzeit ist begrenzt. Schau auf die Uhr."), delay = 1.15f),
             ),
             hint = T("Wait on the island. Never on a stone.", "Warte auf der Insel. Nie auf einem Stein."),
         ) {
@@ -147,8 +147,8 @@ object World3PartA {
             start = listOf(Circuit('a')),
             traps = listOf(
                 trap(Landed(18f, 26f), Play(Card.DEVIL_SAW), Saw(32.6f, 14.4f, -3.4f, 0f), say("Stop staring. Fan blade, from behind.", "Nicht rumstehen. Lüfterblatt, von hinten.")),
-                trap(BeforeX(21.5f), PathSaw(5.5f, 17.5f to 14.4f, 17.5f to 9.5f, delay = 0.9f), say("Pendulum blade. Bring your own rhythm.", "Pendelblatt. Bring deinen eigenen Rhythmus mit.")),
-                trap(BeforeX(16.5f), PathSaw(5.5f, 12.5f to 14.4f, 12.5f to 9.5f, delay = 0.7f), say("A second pendulum. Over the bridge. Obviously.", "Ein zweites Pendel. Über der Brücke. Natürlich.")),
+                trap(BeforeX(21.5f), PathSaw(7.0f, 17.5f to 14.4f, 17.5f to 9.5f, delay = 0.60f), say("Pendulum blade. Bring your own rhythm.", "Pendelblatt. Bring deinen eigenen Rhythmus mit.")),
+                trap(BeforeX(16.5f), PathSaw(7.5f, 12.5f to 14.4f, 12.5f to 9.5f, delay = 0.55f), say("A second pendulum. Over the bridge. Obviously.", "Ein zweites Pendel. Über der Brücke. Natürlich.")),
                 trap(Touch('b'), Power('a', false), say("Solid copper. Was.", "Massives Kupfer. War."), delay = 0.2f),
             ),
             hint = T("The blade behind you is slower than you. The one in front is not slow, just late.", "Das Blatt hinter dir ist langsamer als du. Das vor dir ist nicht langsam, nur spät."),
