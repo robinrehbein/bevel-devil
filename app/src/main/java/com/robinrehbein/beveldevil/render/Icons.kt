@@ -20,12 +20,14 @@ object Icons {
 
     fun card(c: Card): Bitmap = cache.getOrPut(c) { make { draw(c) } }
     val back: Bitmap by lazy { make { horns() } }
-    val skull: Bitmap by lazy {
+    private fun makeSkull(color: Int): Bitmap {
         val rows = listOf(".####.", "######", "#..#..", "######", ".#.#.#")
         val px = IntArray(6 * 5)
-        rows.forEachIndexed { y, r -> r.forEachIndexed { x, ch -> if (ch == '#') px[y * 6 + x] = BONE } }
-        Bitmap.createBitmap(px, 6, 5, Bitmap.Config.ARGB_8888)
+        rows.forEachIndexed { y, r -> r.forEachIndexed { x, ch -> if (ch == '#') px[y * 6 + x] = color } }
+        return Bitmap.createBitmap(px, 6, 5, Bitmap.Config.ARGB_8888)
     }
+    val skull: Bitmap by lazy { makeSkull(BONE) }
+    val skullDark: Bitmap by lazy { makeSkull(INK) }
     val lock: Bitmap by lazy {
         val rows = listOf("..##..", ".#..#.", ".#..#.", "######", "##..##", "######")
         val px = IntArray(6 * 6)

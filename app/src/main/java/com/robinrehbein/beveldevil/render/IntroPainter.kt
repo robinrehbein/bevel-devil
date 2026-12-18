@@ -82,14 +82,14 @@ class IntroPainter(px: Pixels, private val ui: UiPainter) : Painter(px) {
     private fun daemon(page: Intro.Page, age: Float, t: Float) {
         ui.devilFrame(14f, 14f, 68f, if (age > 1.5f) Mood.LAUGH else page.mood, t, spriteScale = 2)
         val x = 98f
-        val y = 14f
-        box(x, y, 148f, 66f, CARD_CREAM, WHITE)
-        rect(x + 3, y + 3, 142, 1, CARD_EDGE); rect(x + 3, y + 62, 142, 1, CARD_EDGE)
+        val y = 19f
+        box(x, y, 148f, 63f, CARD_CREAM, WHITE)
+        rect(x + 3, y + 3, 142, 1, CARD_EDGE); rect(x + 3, y + 59, 142, 1, CARD_EDGE)
         say(dictHead.toString(), x + 8, y + 12, 8f, INK_TEXT, shadow = 0)
         rect(x + 8, y + 20, 132, 1, INK_TEXT)
-        say(dict1.toString(), x + 8, y + 31, 5f, INK_TEXT, shadow = 0)
-        if (age > 1.0f) say(dict2.toString(), x + 8, y + 42, 5f, DEVIL_RED_LO, shadow = 0)
-        if (age > 1.5f) say(dictSee.toString(), x + 8, y + 55, 4f, LOCKED, shadow = 0)
+        say(dict1.toString(), x + 8, y + 30, 5f, INK_TEXT, shadow = 0)
+        if (age > 1.0f) say(dict2.toString(), x + 8, y + 41, 5f, DEVIL_RED_LO, shadow = 0)
+        if (age > 1.5f) say(dictSee.toString(), x + 8, y + 52, 4f, LOCKED, shadow = 0)
         speech(page.text.toString(), age, 12f, 88f, 232f, 40f, tailUp = 48f)
     }
 
@@ -172,7 +172,7 @@ class IntroPainter(px: Pixels, private val ui: UiPainter) : Painter(px) {
     }
 
     /** Cream speech box with typewriter text that shrinks to fit. */
-    private fun speech(text: String, age: Float, x: Float, y: Float, w: Float, h: Float, tailUp: Float = -1f, tailRight: Boolean = false) {
+    private fun speech(text: String, age: Float, x: Float, y: Float, w: Float, h: Float, tailUp: Float = -1f, tailRight: Boolean = false, tailLeft: Boolean = false) {
         var size = 6f
         var lines: List<String>
         while (true) {
@@ -184,6 +184,7 @@ class IntroPainter(px: Pixels, private val ui: UiPainter) : Painter(px) {
         box(x, y, w, h, CREAM, WHITE)
         if (tailUp >= 0f) { rect(tailUp - 1, y - 3, 3, 3, CREAM); rect(tailUp, y - 5, 2, 2, CREAM) }
         if (tailRight) { rect(x + w, y + 8, 3, 3, CREAM); rect(x + w + 3, y + 9, 2, 2, CREAM) }
+        if (tailLeft) { rect(x - 3, y + 8, 3, 3, CREAM); rect(x - 5, y + 9, 2, 2, CREAM) }
         val lh = size * 1.3f
         val top = y + (h - lines.size * lh) / 2f + lh / 2f
         var left = (age * Intro.CPS).toInt()
@@ -218,7 +219,7 @@ class IntroPainter(px: Pixels, private val ui: UiPainter) : Painter(px) {
             say(layer, 128f, 53f, 6f, MINT, Paint.Align.CENTER, MINT_LO)
             rect(128f - lw / 2, 59f, lw.roundToInt(), 1, MINT_LO)
             ui.devilFrame(14f, 74f, 46f, if ((t % 4f) < 1.0f && age > 1.2f) Mood.LAUGH else Mood.GRIN, t)
-            speech(info.line.toString(), max(0f, age - 0.3f), 68f, 78f, 178f, 38f)
+            speech(info.line.toString(), max(0f, age - 0.3f), 68f, 78f, 178f, 38f, tailLeft = true)
             if (age > 0.5f && (t * 2).toInt() % 2 == 0) say(Txt.tapDescend.toString(), 128f, 135f, 4.5f, CREAM, Paint.Align.CENTER)
         }
     }

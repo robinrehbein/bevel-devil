@@ -44,6 +44,7 @@ class EndlessTest {
                 is TemplateStep.WaitUntilSawAway -> waitFor { w ->
                     w.saws.none { it.path != null && it.y >= 4.5f }
                 }
+                is TemplateStep.WaitPowered -> waitPowered(step.id)
             }
         }
     }
@@ -384,8 +385,9 @@ class EndlessTest {
         override var endlessBestStreak = 0
         override var dailyBestDate = ""
         override var dailyBestStreak = 0
-        override fun bestDeaths(level: Int): Int? = null
-        override fun saveBest(level: Int, deaths: Int) {}
+        private val best = mutableMapOf<Int, Int>()
+        override fun bestDeaths(level: Int): Int? = best[level]
+        override fun saveBest(level: Int, deaths: Int) { best[level] = deaths }
         override fun cardFound(card: Card) = false
         override fun findCard(card: Card) {}
         override fun cardDeaths(card: Card) = 0
@@ -455,8 +457,80 @@ class EndlessTest {
     }
 
     @Test
-    fun endlessGameFlowLivesBonusContinueDailyAndNoInterstitials() {
+    fun endlessRequiresCompletingAllCampaignLevels() {
         val prog = EndlessMemoryProgress()
+        val ads = EndlessFakeAds()
+        val g = Game(prog, endlessSilent, ads)
+
+        // 1. Fresh save (unlocked = 1): Endless & Daily are locked and do not open Select
+        assertFalse(g.endlessUnlocked)
+        g.tap(Ui.titleEndless.x + 2f, Ui.titleEndless.y + 2f)
+        assertEquals(Screen.TITLE, g.screen)
+        assertEquals(GameMode.CAMPAIGN, g.mode)
+        assertEquals(null, g.endless)
+        assertTrue(g.titleLockAge < 0.2f)
+
+        g.stepFor(3.0f)
+        assertTrue(g.titleLockAge > 2.6f)
+        g.tap(Ui.titleDaily.x + 2f, Ui.titleDaily.y + 2f)
+        assertEquals(Screen.TITLE, g.screen)
+        assertEquals(GameMode.CAMPAIGN, g.mode)
+        assertEquals(null, g.endless)
+        assertTrue(g.titleLockAge < 0.2f)
+
+        // 2. Last campaign level unlocked but not yet beaten -> still locked
+        prog.unlocked = Levels.all.size
+        assertFalse(g.endlessUnlocked)
+        g.tap(Ui.titleEndless.x + 2f, Ui.titleEndless.y + 2f)
+        assertEquals(Screen.TITLE, g.screen)
+        assertEquals(GameMode.CAMPAIGN, g.mode)
+
+        // 3. Beat all rounds of the final campaign level -> Screen.END & unlocked!
+        g.startLevel(Levels.all.lastIndex)
+        var lastDoor = Float.NaN
+        for (step in 0 until 20000) {
+            val w = g.world!!
+            val d = w.door.box
+            if (w.state == WorldState.PLAYING && d.x == lastDoor) {
+                w.player.box.x = d.x + d.w / 2f - w.player.box.w / 2f
+                w.player.box.y = d.y + d.h - w.player.box.h
+            } else if (w.state == WorldState.PLAYING && w.door.moving && w.cracks.any { it.crumble }) {
+                w.player.box.x = w.door.tx + d.w / 2f - w.player.box.w / 2f
+                w.player.box.y = w.door.ty + d.h - w.player.box.h
+            }
+            lastDoor = d.x
+            g.update(Bot.DT)
+            if (g.screen != Screen.PLAY) break
+        }
+        assertEquals(Screen.END, g.screen)
+        assertTrue(g.endlessUnlocked)
+
+        // Advance ending sequence & tap TITLE -> now Endless & Daily launch from Title
+        g.stepFor(Intro.endDuration + 0.5f)
+        g.tap(Ui.endTitle.x + 2f, Ui.endTitle.y + 2f)
+        assertEquals(Screen.TITLE, g.screen)
+
+        g.tap(Ui.titleEndless.x + 2f, Ui.titleEndless.y + 2f)
+        assertEquals(Screen.PLAY, g.screen)
+        assertEquals(GameMode.ENDLESS, g.mode)
+        assertFalse(g.endless!!.isDaily)
+
+        g.tap(Ui.hudPause.x + 1f, Ui.hudPause.y + 1f)
+        g.tap(Ui.pauseLevels.x + 1f, Ui.pauseLevels.y + 1f)
+        assertEquals(Screen.TITLE, g.screen)
+
+        g.tap(Ui.titleDaily.x + 2f, Ui.titleDaily.y + 2f)
+        assertEquals(Screen.PLAY, g.screen)
+        assertEquals(GameMode.ENDLESS, g.mode)
+        assertTrue(g.endless!!.isDaily)
+    }
+
+    @Test
+    fun endlessGameFlowLivesBonusContinueDailyAndNoInterstitials() {
+        val prog = EndlessMemoryProgress().apply {
+            unlocked = Levels.all.size
+            saveBest(Levels.all.lastIndex, 0)
+        }
         val ads = EndlessFakeAds()
         val g = Game(prog, endlessSilent, ads)
 

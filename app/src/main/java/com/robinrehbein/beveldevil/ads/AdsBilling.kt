@@ -44,7 +44,7 @@ class AdsBilling(private val activity: Activity, private val progress: Progress)
     @Volatile private var rewarded: RewardedAd? = null
     @Volatile private var product: ProductDetails? = null
     @Volatile private var adsStarted = false
-    private var destroyed = false
+    @Volatile private var destroyed = false
     private var interstitialLoading = false
     private var rewardedLoading = false
 

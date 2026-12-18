@@ -1022,10 +1022,21 @@ class ScreenshotTest {
             Lang.german = de
             val lang = if (de) "de" else "en"
 
-            // 1. Title screen (4 buttons: PLAY, ENDLESS, ALBUM, DAILY)
-            val titleGame = Game(MemoryProgress(), silent, fakeAds)
+            // 1. Title screen (unlocked Endless & Daily after beating all 144 levels)
+            val unlockedProg = MemoryProgress().apply {
+                unlocked = Levels.all.size
+                saveBest(Levels.all.lastIndex, 0)
+            }
+            val titleGame = Game(unlockedProg, silent, fakeAds)
             run(titleGame, 0.8f)
             shoot("200-endless-title-$lang", titleGame, three)
+
+            // 1b. Title screen with Endless & Daily locked + gold hint after tapping locked Endless button
+            val lockedTitle = Game(MemoryProgress(), silent, fakeAds)
+            run(lockedTitle, 0.8f)
+            lockedTitle.tap(Ui.titleEndless.x + 2f, Ui.titleEndless.y + 2f)
+            run(lockedTitle, 0.2f)
+            shoot("200b-endless-title-locked-$lang", lockedTitle, three)
 
             // 2. Endless HUD normal (floor 1, after banner fades)
             val hudGame = Game(MemoryProgress(), silent, fakeAds).apply { startEndless(seed = 42L) }

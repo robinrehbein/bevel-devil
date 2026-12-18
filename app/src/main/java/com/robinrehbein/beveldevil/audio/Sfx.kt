@@ -5,22 +5,30 @@ import android.media.AudioFormat
 import android.media.AudioTrack
 import com.robinrehbein.beveldevil.game.Audio
 import com.robinrehbein.beveldevil.game.Sound
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.exp
 import kotlin.random.Random
 
-/** Chiptune sound effects synthesized at startup, so the app ships no audio files. */
+/** Chiptune sound effects synthesized on a background thread at startup, so the app ships no audio files and never blocks launch. */
 class Sfx(private val enabled: () -> Boolean) : Audio {
     private val rate = 22050
-    private val tracks = HashMap<Sound, AudioTrack>()
+    private val tracks = ConcurrentHashMap<Sound, AudioTrack>()
+    @Volatile private var released = false
 
     init {
-        runCatching {
-            for (s in Sound.entries) tracks[s] = track(synth(s))
-        }
+        Thread({
+            runCatching {
+                for (s in Sound.entries) {
+                    if (released) break
+                    val t = track(synth(s))
+                    if (released) runCatching { t.release() } else tracks[s] = t
+                }
+            }
+        }, "sfx-init").start()
     }
 
     override fun play(sound: Sound) {
-        if (!enabled()) return
+        if (released || !enabled()) return
         val t = tracks[sound] ?: return
         runCatching {
             if (t.playState == AudioTrack.PLAYSTATE_PLAYING) t.stop()
@@ -29,7 +37,11 @@ class Sfx(private val enabled: () -> Boolean) : Audio {
         }
     }
 
-    fun release() = tracks.values.forEach { runCatching { it.release() } }
+    fun release() {
+        released = true
+        tracks.values.forEach { runCatching { it.release() } }
+        tracks.clear()
+    }
 
     private fun track(pcm: ShortArray): AudioTrack {
         val t = AudioTrack.Builder()
@@ -60,6 +72,9 @@ class Sfx(private val enabled: () -> Boolean) : Audio {
             Sound.SWITCH -> listOf(Voice(1800f, 1500f, 0f, 0.02f, SQUARE, 0.22f), Voice(700f, 620f, 0.035f, 0.035f, SQUARE, 0.2f))
             Sound.HUM -> listOf(Voice(70f, 160f, 0f, 0.45f, TRI, 0.4f), Voice(140f, 320f, 0f, 0.45f, SQUARE, 0.06f))
             Sound.SIZZLE -> listOf(Voice(0f, 0f, 0f, 0.4f, NOISE, 0.22f), Voice(2400f, 1800f, 0f, 0.3f, SQUARE, 0.04f))
+            Sound.WARP -> listOf(Voice(520f, 1180f, 0f, 0.14f, TRI, 0.32f), Voice(780f, 1560f, 0.03f, 0.11f, SQUARE, 0.14f))
+            Sound.REWIND -> listOf(Voice(920f, 260f, 0f, 0.09f, TRI, 0.3f), Voice(320f, 760f, 0.09f, 0.09f, TRI, 0.25f))
+            Sound.BONUS -> listOf(587f, 784f, 1175f).mapIndexed { i, f -> Voice(f, f, i * 0.07f, 0.13f, SQUARE, 0.3f) }
         }
         val total = v.maxOf { it.start + it.len }
         val out = FloatArray((total * rate).toInt() + 1)

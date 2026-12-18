@@ -44,6 +44,12 @@ class Renderer(context: Context) {
 
     private var swirlPx = IntArray(0)
     private var swirlBmp: Bitmap? = null
+    private var swirlKey = IntArray(4)
+    private var swirlAR = FloatArray(0)
+    private var swirlR14 = FloatArray(0)
+    private var swirlX07 = FloatArray(0)
+    private var swirlDither = FloatArray(0)
+    private var swirlHot = FloatArray(0)
     private var scanStep = -1
     private val scanPaint = Paint()
     private var vignetteFor = ""
@@ -76,21 +82,45 @@ class Renderer(context: Context) {
         val bh = (l.lh - y0 + 1) / 2
         val bmp = swirlBmp?.takeIf { it.width == bw && it.height == bh }
             ?: Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888).also { swirlBmp = it; swirlPx = IntArray(bw * bh) }
-        val cx = BW / 2f
-        val cy = BH / 2f
-        val spin = t * 0.25f + heat * 1.2f
-        for (by in 0 until bh) for (bx in 0 until bw) {
-            val x = bx - kx
-            val y = by - ky
-            val dx = x - cx
-            val dy = (y - cy) * 1.3f
-            val r = sqrt(dx * dx + dy * dy)
-            val a = atan2(dy, dx)
-            val v = sin(a * 2 + r * 0.09f - spin * 2) * 0.8f + 0.5f * sin(x * 0.07f + t * 0.4f + sin(y * 0.1f + t * 0.6f)) + 0.35f * sin(r * 0.14f - t * 0.9f)
-            val n = (v + 1.65f) / 3.3f + (BAYER[(y and 3) * 4 + (x and 3)] / 16f - 0.5f) * 0.16f
-            val idx = floor(n * 6).toInt().coerceIn(0, 5)
-            val hot = Math.floorMod(x * 7 + y * 13, 97) / 97f < heat
-            swirlPx[by * bw + bx] = if (hot) HOT[idx] else COOL[idx]
+        if (swirlAR.size != bw * bh || swirlKey[0] != bw || swirlKey[1] != bh || swirlKey[2] != kx || swirlKey[3] != ky) {
+            swirlKey[0] = bw; swirlKey[1] = bh; swirlKey[2] = kx; swirlKey[3] = ky
+            val n = bw * bh
+            swirlAR = FloatArray(n); swirlR14 = FloatArray(n); swirlX07 = FloatArray(n)
+            swirlDither = FloatArray(n); swirlHot = FloatArray(n)
+            val cx = BW / 2f
+            val cy = BH / 2f
+            for (by in 0 until bh) {
+                val y = by - ky
+                val dy = (y - cy) * 1.3f
+                val row = by * bw
+                for (bx in 0 until bw) {
+                    val x = bx - kx
+                    val dx = x - cx
+                    val r = sqrt(dx * dx + dy * dy)
+                    val a = atan2(dy, dx)
+                    val idx = row + bx
+                    swirlAR[idx] = a * 2f + r * 0.09f
+                    swirlR14[idx] = r * 0.14f
+                    swirlX07[idx] = x * 0.07f
+                    swirlDither[idx] = (BAYER[(y and 3) * 4 + (x and 3)] / 16f - 0.5f) * 0.16f
+                    swirlHot[idx] = Math.floorMod(x * 7 + y * 13, 97) / 97f
+                }
+            }
+        }
+        val spin2 = (t * 0.25f + heat * 1.2f) * 2f
+        val t04 = t * 0.4f
+        val t06 = t * 0.6f
+        val t09 = t * 0.9f
+        for (by in 0 until bh) {
+            val sy = sin((by - ky) * 0.1f + t06) + t04
+            val row = by * bw
+            for (bx in 0 until bw) {
+                val i = row + bx
+                val v = sin(swirlAR[i] - spin2) * 0.8f + 0.5f * sin(swirlX07[i] + sy) + 0.35f * sin(swirlR14[i] - t09)
+                val n = (v + 1.65f) / 3.3f + swirlDither[i]
+                val idx = floor(n * 6).toInt().coerceIn(0, 5)
+                swirlPx[i] = if (swirlHot[i] < heat) HOT[idx] else COOL[idx]
+            }
         }
         bmp.setPixels(swirlPx, 0, bw, 0, 0, bw, bh)
         px.dst.set(x0.toFloat(), y0.toFloat(), (x0 + 2 * bw).toFloat(), (y0 + 2 * bh).toFloat())

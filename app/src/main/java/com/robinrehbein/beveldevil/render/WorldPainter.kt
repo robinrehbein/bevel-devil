@@ -78,6 +78,7 @@ class WorldPainter(px: Pixels) : Painter(px) {
     private val doorFlipped by lazy { flipped(door) }
     private val usbDoor by lazy { buildUsbDoor() }
     private val usbDoorFlipped by lazy { flipped(usbDoor) }
+    private val sawCache = HashMap<Int, Array<Bitmap>>()
     private fun flipped(b: Bitmap) = Bitmap.createBitmap(b, 0, 0, b.width, b.height, Matrix().apply { setScale(1f, -1f) }, false)
 
     private var rockBmp: Bitmap? = null
@@ -574,6 +575,7 @@ class WorldPainter(px: Pixels) : Painter(px) {
         rect(x + 2, if (flip) top else top + 9, 6, 4, warm)
         rect(x + 3, if (flip) top else top + 11, 4, 2, hot)
         if (won < 0f && !usb) rect(x + 6, if (flip) top + 4 else top + 8, 1, 1, GOLD_HI)
+        if (usb) rect(x + 8, if (flip) top + 10 else top + 2, 1, 1, if (won >= 0f || (t * 2.5f).toInt() % 2 == 0) MINT_HI else TEAL)
     }
 
     /** A spirit level set into the top of a tilt group; its bead rolls with the tilt. */
@@ -608,23 +610,41 @@ class WorldPainter(px: Pixels) : Painter(px) {
         for ((x, y) in pts) { rect(x * TS - 1, y * TS - 1, 3f, 3f, PATH_DOT); rect(x * TS, y * TS, 1f, 1f, STEEL_LO) }
     }
 
-    private fun drawSaw(cx: Float, cy: Float, r: Float, angle: Float) {
-        val ri = r.roundToInt() + 2
-        for (y in -ri..ri) for (x in -ri..ri) {
-            val d = sqrt((x * x + y * y).toFloat())
-            if (d > r + 1f) continue
-            val a = atan2(y.toFloat(), x.toFloat()) + angle
-            val tooth = d > r - 1.6f && (floor(a / (PI.toFloat() / 5f)).toInt() and 1) == 0
-            val color = when {
-                d > r -> if (tooth) 0 else INK
-                d < 1.5f -> RED_BTN
-                tooth -> INK
-                d > r - 1.6f -> STEEL_LO
-                x + y < -1 && d < r - 2.5f -> WHITE
-                else -> STEEL
+    private fun sawFrames(r: Float): Array<Bitmap> {
+        val key = (r * 10f).roundToInt()
+        return sawCache.getOrPut(key) {
+            val ri = r.roundToInt() + 2
+            val size = ri * 2 + 1
+            Array(SAW_FRAMES) { frame ->
+                val ang = frame * (2f * PI.toFloat() / 5f) / SAW_FRAMES
+                val out = IntArray(size * size)
+                for (y in -ri..ri) for (x in -ri..ri) {
+                    val d = sqrt((x * x + y * y).toFloat())
+                    if (d > r + 1f) continue
+                    val a = atan2(y.toFloat(), x.toFloat()) + ang
+                    val tooth = d > r - 1.6f && (floor(a / (PI.toFloat() / 5f)).toInt() and 1) == 0
+                    val color = when {
+                        d > r -> if (tooth) 0 else INK
+                        d < 1.5f -> RED_BTN
+                        tooth -> INK
+                        d > r - 1.6f -> STEEL_LO
+                        x + y < -1 && d < r - 2.5f -> WHITE
+                        else -> STEEL
+                    }
+                    if (color != 0) out[(y + ri) * size + (x + ri)] = color
+                }
+                Bitmap.createBitmap(out, size, size, Bitmap.Config.ARGB_8888)
             }
-            if (color != 0) rect(cx + x, cy + y, 1f, 1f, color)
         }
+    }
+
+    private fun drawSaw(cx: Float, cy: Float, r: Float, angle: Float) {
+        val frames = sawFrames(r)
+        val period = 2f * PI.toFloat() / 5f
+        val idx = Math.floorMod(floor((angle / period) * SAW_FRAMES).toInt(), SAW_FRAMES)
+        val bmp = frames[idx]
+        val half = bmp.width / 2
+        lc.drawBitmap(bmp, (cx - half).roundToInt().toFloat(), (cy - half).roundToInt().toFloat(), null)
     }
 
     // ---------- hero ----------
@@ -752,6 +772,7 @@ class WorldPainter(px: Pixels) : Painter(px) {
         private const val CUE_TAIL = 0.35f
         const val POP = 0.32f
         const val SUCK = 0.42f
+        private const val SAW_FRAMES = 8
         private const val CRACK_WARM = 0xFFC4462C.toInt()
         private const val CRACK_HOT = 0xFFFF9A4A.toInt()
         private const val PATH_DOT = 0x8CD9DBE6.toInt()

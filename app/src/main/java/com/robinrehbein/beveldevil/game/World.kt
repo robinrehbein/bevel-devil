@@ -1239,6 +1239,7 @@ class World(val level: Level, private val past: Trail? = null) {
         val p = player
         val b = p.box
         val wasGrounded = p.grounded
+        val impactVy = abs(p.vy)
         p.grounded = false
         p.ground = null
         b.y += dy
@@ -1261,7 +1262,8 @@ class World(val level: Level, private val past: Trail? = null) {
             p.vy = 0f
         }
         if (p.grounded && !wasGrounded) {
-            p.squash = 0.72f
+            val impact = (impactVy / Physics.MAX_FALL).coerceIn(0.35f, 1f)
+            p.squash = 1f - 0.34f * impact
             events += Event.Land
             if (ticks > 1) { landTick = ticks; landX = b.cx }
         }

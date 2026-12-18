@@ -26,9 +26,9 @@ private fun Trigger.mirrored(cols: Int): Trigger {
         is Trigger.Zone -> Trigger.Zone(w - x1, y0, w - x0, y1)
         is Trigger.Airborne -> Trigger.Airborne(w - x1, w - x0)
         is Trigger.Landed -> Trigger.Landed(w - x1, w - x0)
+        is Trigger.Idle -> Trigger.Idle(seconds, w - x1, w - x0)
         is Trigger.Touch,
         is Trigger.After,
-        is Trigger.Idle,
         Trigger.Shaken,
         Trigger.AtDoor,
         is Trigger.Resumed,
@@ -45,7 +45,6 @@ private fun Action.mirrored(cols: Int): Action {
         is Action.Hide,
         is Action.Gravity,
         is Action.Swap,
-        is Action.Say,
         is Action.Shake,
         is Action.Play,
         is Action.Bluff,
@@ -67,6 +66,7 @@ private fun Action.mirrored(cols: Int): Action {
         is Action.Ghost -> this
 
         is Action.Move -> copy(dx = -dx)
+        is Action.Say -> if (unless == null) this else copy(unless = unless.mirrored(cols))
         is Action.DoorTo -> copy(col = cols - 1 - col)
         is Action.Saw -> copy(x = w - x, vx = -vx)
         is Action.Chase -> copy(left = right, right = left)
@@ -209,6 +209,7 @@ private fun Action.tempoScaled(factor: Float, inv: Float): Action = when (this) 
     is Action.Flip -> copy(seconds = seconds * inv)
     is Action.Roll -> copy(seconds = seconds * inv)
     is Action.Ghost -> copy(delay = delay * inv)
+    is Action.Say -> if (unless == null) this else copy(unless = unless.tempoScaled(inv))
     else -> this
 }
 

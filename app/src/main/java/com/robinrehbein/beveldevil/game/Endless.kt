@@ -67,6 +67,7 @@ sealed interface TemplateStep {
     data class RightUntilGroundedBottom(val minBottom: Float = 14f) : TemplateStep
     data class LeftUntilGroundedBottom(val minBottom: Float = 14f) : TemplateStep
     data class WaitUntilSawAway(val minDist: Float) : TemplateStep
+    data class WaitPowered(val id: Char) : TemplateStep
 }
 
 /** Result of instantiating one parameterized [EndlessTemplates] generator. */
@@ -92,6 +93,10 @@ object EndlessTemplates {
         ::sawStaircase,
         ::portalBypass,
         ::circuitOrFanRun,
+        ::beltFirewallSprint,
+        ::thermalRelayBridge,
+        ::packetLoop,
+        ::heatsinkDash,
     )
 
     fun pitGauntlet(rng: Random): TemplateResult {
@@ -386,6 +391,209 @@ object EndlessTemplates {
         )
         return TemplateResult(level, worldNumber = 3, steps = steps)
     }
+
+    fun beltFirewallSprint(rng: Random): TemplateResult {
+        val sx = rng.nextInt(2, 4)
+        val dx = 29
+        val p1 = rng.nextInt(6, 8)
+        val lX = p1 + 5
+        val bX = lX + 2
+        val p2 = bX + 5
+        val cX = p2 + 5
+
+        val level = Level(
+            name = T("Bus Reversal", "Bus-Umkehr"),
+            intro = T("Traffic flows both ways today.", "Heute herrscht Gegenverkehr."),
+            hint = T("Clear the firewall, fight the reversed bus, bait the slab.", "Laser abwarten, gegen das Band springen, Block locken."),
+            start = listOf(
+                Action.Laser('L', lX to 1, lX to 14, on = 0.75f, off = 1.6f, delay = 0.15f),
+                Action.Belt('b', 3.2f),
+            ),
+            traps = listOf(
+                trap(Trigger.PastX(p1 - 1.6f), Action.Play(Card.COLLAPSE), Action.Fall('a')),
+                trap(Trigger.PastX(bX + 2.0f), Action.Play(Card.BACKDRAFT), Action.Belt('b', -5.5f)),
+                trap(Trigger.PastX(p2 - 1.6f), Action.Fall('p')),
+                trap(Trigger.PastX(cX - 3.2f), Action.Play(Card.HEADBUTT), Action.Fall('c')),
+            ),
+        ) {
+            border(); floor()
+            fill(lX + 2..28, 1..5)
+            fill(p1..p1 + 1, 15..17, 'a')
+            fill(bX..bX + 4, 15..15, 'b')
+            fill(p2..p2 + 1, 15..17, 'p')
+            fill(cX..cX + 1, 6..7, 'c')
+            put(sx, 14, 'P')
+            put(dx, 14, 'D')
+        }
+
+        val steps = listOf(
+            TemplateStep.HopR(p1 - 1.1f, 0.36f),
+            TemplateStep.RightTo(lX - 1.8f),
+            TemplateStep.WaitLaserClear('L'),
+            TemplateStep.HopR(p2 - 1.1f, 0.40f),
+            TemplateStep.RightTo(cX - 2.4f),
+            TemplateStep.WaitGroupLanded('c', minOy = 4f),
+            TemplateStep.HopR(cX - 1.1f, 0.42f),
+            TemplateStep.RightTo(dx + 1.1f),
+        )
+        return TemplateResult(level, worldNumber = 2, steps = steps)
+    }
+
+    fun thermalRelayBridge(rng: Random): TemplateResult {
+        val sx = rng.nextInt(2, 4)
+        val dx = 29
+        val p1 = rng.nextInt(5, 7)
+        val r1 = p1 + 5
+        val hX = r1 + 5
+        val cX = hX + 5
+        val p2 = cX + 4
+
+        val level = Level(
+            name = T("Clocked Bus", "Taktbrücke"),
+            intro = T("Mind the clock cycle. And the heat.", "Achte auf den Takt. Und die Hitze."),
+            hint = T("Cross on the clock, hop the hot plate, bait the ceiling block.", "Im Takt rüber, Heizplatte überspringen, Block locken."),
+            start = listOf(
+                Action.Circuit('a', on = true),
+                Action.Clock('a', on = 1.5f, off = 1.0f, phase = 1.6f),
+                Action.Heat('h', rise = 1.2f),
+            ),
+            traps = listOf(
+                trap(Trigger.PastX(p1 - 1.5f), Action.Play(Card.COLLAPSE), Action.Fall('p')),
+                trap(Trigger.PastX(hX - 2.0f), Action.Play(Card.OVERCLOCKED), Action.HeatSpike('h', 1.0f)),
+                trap(Trigger.PastX(cX - 3.2f), Action.Play(Card.HEADBUTT), Action.Fall('c')),
+                trap(Trigger.PastX(p2 - 1.5f), Action.Fall('b')),
+            ),
+        ) {
+            border(); floor()
+            fill(r1 + 4..28, 1..5)
+            fill(p1..p1 + 1, 15..17, 'p')
+            fill(r1..r1 + 2, 15..17, '.')
+            fill(r1..r1 + 2, 15..15, 'a')
+            fill(hX..hX + 1, 15..17, 'h')
+            fill(cX..cX + 1, 6..7, 'c')
+            fill(p2..p2 + 1, 15..17, 'b')
+            put(sx, 14, 'P')
+            put(dx, 14, 'D')
+        }
+
+        val steps = listOf(
+            TemplateStep.HopR(p1 - 1.1f, 0.34f),
+            TemplateStep.RightTo(r1 - 1.6f),
+            TemplateStep.WaitPowered('a'),
+            TemplateStep.HopR(hX - 1.1f, 0.34f),
+            TemplateStep.RightTo(cX - 2.4f),
+            TemplateStep.WaitGroupLanded('c', minOy = 4f),
+            TemplateStep.HopR(cX - 1.1f, 0.42f),
+            TemplateStep.HopR(p2 - 1.1f, 0.36f),
+            TemplateStep.RightTo(dx + 1.1f),
+        )
+        return TemplateResult(level, worldNumber = 3, steps = steps)
+    }
+
+    fun packetLoop(rng: Random): TemplateResult {
+        val sx = rng.nextInt(2, 4)
+        val dx = rng.nextInt(3, 5)
+        val p1 = rng.nextInt(7, 10)
+        val bX = p1 + 4
+        val pIn = rng.nextInt(26, 29)
+        val uPit = rng.nextInt(19, 22)
+        val cX = rng.nextInt(11, 13)
+        val sX = 7
+
+        val level = Level(
+            name = T("Packet Loop", "Paketschleife"),
+            intro = T("Express lane to the upper deck.", "Express-Spur ins Oberdeck."),
+            hint = T("Ride the bus into the port, then dodge the pit, slab, and spike.", "Über Band und Portal hoch, dann Grube, Block und Stachel meiden."),
+            legend = mapOf('S' to hiddenSpike),
+            start = listOf(
+                Action.Belt('b', 3.5f),
+                Action.Portal('1', pIn to 14, 28 to 8, twoWay = false),
+            ),
+            traps = listOf(
+                trap(Trigger.PastX(p1 - 1.6f), Action.Play(Card.COLLAPSE), Action.Fall('a')),
+                trap(Trigger.Zone(uPit + 2.0f, 5f, uPit + 5.0f, 9f), Action.Play(Card.SINKING), Action.Fall('g')),
+                trap(Trigger.Zone(cX + 2.0f, 5f, cX + 5.5f, 9f), Action.Play(Card.HEADBUTT), Action.Fall('c')),
+                trap(Trigger.Zone(cX - 2.0f, 5f, cX + 1.0f, 9f), Action.Play(Card.SPIKE_SEED), Action.Show('S')),
+            ),
+        ) {
+            border(); floor()
+            fill(p1..p1 + 1, 15..17, 'a')
+            fill(bX..bX + 5, 15..15, 'b')
+            fill(2..29, 9..9)
+            fill(uPit..uPit + 1, 9..9, 'g')
+            fill(cX..cX + 1, 1..2, 'c')
+            put(sX, 8, 'S')
+            put(sx, 14, 'P')
+            put(dx, 8, 'D')
+        }
+
+        val steps = listOf(
+            TemplateStep.HopR(p1 - 1.1f, 0.36f),
+            TemplateStep.RightTo(pIn + 1.5f),
+            TemplateStep.HopL(uPit + 3.1f, 0.36f),
+            TemplateStep.LeftTo(cX + 3.8f),
+            TemplateStep.WaitGroupLanded('c', minOy = 4f),
+            TemplateStep.HopL(cX + 3.3f, 0.44f),
+            TemplateStep.HopL(sX + 2.1f, 0.36f),
+            TemplateStep.LeftTo(dx - 1.2f),
+        )
+        return TemplateResult(level, worldNumber = 2, steps = steps)
+    }
+
+    fun heatsinkDash(rng: Random): TemplateResult {
+        val sx = rng.nextInt(2, 4)
+        val dx = 29
+        val p1 = rng.nextInt(4, 6)
+        val padX = p1 + 4
+        val wallX = padX + 3
+        val bX = wallX + 2
+        val hX = bX + 4
+        val cX = hX + 4
+        val p2 = cX + 3
+
+        val level = Level(
+            name = T("Thermal Sprint", "Hitzesprint"),
+            intro = T("Flip the breaker. Outrun the melt.", "Schalter umlegen. Hitze meiden."),
+            hint = T("Hit the pad to cut the trace and power the rail, then bait the slab.", "Schalter treten, über Schiene und Hitze, dann Block locken."),
+            legend = mapOf('T' to Glyph(spike = true)),
+            start = listOf(
+                Action.Circuit('T', on = true),
+                Action.Circuit('a', on = false),
+                Action.Pad('1', at = padX to 14, circuits = "Ta", mode = PadMode.TOGGLE),
+                Action.Heat('h', rise = 1.2f),
+            ),
+            traps = listOf(
+                trap(Trigger.PastX(p1 - 1.5f), Action.Play(Card.COLLAPSE), Action.Fall('p')),
+                trap(Trigger.PastX(hX - 2.0f), Action.Play(Card.OVERCLOCKED), Action.HeatSpike('h', 1.0f)),
+                trap(Trigger.PastX(cX - 3.6f), Action.Play(Card.HEADBUTT), Action.Fall('c')),
+                trap(Trigger.PastX(p2 - 1.5f), Action.Fall('b')),
+            ),
+        ) {
+            border(); floor()
+            fill(wallX + 2..28, 1..6)
+            fill(p1..p1 + 1, 15..17, 'p')
+            fill(wallX..wallX, 1..10)
+            fill(wallX..wallX, 11..14, 'T')
+            fill(bX..bX + 2, 15..17, '.')
+            fill(bX..bX + 2, 15..15, 'a')
+            fill(hX..hX + 1, 15..17, 'h')
+            fill(cX..cX + 1, 7..8, 'c')
+            fill(p2..p2 + 1, 15..17, 'b')
+            put(sx, 14, 'P')
+            put(dx, 14, 'D')
+        }
+
+        val steps = listOf(
+            TemplateStep.HopR(p1 - 1.1f, 0.34f),
+            TemplateStep.HopR(hX - 1.1f, 0.34f),
+            TemplateStep.RightTo(cX - 2.4f),
+            TemplateStep.WaitGroupLanded('c', minOy = 4f),
+            TemplateStep.HopR(cX - 1.1f, 0.42f),
+            TemplateStep.HopR(p2 - 1.1f, 0.36f),
+            TemplateStep.RightTo(dx + 1.1f),
+        )
+        return TemplateResult(level, worldNumber = 3, steps = steps)
+    }
 }
 
 /**
@@ -593,7 +801,7 @@ class EndlessRun(
         const val BONUS_EVERY = 5
         private const val ANTI_REPEAT_WINDOW = 12
         private const val TEMPLATE_INTERVAL = 3
-        private const val TEMPLATE_COOLDOWN = 3
+        private const val TEMPLATE_COOLDOWN = 5
         private const val MUTATOR_START_FLOOR = 4
         private const val TURBO_FACTOR = 1.22f
 

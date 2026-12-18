@@ -110,15 +110,19 @@ class NetPainter(px: Pixels) : Painter(px) {
         val y0 = (l.y0 * TS).roundToInt()
         val len = if (l.vertical) ((l.y1 - l.y0) * TS).roundToInt() else ((l.x1 - l.x0) * TS).roundToInt()
         fun dot(s: Int, across: Int, c: Int) = if (l.vertical) rect(x0 + across, y0 + s, 1, 1, c) else rect(x0 + s, y0 + across, 1, 1, c)
+        fun span(across: Int, c: Int) = if (l.vertical) rect(x0 + across, y0, 1, len, c) else rect(x0, y0 + across, len, 1, c)
         when {
             b.lit -> {
-                val move = (t * 40f).toInt()
-                for (s in 0 until len) {
-                    dot(s, -1, LASER_GLOW)
-                    dot(s, 0, LASER)
-                    dot(s, 1, if ((s + move) % 5 == 0) WHITE else LASER_CORE)
-                    dot(s, 2, LASER)
-                    dot(s, 3, LASER_GLOW)
+                span(-1, LASER_GLOW)
+                span(0, LASER)
+                span(1, LASER_CORE)
+                span(2, LASER)
+                span(3, LASER_GLOW)
+                val off = Math.floorMod(-(t * 40f).toInt(), 5)
+                var s = off
+                while (s < len) {
+                    dot(s, 1, WHITE)
+                    s += 5
                 }
             }
             warn > 0f -> {

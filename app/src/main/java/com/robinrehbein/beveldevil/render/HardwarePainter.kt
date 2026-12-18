@@ -1,5 +1,6 @@
 package com.robinrehbein.beveldevil.render
 
+import android.graphics.Bitmap
 import android.graphics.Color
 import com.robinrehbein.beveldevil.game.Blower
 import com.robinrehbein.beveldevil.game.Circuit
@@ -288,27 +289,38 @@ class HardwarePainter(px: Pixels) : Painter(px) {
         air(f, index)
     }
 
+    private val rotorSharp by lazy { buildRotors(false) }
+    private val rotorBlur by lazy { buildRotors(true) }
+
+    private fun buildRotors(blur: Boolean): Array<Bitmap> = Array(ROTOR_FRAMES) { frame ->
+        val ang = frame * (2f * PI.toFloat() / 3f) / ROTOR_FRAMES
+        val out = IntArray(36)
+        for (yy in 0 until 6) for (xx in 0 until 6) {
+            val dx = xx - 2.5f
+            val dy = yy - 2.5f
+            val d = sqrt(dx * dx + dy * dy)
+            if (d > 3.1f) continue
+            val sector = floor((atan2(dy, dx) + ang) / (PI.toFloat() / 3f)).toInt() and 1 == 0
+            out[yy * 6 + xx] = when {
+                d < 1f -> FAN_HUB
+                blur -> if (sector && d > 2f) BLADE else BLADE_LO
+                sector -> BLADE
+                else -> FAN_HOLE
+            }
+        }
+        Bitmap.createBitmap(out, 6, 6, Bitmap.Config.ARGB_8888)
+    }
+
     /** A square fan housing with screws, a grille on its blowing face and a three-bladed rotor that blurs at speed. */
     private fun rotor(x: Int, y: Int, angle: Float, wind: Float, dir: Dir) {
         rect(x, y, TS, TS, INK)
         rect(x + 1, y + 1, TS - 2, TS - 2, FAN_FRAME)
         rect(x + 1, y + 1, 1, 1, FAN_RIM); rect(x + TS - 2, y + 1, 1, 1, FAN_RIM)
         rect(x + 1, y + TS - 2, 1, 1, FAN_RIM); rect(x + TS - 2, y + TS - 2, 1, 1, FAN_RIM)
-        val blur = abs(wind) > BLUR
-        for (yy in 0 until 6) for (xx in 0 until 6) {
-            val dx = xx - 2.5f
-            val dy = yy - 2.5f
-            val d = sqrt(dx * dx + dy * dy)
-            if (d > 3.1f) continue
-            val sector = floor((atan2(dy, dx) + angle) / (PI.toFloat() / 3f)).toInt() and 1 == 0
-            val c = when {
-                d < 1f -> FAN_HUB
-                blur -> if (sector && d > 2f) BLADE else BLADE_LO
-                sector -> BLADE
-                else -> FAN_HOLE
-            }
-            rect(x + 1 + xx, y + 1 + yy, 1, 1, c)
-        }
+        val period = 2f * PI.toFloat() / 3f
+        val idx = Math.floorMod(floor((angle / period) * ROTOR_FRAMES).toInt(), ROTOR_FRAMES)
+        val bmp = if (abs(wind) > BLUR) rotorBlur[idx] else rotorSharp[idx]
+        lc.drawBitmap(bmp, (x + 1).toFloat(), (y + 1).toFloat(), null)
         // grille bars on the side the air leaves
         when (dir) {
             Dir.UP -> for (k in 1 until TS - 1 step 2) rect(x + k, y, 1, 1, FAN_RIM)
@@ -350,6 +362,7 @@ class HardwarePainter(px: Pixels) : Painter(px) {
         const val FLIP_FX = 0.18f
         /** Wind speed from which the rotor is a blur. */
         const val BLUR = 7f
+        private const val ROTOR_FRAMES = 6
 
         val CIRCUIT = intArrayOf(0xFF4FE3FF.toInt(), 0xFFFF5FD2.toInt(), 0xFFB6FF4F.toInt(), 0xFFB89CFF.toInt())
         const val COPPER = 0xFFC88A3A.toInt()

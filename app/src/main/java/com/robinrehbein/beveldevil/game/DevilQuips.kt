@@ -26,21 +26,21 @@ object DevilQuips {
                 T("Ten times! Stubborn. I like that.", "Zehnmal! Stur. Das mag ich an dir."),
             ),
         ),
-        listOf( // world 2: crystals and portals
+        listOf( // world 2: hell data center (servers, portals, firewalls)
             listOf(
                 T("Three portals, three exits. None survivable.", "Drei Portale, drei Ausgänge. Keiner überlebbar."),
-                T("Crystals are forever. So is this level.", "Kristalle sind für ewig. Dieses Level auch."),
+                T("The racks hum. The firewall grins. You fall.", "Die Racks brummen. Die Firewall grinst. Du fällst."),
                 T("Packet loss: you. Again.", "Paketverlust: du. Schon wieder."),
             ),
             listOf(
                 T("Six! Even the portals feel sorry now.", "Sechs! Sogar die Portale haben Mitleid."),
-                T("Sweet of you to test every shard for me.", "Nett, dass du alle Scherben für mich testest."),
+                T("Six! Even the server LEDs blinked in pity.", "Sechs! Selbst die Server-LEDs blinken vor Mitleid."),
                 T("Ping: timeout. Pong: you, again.", "Ping: Timeout. Pong: du, schon wieder."),
             ),
             listOf(
-                T("Ten! Crystal clear: almost impressive.", "Zehn! Kristallklar: fast beeindruckend."),
+                T("Ten! Still retrying? Respect the uptime.", "Zehn! Immer noch dran? Respekt für die Laufzeit."),
                 T("Ten portal trips. I'm proud. Ish.", "Zehn Reisen durchs Portal. Ich bin stolz. Ungefähr."),
-                T("Ten! You outshine the gems. Almost.", "Zehn! Du glänzt mehr als die Kristalle. Fast."),
+                T("Ten! You outlasted three backup drives.", "Zehn! Du hast drei Backups überlebt."),
             ),
         ),
         listOf( // world 3: circuit board, hacker terminal

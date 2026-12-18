@@ -229,12 +229,13 @@ class GameView(context: Context, private val game: Game) : SurfaceView(context),
 
     private fun loop() {
         val step = 1f / 120f
+        val minFrameNs = 8_333_333L // cap at ~120 fps so emulators/unlocked surfaces never busy-spin
         var last = System.nanoTime()
         var acc = 0f
         while (running) {
-            val now = System.nanoTime()
-            acc += min(0.1f, (now - last) / 1e9f)
-            last = now
+            val frameStart = System.nanoTime()
+            acc += min(0.1f, (frameStart - last) / 1e9f)
+            last = frameStart
             var haptic = false
             var sensor: Boolean
             synchronized(lock) {
@@ -248,12 +249,19 @@ class GameView(context: Context, private val game: Game) : SurfaceView(context),
             }
             if (haptic && game.haptics) post { performHapticFeedback(HapticFeedbackConstants.LONG_PRESS) }
             if (sensor != listening) post { listen(sensor && running) }
-            val canvas = try { holder.lockHardwareCanvas() } catch (_: Exception) { null } ?: continue
+            val canvas = try { holder.lockHardwareCanvas() } catch (_: Exception) { null }
+            if (canvas == null) {
+                try { Thread.sleep(16) } catch (_: InterruptedException) {}
+                continue
+            }
             try {
                 synchronized(lock) { renderer.draw(canvas, game, layout) }
             } finally {
                 holder.unlockCanvasAndPost(canvas)
             }
+            val elapsed = System.nanoTime() - frameStart
+            val sleepMs = (minFrameNs - elapsed) / 1_000_000L
+            if (sleepMs > 0L) try { Thread.sleep(sleepMs) } catch (_: InterruptedException) {}
         }
     }
 
@@ -268,7 +276,7 @@ class GameView(context: Context, private val game: Game) : SurfaceView(context),
                 MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> {
                     val lx = layout.lx(e.getX(i))
                     val ly = layout.ly(e.getY(i))
-                    if (game.screen == Screen.SELECT) {
+                    if (game.screen == Screen.SELECT || game.screen == Screen.ALBUM) {
                         if (swipeId < 0) { swipeId = id; swipeX = lx; swipeY = ly }
                     } else if (game.screen != Screen.PLAY) {
                         val point = (lx - layout.stageX(game.screen)) to (ly - layout.stageY(game.screen))
@@ -292,11 +300,13 @@ class GameView(context: Context, private val game: Game) : SurfaceView(context),
                 MotionEvent.ACTION_MOVE -> for (p in 0 until e.pointerCount) touch.move(e.getPointerId(p), e.getX(p))
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP -> {
                     touch.up(id)
-                    if (id == swipeId && game.screen == Screen.SELECT) {
+                    if (id == swipeId && (game.screen == Screen.SELECT || game.screen == Screen.ALBUM)) {
                         val dx = layout.lx(e.getX(i)) - swipeX
                         val dy = layout.ly(e.getY(i)) - swipeY
-                        if (abs(dx) > SWIPE && abs(dx) > abs(dy) * 1.5f) game.page(if (dx < 0) 1 else -1)
-                        else game.tap(swipeX - layout.stageX(game.screen), swipeY - layout.stageY(game.screen))
+                        if (abs(dx) > SWIPE && abs(dx) > abs(dy) * 1.5f) {
+                            val dir = if (dx < 0) 1 else -1
+                            if (game.screen == Screen.SELECT) game.page(dir) else game.albumPage(dir)
+                        } else game.tap(swipeX - layout.stageX(game.screen), swipeY - layout.stageY(game.screen))
                     }
                     if (id == swipeId) swipeId = -1
                 }
@@ -335,8 +345,20 @@ class GameView(context: Context, private val game: Game) : SurfaceView(context),
 
     private fun key(code: Int, down: Boolean, first: Boolean): Boolean = synchronized(lock) {
         when (code) {
-            KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_A -> { keyLeft = down; if (down && first && game.screen == Screen.SELECT) game.page(-1) }
-            KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_D -> { keyRight = down; if (down && first && game.screen == Screen.SELECT) game.page(1) }
+            KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_A -> {
+                keyLeft = down
+                if (down && first) {
+                    if (game.screen == Screen.SELECT) game.page(-1)
+                    else if (game.screen == Screen.ALBUM) game.albumPage(-1)
+                }
+            }
+            KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_D -> {
+                keyRight = down
+                if (down && first) {
+                    if (game.screen == Screen.SELECT) game.page(1)
+                    else if (game.screen == Screen.ALBUM) game.albumPage(1)
+                }
+            }
             KeyEvent.KEYCODE_SPACE, KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_W, KeyEvent.KEYCODE_BUTTON_A -> {
                 keyJump = down
                 if (down && first) {
@@ -346,8 +368,16 @@ class GameView(context: Context, private val game: Game) : SurfaceView(context),
             KeyEvent.KEYCODE_Q, KeyEvent.KEYCODE_BUTTON_L1 -> keyTiltL = down
             KeyEvent.KEYCODE_E, KeyEvent.KEYCODE_BUTTON_R1 -> keyTiltR = down
             KeyEvent.KEYCODE_S, KeyEvent.KEYCODE_BUTTON_Y -> if (down && first && game.screen == Screen.PLAY) game.input.shake = true
+            KeyEvent.KEYCODE_R, KeyEvent.KEYCODE_BUTTON_X -> if (down && first) game.quickRestart()
+            KeyEvent.KEYCODE_P, KeyEvent.KEYCODE_ESCAPE, KeyEvent.KEYCODE_BUTTON_START -> if (down && first) {
+                if (game.screen == Screen.PLAY) game.back()
+                else if (game.screen == Screen.PAUSE) game.confirm()
+            }
             KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_DPAD_CENTER -> if (down && first && game.screen != Screen.PLAY) {
-                if (game.screen == Screen.SELECT) game.selectConfirm() else game.tap(Ui.titlePlay.x + 1f, Ui.titlePlay.y + 1f)
+                game.confirm()
+            }
+            KeyEvent.KEYCODE_BUTTON_B -> if (down && first && game.screen != Screen.TITLE) {
+                game.back()
             }
             else -> return false
         }

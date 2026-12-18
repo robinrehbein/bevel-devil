@@ -1,5 +1,6 @@
 package com.robinrehbein.beveldevil.render
 
+import com.robinrehbein.beveldevil.game.Card
 import com.robinrehbein.beveldevil.game.Txt
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -9,7 +10,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** The death count at the foot of a card stays inside the card's border, like the flavor text above it. */
+/** The death count and titles of every card stay inside the card's border in both languages. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34])
@@ -22,6 +23,23 @@ class CardTextFitTest {
             val line = s.replace("%d", "999")
             assertTrue(line, line.contains("999"))
             assertTrue("$line is ${px.fineWidth(line, 3.2f)} wide", px.fineWidth(line, 3.2f) <= 36f)
+        }
+    }
+
+    @Test
+    fun allCardTitlesFitBigAndSmallFrames() {
+        val px = Pixels(RuntimeEnvironment.getApplication())
+        for (c in Card.entries) {
+            for (raw in listOf(c.title.en, c.title.de)) {
+                val title = raw.uppercase()
+                var bigTs = 5f
+                while (bigTs > 3.2f && px.fineWidth(title, bigTs) > 36f) bigTs -= 0.3f
+                assertTrue("big card title '$title' width=${px.fineWidth(title, bigTs)}", px.fineWidth(title, bigTs) <= 36f)
+
+                var smallTs = 3.2f
+                while (smallTs > 2.2f && px.fineWidth(title, smallTs) > 24f) smallTs -= 0.2f
+                assertTrue("small card title '$title' width=${px.fineWidth(title, smallTs)}", px.fineWidth(title, smallTs) <= 24f)
+            }
         }
     }
 }

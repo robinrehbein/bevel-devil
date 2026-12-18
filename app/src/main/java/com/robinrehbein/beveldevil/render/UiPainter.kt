@@ -12,6 +12,7 @@ import com.robinrehbein.beveldevil.game.EndlessRun
 import com.robinrehbein.beveldevil.game.Game
 import com.robinrehbein.beveldevil.game.GameMode
 import com.robinrehbein.beveldevil.game.Hit
+import com.robinrehbein.beveldevil.game.Levels
 import com.robinrehbein.beveldevil.game.Mood
 import com.robinrehbein.beveldevil.game.PauseTrick
 import com.robinrehbein.beveldevil.game.Rarity
@@ -111,7 +112,10 @@ class UiPainter(px: Pixels) : Painter(px) {
     /** Narrow bubble hanging below Mephi's frame (tail up at [tailX]), shrinking its text to fit [area]. */
     private fun bubbleBelow(text: String, age: Float, tailX: Float, area: Hit) {
         val maxTextW = (area.w - 8f).coerceAtLeast(12f)
+        val words = text.split(' ').filter { it.isNotEmpty() }
         var size = 5.5f
+        // prefer shrinking so whole words fit cleanly before falling back to hyphenation
+        while (size > 3.5f && words.any { max(textWidth(it, size), px.fineWidth(it, size)) > maxTextW }) size -= 0.5f
         var lines: List<String>
         while (true) {
             lines = wrapFine(text, size, maxTextW).flatMap { line ->
@@ -314,13 +318,18 @@ class UiPainter(px: Pixels) : Painter(px) {
         }
     }
 
-    private fun heartIcon(x: Float, y: Float, filled: Boolean) {
-        val color = if (filled) DEVIL_RED else VELVET_LO
+    private fun heartIcon(x: Float, y: Float, filled: Boolean, pulse: Boolean = false) {
+        val color = when {
+            !filled -> VELVET_LO
+            pulse -> RED_BTN_HI
+            else -> DEVIL_RED
+        }
+        val yy = if (filled && pulse) y - 1f else y
         for (r in HEART.indices) {
             val row = HEART[r]
-            for (c in row.indices) if (row[c] == '#') rect(x + c, y + r, 1f, 1f, color)
+            for (c in row.indices) if (row[c] == '#') rect(x + c, yy + r, 1f, 1f, color)
         }
-        if (filled) rect(x + 1, y + 1, 1f, 1f, WHITE)
+        if (filled) rect(x + 1, yy + 1, 1f, 1f, WHITE)
     }
 
     private fun fitFine(s: String, size: Float, maxW: Float): String {
@@ -353,8 +362,9 @@ class UiPainter(px: Pixels) : Painter(px) {
         say(shown, x + 15f, y + 6.3f, size)
 
         val lx = x + nw + 4f
+        val lowPulse = run.lives == 1 && ((game.time * 5f).toInt() and 1 == 0)
         box(lx, y, livesW, 12f, PLUM, PLUM_HI)
-        for (i in 0 until EndlessRun.MAX_LIVES) heartIcon(lx + 4f + i * 6f, y + 3.5f, i < run.lives)
+        for (i in 0 until EndlessRun.MAX_LIVES) heartIcon(lx + 4f + i * 6f, y + 3.5f, i < run.lives, lowPulse && i == 0)
 
         if (hasMutator) {
             val mx = lx + livesW + 4f
@@ -399,15 +409,16 @@ class UiPainter(px: Pixels) : Painter(px) {
         }
         y += bh + 5f
 
+        val lowPulse = run.lives == 1 && ((game.time * 5f).toInt() and 1 == 0)
         box(x, y, w, 12f, PLUM, PLUM_HI)
         if (w >= 33f) {
             val startX = (cx - 14.5f).roundToInt().toFloat()
-            for (i in 0 until EndlessRun.MAX_LIVES) heartIcon(startX + i * 6f, y + 3.5f, i < run.lives)
+            for (i in 0 until EndlessRun.MAX_LIVES) heartIcon(startX + i * 6f, y + 3.5f, i < run.lives, lowPulse && i == 0)
         } else {
             val lText = "${run.lives}/${EndlessRun.MAX_LIVES}"
             val lw = 7f + textWidth(lText, 4.5f)
             val lx0 = (cx - lw / 2f).roundToInt().toFloat()
-            heartIcon(lx0, y + 3.5f, run.lives > 0)
+            heartIcon(lx0, y + 3.5f, run.lives > 0, lowPulse)
             say(lText, lx0 + 7f, y + 6.3f, 4.5f, CREAM)
         }
         y += 16f
@@ -536,6 +547,19 @@ class UiPainter(px: Pixels) : Painter(px) {
         drawCardFace(canvas, sc, card, true, 255, game.cardDeaths(card), compact = false)
         canvas.restore()
         howPanel(canvas, sc, card, l.sx + 132f, l.sy + 72f)
+        val found = Card.entries.filter { game.cardFound(it) }
+        if (found.size > 1) {
+            val idx = found.indexOf(card) + 1
+            val cx = (l.sx + 132f + HOW_W / 2f) * sc
+            val cy = (l.sy + 118f) * sc
+            text.textAlign = Paint.Align.CENTER
+            text.textSize = 4.5f * sc
+            text.color = INK
+            val label = "<  $idx/${found.size}  >"
+            canvas.drawText(label, cx + sc * 0.7f, cy + sc * 0.7f, text)
+            text.color = CREAM
+            canvas.drawText(label, cx, cy, text)
+        }
     }
 
     /** [Card.how] wrapped to the album panel, in the current language. */
@@ -583,8 +607,11 @@ class UiPainter(px: Pixels) : Painter(px) {
             canvas.drawText(if (compact) Txt.trap.toString() else card.rarity.label.toString().uppercase(), 0f, -ch / 2 + 10.6f * sc, text)
             dst.set(-11 * sc, -15 * sc, 11 * sc, 7 * sc)
             canvas.drawBitmap(Icons.card(card), null, dst, blit)
-            text.color = INK; text.alpha = alpha; text.textSize = 5f * sc
-            canvas.drawText(card.title.toString().uppercase(), 0f, 13.5f * sc, text)
+            val title = card.title.toString().uppercase()
+            var ts = 5f
+            while (ts > 3.2f && px.fineWidth(title, ts) > 36f) ts -= 0.3f
+            text.color = INK; text.alpha = alpha; text.textSize = ts * sc
+            canvas.drawText(title, 0f, 13.5f * sc, text)
             text.textSize = 3.2f * sc
             if (!compact) {
                 wrap(card.flavor.toString(), 3.2f, 36f).forEachIndexed { i, l -> canvas.drawText(l, 0f, (18f + i * 3.8f) * sc, text) }
@@ -653,15 +680,27 @@ class UiPainter(px: Pixels) : Painter(px) {
         lc.drawBitmap(bd, (-WorldPainter.PARALLAX + sin(t * 0.21f) * 12f).roundToInt().toFloat(), l.sy.toFloat(), null)
         floorStrip(l)
         stage(l, Screen.TITLE) {
-            mephiLogo.draw(lc, 16f, 23f + (sin(t * 1.7f) * 0.7f).roundToInt(), t)
-            say("THE", 18f, 49f, 4f, CREAM)
-            daemonLogo.draw(lc, 16f, 50f + (sin(t * 1.7f + 1.4f) * 0.7f).roundToInt(), t - 0.6f)
-            say(Txt.tap.toString(), 20f, 82f, 5.5f, if ((t * 2).toInt() % 2 == 0) CREAM else 0xFFB9A6CF.toInt())
-            devilFrame(172f, 22f, 68f, if ((t % 6f) < 1.2f) Mood.LAUGH else Mood.GRIN, t, spriteScale = 2)
+            val lockHint = !game.endlessUnlocked && game.titleLockAge < TITLE_LOCK_HINT
+            mephiLogo.draw(lc, 16f, 21f + (sin(t * 1.7f) * 0.7f).roundToInt(), t)
+            say("THE", 18f, 46.5f, 4f, CREAM)
+            daemonLogo.draw(lc, 16f, 52f + (sin(t * 1.7f + 1.4f) * 0.7f).roundToInt(), t - 0.6f)
+            val subText = if (lockHint) Txt.endlessLockedHint.toString().replace("%d", Levels.all.size.toString()) else Txt.tap.toString()
+            var subSize = 5.5f
+            while (subSize > 4f && textWidth(subText, subSize) > 144f) subSize -= 0.5f
+            val subColor = if (lockHint) GOLD_HI else if ((t * 2).toInt() % 2 == 0) CREAM else 0xFFB9A6CF.toInt()
+            say(subText, 20f, 82f, subSize, subColor)
+            devilFrame(175f, 25f, 62f, if ((t % 6f) < 1.2f || lockHint) Mood.LAUGH else Mood.GRIN, t, spriteScale = 2)
             button(Ui.titlePlay, Txt.play.toString(), true)
-            button(Ui.titleEndless, Txt.endless.toString(), false)
+            if (game.endlessUnlocked) {
+                val eLabel = if (game.endlessBestStreak > 0) "${Txt.endless} · ${game.endlessBestStreak}" else Txt.endless.toString()
+                button(Ui.titleEndless, eLabel, false)
+            } else lockedButton(Ui.titleEndless, Txt.endless.toString())
             button(Ui.titleAlbum, "${Txt.album} ${Card.entries.count { game.cardFound(it) }}/${Card.entries.size}", false)
-            button(Ui.titleDaily, Txt.daily.toString(), false)
+            if (game.endlessUnlocked) {
+                val todayBest = if (game.dailyBestDate == EndlessRun.dailyDateKey()) game.dailyBestStreak else 0
+                val dLabel = if (todayBest > 0) "${Txt.daily} · $todayBest" else Txt.daily.toString()
+                button(Ui.titleDaily, dLabel, false)
+            } else lockedButton(Ui.titleDaily, Txt.daily.toString())
             box(Ui.sound, PLUM, PLUM_HI)
             say(if (game.soundOn) Txt.soundOn.toString() else Txt.soundOff.toString(), Ui.sound.x + Ui.sound.w / 2f, Ui.sound.y + 6.3f, 4f, CREAM, Paint.Align.CENTER)
             // Bevel strolls along the floor, bobbing and blinking
@@ -722,6 +761,11 @@ class UiPainter(px: Pixels) : Painter(px) {
                 pageArrow(Ui.pagePrev, -1, game.selPage > 0, t)
                 pageArrow(Ui.pageNext, 1, game.selPage < pages - 1, t)
                 for (p in 0 until pages) pip(game, sw, p, Ui.pageDot(p, pages))
+            }
+            if (sw.size > 0) {
+                val done = game.worldCleared(sw)
+                val full = done >= sw.size
+                say("$done/${sw.size}", 18f, 129f, 5f, if (full) MINT else GOLD_HI, Paint.Align.LEFT)
             }
             button(Ui.selectAlbum, "${Txt.album} ${Card.entries.count { game.cardFound(it) }}/${Card.entries.size}", false)
         }
@@ -790,6 +834,10 @@ class UiPainter(px: Pixels) : Painter(px) {
             else {
                 lc.drawBitmap(Icons.skull, x + 3f, y + 23f, null)
                 say(best.toString(), x + 16f, y + 25.5f, 4.5f, INK_TEXT, Paint.Align.CENTER, 0)
+                if (best == 0) {
+                    // flawless 0-death clear: a tiny mint-and-white gem in the top-right corner
+                    rect(x + w - 5, y + 2, 3f, 1f, MINT_LO); rect(x + w - 4, y + 1, 1f, 3f, MINT_LO); rect(x + w - 4, y + 2, 1f, 1f, WHITE)
+                }
             }
             if (i == game.unlocked() - 1 && best == null) {
                 val a = ((sin(t * 5f) + 1) * 0.5f * 255).toInt()
@@ -891,8 +939,11 @@ class UiPainter(px: Pixels) : Painter(px) {
                         rect(x + w - 7, y + 4, 3f, 1f, edge); rect(x + w - 6, y + 3, 1f, 3f, edge); rect(x + w - 6, y + 4, 1f, 1f, WHITE)
                     }
                     lc.drawBitmap(Icons.card(c), x + 7, y + 8, null)
-                    say(c.title.toString().uppercase(), x + w / 2f, y + 31f, 3.2f, INK_TEXT, Paint.Align.CENTER, 0)
-                    lc.drawBitmap(Icons.skull, x + 6, y + 36f, null)
+                    val title = c.title.toString().uppercase()
+                    var ts = 3.2f
+                    while (ts > 2.2f && px.fineWidth(title, ts) > w - 6f) ts -= 0.2f
+                    say(title, x + w / 2f, y + 31f, ts, INK_TEXT, Paint.Align.CENTER, 0)
+                    lc.drawBitmap(Icons.skullDark, x + 6, y + 36f, null)
                     say(game.cardDeaths(c).toString(), x + 19f, y + 38.5f, 3.6f, INK_TEXT, Paint.Align.CENTER, 0)
                     // a shine sweeps over the card now and then
                     val ph = (game.time * 0.35f + i * 0.17f) % 1f
@@ -954,7 +1005,18 @@ class UiPainter(px: Pixels) : Painter(px) {
                 say("${Txt.daily} · ${EndlessRun.dailyDateKey()}", 128f, 32f, 4.5f, GOLD_HI, Paint.Align.CENTER)
             }
             val best = if (run.isDaily) maxOf(run.cleared, game.dailyBestStreak) else maxOf(run.cleared, game.endlessBestStreak)
-            say("${Txt.streak} ${run.cleared}   ${Txt.bestStreak} $best", 128f, 43f, 5.5f, CREAM, Paint.Align.CENTER)
+            val newBest = run.cleared > 0 && run.cleared >= best
+            val streakPart = "${Txt.streak} ${run.cleared}"
+            val bestPart = "${Txt.bestStreak} $best"
+            if (newBest) {
+                val gap = "   "
+                val totalW = textWidth("$streakPart$gap$bestPart", 5.5f)
+                val sx = 128f - totalW / 2f
+                say(streakPart, sx, 43f, 5.5f, CREAM, Paint.Align.LEFT)
+                say(bestPart, sx + textWidth("$streakPart$gap", 5.5f), 43f, 5.5f, GOLD_HI, Paint.Align.LEFT, GOLD_LO)
+            } else {
+                say("$streakPart   $bestPart", 128f, 43f, 5.5f, CREAM, Paint.Align.CENTER)
+            }
             devilFrame(42f, 52f, 34f, Mood.LAUGH, game.time)
             val quips = Txt.endlessQuips
             val quip = quips[Math.floorMod(run.seed.toInt() + run.cleared, quips.size)].toString()
@@ -984,7 +1046,19 @@ class UiPainter(px: Pixels) : Painter(px) {
             else say(Txt.cleared.toString(), 128f, 22f, 16f, MINT, Paint.Align.CENTER, MINT_LO)
             // a skip sets no record, so only a real best from an earlier win is shown
             val best = game.clearBest
-            say("${game.levelLabel}   ${Txt.deaths} ${game.deaths}" + (best?.let { "   ${Txt.best} $it" } ?: ""), 128f, 40f, 5.5f, CREAM, Paint.Align.CENTER)
+            val leftPart = "${game.levelLabel}   ${Txt.deaths} ${game.deaths}"
+            val bestPart = best?.let { "${Txt.best} $it" }
+            if (bestPart != null && !game.skippedLevel && (game.deaths == 0 || game.clearNewBest)) {
+                val gap = "   "
+                val totalW = textWidth("$leftPart$gap$bestPart", 5.5f)
+                val sx = 128f - totalW / 2f
+                say(leftPart, sx, 40f, 5.5f, CREAM, Paint.Align.LEFT)
+                val hi = if (game.deaths == 0) MINT else GOLD_HI
+                val sh = if (game.deaths == 0) MINT_LO else GOLD_LO
+                say(bestPart, sx + textWidth("$leftPart$gap", 5.5f), 40f, 5.5f, hi, Paint.Align.LEFT, sh)
+            } else {
+                say(leftPart + (bestPart?.let { "   $it" } ?: ""), 128f, 40f, 5.5f, CREAM, Paint.Align.CENTER)
+            }
             // a win shocks Mephi; a skip is his win
             devilFrame(70f, 52f, 44f, if (game.skippedLevel) Mood.GRIN else Mood.SHOCK, game.time)
             game.bubble?.let { bubble(it, game.bubbleAge + 10f, 114f, 64f, 110f, tailLeft = true) }
@@ -1001,10 +1075,36 @@ class UiPainter(px: Pixels) : Painter(px) {
             say(Txt.endQuote.toString(), 128f, 96f, 5f, DEVIL_RED, Paint.Align.CENTER)
             say(Txt.endDeaths.toString().replace("%d", game.totalBestDeaths().toString()), 128f, 105f, 5.5f, CREAM, Paint.Align.CENTER)
             button(Ui.endTitle, Txt.toTitle.toString(), true)
+            val unlockedMsg = Txt.endlessUnlocked.toString()
+            var us = 5.5f
+            while (us > 4f && textWidth(unlockedMsg, us) > 236f) us -= 0.5f
+            say(unlockedMsg, 128f, 135f, us, GOLD_HI, Paint.Align.CENTER, GOLD_LO)
         }
     }
 
+    /** Stone-locked menu button with a padlock badge, matching locked world tabs. */
+    private fun lockedButton(h: Hit, label: String) {
+        val x = h.x.toFloat()
+        val y = h.y.toFloat()
+        val w = h.w.toFloat()
+        val hh = h.h.toFloat()
+        box(h, ROCK, ROCK_HI)
+        rect(x, y + hh - 1f, w, 1f, ROCK_LO)
+        var size = 6f
+        while (size > 4.5f && textWidth(label, size) + 12f > w - 8f) size -= 0.5f
+        val tw = textWidth(label, size)
+        val lx = (x + (w - (tw + 12f)) / 2f).roundToInt().toFloat()
+        val ly = (y + (hh - 10f) / 2f).roundToInt().toFloat()
+        rect(lx - 1f, ly, 10f, 10f, INK)
+        rect(lx, ly + 1f, 8f, 8f, LOCKED_HI)
+        rect(lx, ly + 8f, 8f, 1f, LOCKED)
+        lc.drawBitmap(Icons.lock, lx + 1f, ly + 2f, null)
+        say(label, lx + 12f, y + hh / 2f + 0.5f, size, LOCKED_HI, Paint.Align.LEFT, ROCK_LO)
+    }
+
     private companion object {
+        /** Seconds the locked Endless/Daily hint stays visible after tapping a locked button on Title. */
+        const val TITLE_LOCK_HINT = 2.6f
         /** Where the dodging pause button hops to, in logical pixels from home. */
         val DODGE_HOPS = listOf(64f to 4f, 26f to 70f, 150f to 22f)
         /** Seconds the rematch banner stays up. */

@@ -145,7 +145,9 @@ class Pixels(context: Context) {
 
     fun button(h: Hit, label: String, primary: Boolean) {
         box(h, if (primary) RED_BTN else PLUM, if (primary) RED_BTN_HI else PLUM_HI)
-        say(label, h.x + h.w / 2f, h.y + h.h / 2f + 0.5f, if (h.h >= 16) 7f else 6f, CREAM, Paint.Align.CENTER)
+        var size = if (h.h >= 16) 7f else 6f
+        while (size > 4f && fineWidth(label, size) > h.w - 8f) size -= 0.5f
+        say(label, h.x + h.w / 2f, h.y + h.h / 2f + 0.5f, size, CREAM, Paint.Align.CENTER)
     }
 }
 

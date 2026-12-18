@@ -63,7 +63,7 @@ interface Progress {
         set(_) {}
 }
 
-enum class Sound { JUMP, LAND, DIE, WIN, CARD, LAUGH, CLICK, CRASH, BONK, FLIP, SWITCH, SIZZLE, HUM }
+enum class Sound { JUMP, LAND, DIE, WIN, CARD, LAUGH, CLICK, CRASH, BONK, FLIP, SWITCH, SIZZLE, HUM, WARP, REWIND, BONUS }
 
 interface Audio {
     fun play(sound: Sound)
@@ -138,6 +138,9 @@ object Ui {
     const val ALBUM_PAGE = 12
     /** Card [i] of the album; its slot on its page (12 per page, two rows of six). */
     fun albumCard(i: Int) = Hit(18 + (i % 6) * 38, 28 + ((i % ALBUM_PAGE) / 6) * 54, 30, 44)
+    /** Previous/next tap zones on the zoomed album card's `< i/n >` browse bar. */
+    val albumCardPrev = Hit(132, 108, 56, 20)
+    val albumCardNext = Hit(190, 108, 56, 20)
     val endTitle = Hit(88, 112, 80, 16)
     val devilFrame = Hit(212, 4, 38, 38)
     val titleStory = Hit(160, 6, 32, 12)
@@ -158,6 +161,9 @@ class Game(private val progress: Progress, private val audio: Audio, private val
     var endlessMutatorAge = 99f
         private set
     var endlessBonusLifeAge = 99f
+        private set
+    /** Seconds since the player tapped a locked Endless/Daily button on the title screen. */
+    var titleLockAge = 99f
         private set
     var screen = Screen.TITLE
         private set
@@ -181,6 +187,9 @@ class Game(private val progress: Progress, private val audio: Audio, private val
         private set
     /** The clear screen shows a skip, not a win: no best score, no "cleared". */
     var skippedLevel = false
+        private set
+    /** The win just shown on [Screen.CLEAR] beat the previous record (or cleared with 0 deaths). */
+    var clearNewBest = false
         private set
     var time = 0f
         private set
@@ -255,6 +264,7 @@ class Game(private val progress: Progress, private val audio: Audio, private val
     val particles = ArrayList<Particle>()
     var hapticPulse = false
     private var deadTimer = 0f
+    private var prevFacing = 1
     private var selectedAlbum = -1
     /** The album page shown (12 cards each). */
     var albumPage = 0
@@ -322,6 +332,8 @@ class Game(private val progress: Progress, private val audio: Audio, private val
     val endlessContinueReady get() = !adShowing && (ads.adsRemoved || ads.rewardedReady())
     /** The continue costs watching an ad (drives the button's label). */
     val endlessContinueNeedsAd get() = !ads.adsRemoved
+    /** Endless & Daily unlock once all campaign levels (including the final level) have been beaten. */
+    val endlessUnlocked get() = progress.unlocked >= Levels.all.size && progress.bestDeaths(Levels.all.lastIndex) != null
 
     /** Intro page and seconds on it. */
     var introPage = 0
@@ -368,6 +380,8 @@ class Game(private val progress: Progress, private val audio: Audio, private val
     /** "#2" from the first rematch on; never the total, so round 1 gives nothing away. */
     val roundTag get() = if (round > 0) "#${round + 1}" else null
     fun worldOpen(w: WorldInfo) = w.size > 0 && w.firstLevel < progress.unlocked
+    /** How many levels in [w] have been legitimately beaten (not skipped). */
+    fun worldCleared(w: WorldInfo) = (w.firstLevel until w.firstLevel + w.size).count { progress.bestDeaths(it) != null }
     fun pages(w: WorldInfo = selWorld) = (w.size + Ui.PAGE - 1) / Ui.PAGE
     /** Global index of the level on tile [slot] of the shown page, or -1 past the world's end. */
     fun selLevel(slot: Int): Int {
@@ -401,6 +415,57 @@ class Game(private val progress: Progress, private val audio: Audio, private val
         startLevel((progress.unlocked - 1).coerceIn(selWorld.firstLevel, selWorld.firstLevel + selWorld.size - 1))
     }
 
+    /** Keyboard/gamepad confirm across menus: triggers the primary action for the current screen. */
+    fun confirm() {
+        when (screen) {
+            Screen.TITLE -> openSelect(progress.unlocked - 1)
+            Screen.SELECT -> selectConfirm()
+            Screen.PAUSE -> { world?.resumed(); go(Screen.PLAY) }
+            Screen.CLEAR -> { click(); advance() }
+            Screen.END -> if (endAge < Intro.endDuration) endAge = Intro.endDuration else go(Screen.TITLE)
+            Screen.ENDLESS_OVER -> when {
+                endlessContinueOffered && endlessContinueReady -> continueEndless()
+                else -> {
+                    click()
+                    val daily = endless?.isDaily == true
+                    startEndless(seed = if (daily) EndlessRun.dailySeed() else System.currentTimeMillis(), daily = daily)
+                }
+            }
+            Screen.INTRO -> when {
+                introAge < Intro.duration(introPage) -> introAge = Intro.duration(introPage)
+                introPage >= Intro.pages.lastIndex -> { click(); finishIntro() }
+                else -> { click(); introPage++; introAge = 0f }
+            }
+            Screen.WORLD_INTRO -> if (worldAge > 0.4f) {
+                if (worldInfo.size > 0) { click(); startLevel(worldInfo.firstLevel) } else openSelect(progress.unlocked - 1)
+            }
+            Screen.ALBUM -> if (selectedAlbum >= 0) { selectedAlbum = -1; click() }
+            Screen.PLAY, Screen.SETTINGS -> {}
+        }
+    }
+
+    /** Turns the card album [d] pages, or steps to the next/previous found card when inspecting one. */
+    fun albumPage(d: Int) {
+        if (selectedAlbum >= 0) {
+            val found = Card.entries.indices.filter { progress.cardFound(Card.entries[it]) }
+            val pos = found.indexOf(selectedAlbum)
+            if (pos >= 0 && found.size > 1) {
+                val next = found[Math.floorMod(pos + d, found.size)]
+                selectedAlbum = next
+                albumPage = next / Ui.ALBUM_PAGE
+                click()
+            }
+            return
+        }
+        albumTo(albumPage + d)
+    }
+
+    /** Keyboard/gamepad quick-restart while playing (counted as a death, matching pause-restart). */
+    fun quickRestart() {
+        if (screen != Screen.PLAY || fakeShown || world?.panning == true) return
+        restartFromPause()
+    }
+
     private fun worldTune(): Tune =
         Tune.ofWorld(if (mode == GameMode.ENDLESS) endless?.current?.worldNumber ?: 1 else Worlds.of(levelIndex).number)
 
@@ -421,6 +486,7 @@ class Game(private val progress: Progress, private val audio: Audio, private val
         rematchAge += dt
         endlessMutatorAge += dt
         endlessBonusLifeAge += dt
+        titleLockAge += dt
         introAge += dt
         worldAge += dt
         endAge += dt
@@ -443,7 +509,13 @@ class Game(private val progress: Progress, private val audio: Audio, private val
         val w = world ?: return
         // a new round holds still under the banner: the player sees the room again before anything moves
         if (rematchAge < REMATCH_FREEZE) return
+        val wasGrounded = w.player.grounded
+        val preVx = w.player.vx
         w.step(dt, input)
+        if (w.state == WorldState.PLAYING && wasGrounded && w.player.grounded && w.player.facing != prevFacing && abs(preVx) > 4.5f) {
+            dust(w, 2, 2.2f)
+        }
+        prevFacing = w.player.facing
         handleEvents(w)
         // once Mephi has nothing else to say, and never into a fake win (that would give it away)
         if (w.state == WorldState.PLAYING && w.fake == null && bubble == null) rareFind?.let { showOff(it) }
@@ -486,12 +558,12 @@ class Game(private val progress: Progress, private val audio: Audio, private val
             Event.Jump -> { audio.play(Sound.JUMP); dust(w, 3, 2.5f) }
             Event.Land -> { audio.play(Sound.LAND); dust(w, 5, 4f) }
             Event.Bonk -> { audio.play(Sound.BONK); shake = maxOf(shake, 0.4f) }
-            Event.Flip -> audio.play(Sound.FLIP)
+            Event.Flip -> { audio.play(Sound.FLIP); flipBurst(w) }
             Event.Crash -> audio.play(Sound.CRASH)
-            Event.Hop -> audio.play(Sound.FLIP)
-            Event.Rewind -> { audio.play(Sound.FLIP); glitch = maxOf(glitch, GLITCH_TIME * 1.5f) }
-            Event.Switch -> audio.play(Sound.SWITCH)
-            Event.Sizzle -> audio.play(Sound.SIZZLE)
+            Event.Hop -> { audio.play(Sound.WARP); warpBurst(w) }
+            Event.Rewind -> { audio.play(Sound.REWIND); spark(w, 0xFFFFD98A.toInt(), 8); glitch = maxOf(glitch, GLITCH_TIME * 1.5f) }
+            Event.Switch -> { audio.play(Sound.SWITCH); spark(w, 0xFFFFD98A.toInt(), 5, atFeet = true) }
+            Event.Sizzle -> { audio.play(Sound.SIZZLE); spark(w, 0xFFFF6A3C.toInt(), 6, atFeet = true) }
             Event.Hum -> audio.play(Sound.HUM)
             Event.Extended -> {
                 audio.play(Sound.LAUGH)
@@ -634,6 +706,36 @@ class Game(private val progress: Progress, private val audio: Audio, private val
             val side = if (it % 2 == 0) 1f else -1f
             val s = spread * (0.4f + fx.nextFloat() * 0.6f)
             particles += Particle(b.cx + side * (0.3f + fx.nextFloat() * 0.2f), feet - 0.1f * w.gravity, side * s, -w.gravity * (0.4f + fx.nextFloat() * 0.8f), 0.3f + fx.nextFloat() * 0.2f, 0xFFEADCCB.toInt(), size = 4, dust = true)
+        }
+    }
+
+    /** Expanding cyan/mint ring sparks when Bevel exits a portal. */
+    private fun warpBurst(w: World) {
+        val b = w.player.box
+        repeat(8) { i ->
+            val a = i * 0.7854f + fx.nextFloat() * 0.2f
+            val s = 5f + fx.nextFloat() * 4f
+            particles += Particle(b.cx, b.cy, cos(a) * s, sin(a) * s, 0.25f + fx.nextFloat() * 0.15f, if (i % 2 == 0) 0xFF6CF2C2.toInt() else 0xFF68E8FF.toInt(), size = 1, dust = true)
+        }
+    }
+
+    /** Vertical streaks in the new gravity direction on a gravity flip. */
+    private fun flipBurst(w: World) {
+        val b = w.player.box
+        repeat(6) { i ->
+            val ox = (fx.nextFloat() - 0.5f) * 0.8f
+            particles += Particle(b.cx + ox, b.cy, ox * 2f, w.gravity * (6f + fx.nextFloat() * 5f), 0.28f + fx.nextFloat() * 0.15f, if (i % 2 == 0) 0xFFB8FFE6.toInt() else 0xFF6CF2C2.toInt(), size = 1, dust = true)
+        }
+    }
+
+    /** Small colored sparks around Bevel (switch, sizzle, rewind). */
+    private fun spark(w: World, color: Int, n: Int, atFeet: Boolean = false) {
+        val b = w.player.box
+        val y = if (atFeet) (if (w.gravity < 0) b.y else b.b) else b.cy
+        repeat(n) { i ->
+            val a = fx.nextFloat() * 6.283f
+            val s = 4f + fx.nextFloat() * 6f
+            particles += Particle(b.cx, y, cos(a) * s, sin(a) * s - 2f * w.gravity, 0.24f + fx.nextFloat() * 0.18f, if (i % 3 == 0) 0xFFFFFFFF.toInt() else color, size = 1)
         }
     }
 
@@ -851,7 +953,7 @@ class Game(private val progress: Progress, private val audio: Audio, private val
     private fun finishEndlessFloor(run: EndlessRun) {
         val bonus = run.onClear()
         saveEndlessBest(run)
-        if (bonus) endlessBonusLifeAge = 0f
+        if (bonus) { endlessBonusLifeAge = 0f; audio.play(Sound.BONUS) }
         endlessMutatorAge = 0f
         hinted = false
         round = 0
@@ -911,6 +1013,7 @@ class Game(private val progress: Progress, private val audio: Audio, private val
     private fun finishLevel() {
         if (sandbox == null) progress.saveCheckpoint(levelIndex, 0, 0)
         val best = progress.bestDeaths(levelIndex)
+        clearNewBest = best != null && deaths < best
         if (best == null || deaths < best) progress.saveBest(levelIndex, deaths)
         skippedLevel = false
         clearsSinceAd++
@@ -992,8 +1095,8 @@ class Game(private val progress: Progress, private val audio: Audio, private val
                 p in Ui.noAdsTitle && noAdsOffered -> ads.purchaseRemoveAds()
                 p in Ui.titleStory -> { click(); startIntro() }
                 p in Ui.titleAlbum -> go(Screen.ALBUM)
-                p in Ui.titleEndless -> { click(); startEndless() }
-                p in Ui.titleDaily -> { click(); startEndless(seed = EndlessRun.dailySeed(), daily = true) }
+                p in Ui.titleEndless -> if (endlessUnlocked) { click(); startEndless() } else { audio.play(Sound.BONK); shake = maxOf(shake, 0.25f); titleLockAge = 0f }
+                p in Ui.titleDaily -> if (endlessUnlocked) { click(); startEndless(seed = EndlessRun.dailySeed(), daily = true) } else { audio.play(Sound.BONK); shake = maxOf(shake, 0.25f); titleLockAge = 0f }
                 else -> openSelect(progress.unlocked - 1)
             }
             Screen.SELECT -> tapSelect(p)
@@ -1026,9 +1129,11 @@ class Game(private val progress: Progress, private val audio: Audio, private val
             Screen.ALBUM -> {
                 val first = albumPage * Ui.ALBUM_PAGE
                 when {
-                    p in Ui.back -> go(Screen.TITLE)
+                    p in Ui.back -> if (selectedAlbum >= 0) { selectedAlbum = -1; click() } else go(Screen.TITLE)
                     p in Ui.pagePrev && albumPages() > 1 -> albumTo(albumPage - 1)
                     p in Ui.pageNext && albumPages() > 1 -> albumTo(albumPage + 1)
+                    selectedAlbum >= 0 && p in Ui.albumCardPrev -> albumPage(-1)
+                    selectedAlbum >= 0 && p in Ui.albumCardNext -> albumPage(1)
                     else -> selectedAlbum = (first until minOf(Card.entries.size, first + Ui.ALBUM_PAGE))
                         .firstOrNull { p in Ui.albumCard(it) && progress.cardFound(Card.entries[it]) } ?: -1
                 }
@@ -1061,13 +1166,17 @@ class Game(private val progress: Progress, private val audio: Audio, private val
                 val tab = (0 until n).firstOrNull { p in Ui.worldTab(it, n) }
                 if (tab != null) {
                     val w = Worlds.all[tab]
-                    if (worldOpen(w) && w !== selWorld) { selectWorld(w); click() }
+                    if (worldOpen(w)) { if (w !== selWorld) { selectWorld(w); click() } }
+                    else { audio.play(Sound.BONK); shake = maxOf(shake, 0.2f) }
                     return
                 }
                 val dot = (0 until pages).firstOrNull { p in Ui.pageDot(it, pages) }
                 if (dot != null) { page(dot - selPage); return }
                 val i = (0 until Ui.PAGE).firstOrNull { p in Ui.levelTile(it) }?.let { selLevel(it) } ?: -1
-                if (i >= 0 && i < progress.unlocked) { click(); startLevel(i) }
+                if (i >= 0) {
+                    if (i < progress.unlocked) { click(); startLevel(i) }
+                    else { audio.play(Sound.BONK); shake = maxOf(shake, 0.2f) }
+                }
             }
         }
     }
@@ -1081,7 +1190,7 @@ class Game(private val progress: Progress, private val audio: Audio, private val
         when (row) {
             0 -> progress.stickScheme = i == 1
             1 -> progress.buttonSize = i
-            2 -> progress.haptics = i == 0
+            2 -> { progress.haptics = i == 0; if (i == 0) hapticPulse = true }
             3 -> progress.sound = i == 0
             4 -> progress.music = i == 0
             5 -> progress.leftHanded = i == 0
@@ -1111,6 +1220,7 @@ class Game(private val progress: Progress, private val audio: Audio, private val
         click()
         if (s == Screen.ALBUM) { selectedAlbum = -1; albumPage = 0 }
         if (s == Screen.TITLE || s == Screen.SELECT) setMood(Mood.GRIN, 0f)
+        if (s != Screen.TITLE) titleLockAge = 99f
         if (s == Screen.PAUSE && screen == Screen.PLAY) pausedAt = time
         screen = s
     }
@@ -1119,7 +1229,8 @@ class Game(private val progress: Progress, private val audio: Audio, private val
     fun back(): Boolean {
         when (screen) {
             Screen.TITLE -> return false
-            Screen.SELECT, Screen.ALBUM, Screen.END -> go(Screen.TITLE)
+            Screen.SELECT, Screen.END -> go(Screen.TITLE)
+            Screen.ALBUM -> if (selectedAlbum >= 0) { selectedAlbum = -1; click() } else go(Screen.TITLE)
             Screen.PLAY -> go(Screen.PAUSE)
             Screen.SETTINGS -> go(settingsFrom)
             Screen.INTRO -> finishIntro()

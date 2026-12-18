@@ -26,6 +26,7 @@ class Music(context: Context, private val enabled: () -> Boolean) {
     private var duck = false
     private var active = true
     private var focusLost = false
+    private var focusDuck = false
     private var cur: Slot? = null
     private var old: Slot? = null
     private val pcm = LinkedHashMap<Tune, ShortArray>()
@@ -45,7 +46,7 @@ class Music(context: Context, private val enabled: () -> Boolean) {
 
     /** Activity onPause / onResume. */
     fun pause() = h.post { active = false; apply() }
-    fun resume() = h.post { active = true; focusLost = false; apply() }
+    fun resume() = h.post { active = true; focusLost = false; focusDuck = false; apply() }
 
     fun release() {
         h.post { active = false; want = null; drop(cur); drop(old); cur = null; old = null; abandon(); thread.quitSafely() }
@@ -65,7 +66,7 @@ class Music(context: Context, private val enabled: () -> Boolean) {
             old = cur?.also { it.target = 0f }
             cur = start(tune, pcmData)
         }
-        cur?.target = if (duck) DUCK else 1f
+        cur?.target = if (duck || focusDuck) DUCK else 1f
         tick()
     }
 
@@ -128,8 +129,13 @@ class Music(context: Context, private val enabled: () -> Boolean) {
 
     private val listener = AudioManager.OnAudioFocusChangeListener { change ->
         h.post {
-            if (change == AudioManager.AUDIOFOCUS_GAIN) { focusLost = false; apply() }
-            else if (change == AudioManager.AUDIOFOCUS_LOSS || change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) { focusLost = true; drop(cur); drop(old); cur = null; old = null }
+            when (change) {
+                AudioManager.AUDIOFOCUS_GAIN -> { focusLost = false; focusDuck = false; apply() }
+                AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> { focusDuck = true; apply() }
+                AudioManager.AUDIOFOCUS_LOSS, AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> {
+                    focusLost = true; focusDuck = false; drop(cur); drop(old); cur = null; old = null
+                }
+            }
         }
     }
 

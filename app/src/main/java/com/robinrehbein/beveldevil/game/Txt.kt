@@ -71,10 +71,16 @@ object Txt {
     val again = T("AGAIN", "NOCHMAL")
     val continueRun = T("CONTINUE", "WEITER")
     val continueAd = T("CONTINUE: AD", "WEITER: WERBUNG")
+    val endlessLockedHint = T("Beat all %d levels!", "Schaffe alle %d Level!")
+    val endlessUnlocked = T("ENDLESS & DAILY UNLOCKED!", "ENDLOS & TAGESLAUF FREIGESCHALTET!")
     val endlessQuips = listOf(
         T("Out of lives. Back to square one.", "Keine Leben mehr. Zurück auf Los."),
         T("Process out of memory. Run killed.", "Speicher voll. Lauf beendet."),
         T("Nice streak. Shame about the spikes.", "Nette Serie. Schade um die Stacheln."),
         T("Same time tomorrow? Wait, don't.", "Morgen wieder? Nein, lass gut sein."),
+        T("Exit code 137. Cleanly terminated.", "Exit-Code 137. Sauber beendet."),
+        T("Infinite rooms, finite patience.", "Unendlich Räume, endliche Geduld."),
+        T("Your uptime record has been archived.", "Deine Laufzeit wurde archiviert."),
+        T("Connection reset by peer. By me.", "Verbindung getrennt. Von mir."),
     )
 }
