@@ -487,18 +487,16 @@ class EndlessTest {
 
         // 3. Beat all rounds of the final campaign level -> Screen.END & unlocked!
         g.startLevel(Levels.all.lastIndex)
-        var lastDoor = Float.NaN
         for (step in 0 until 20000) {
             val w = g.world!!
             val d = w.door.box
-            if (w.state == WorldState.PLAYING && d.x == lastDoor) {
+            if (w.state == WorldState.PLAYING && !w.panning && !w.door.moving) {
                 w.player.box.x = d.x + d.w / 2f - w.player.box.w / 2f
                 w.player.box.y = d.y + d.h - w.player.box.h
-            } else if (w.state == WorldState.PLAYING && w.door.moving && w.cracks.any { it.crumble }) {
+            } else if (w.state == WorldState.PLAYING && !w.panning && w.door.moving && w.cracks.any { it.crumble }) {
                 w.player.box.x = w.door.tx + d.w / 2f - w.player.box.w / 2f
                 w.player.box.y = w.door.ty + d.h - w.player.box.h
             }
-            lastDoor = d.x
             g.update(Bot.DT)
             if (g.screen != Screen.PLAY) break
         }

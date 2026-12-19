@@ -64,7 +64,7 @@ class DevilQuipsTest {
 
     @Test
     fun poolsAreFilledInBothLanguagesAndFit() {
-        assertEquals(3, DevilQuips.pools.size)
+        assertEquals(Worlds.all.size, DevilQuips.pools.size)
         for (world in DevilQuips.pools) {
             assertEquals(3, world.size)
             for (tier in world) {

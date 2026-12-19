@@ -684,10 +684,18 @@ class UiPainter(px: Pixels) : Painter(px) {
             mephiLogo.draw(lc, 16f, 21f + (sin(t * 1.7f) * 0.7f).roundToInt(), t)
             say("THE", 18f, 46.5f, 4f, CREAM)
             daemonLogo.draw(lc, 16f, 52f + (sin(t * 1.7f + 1.4f) * 0.7f).roundToInt(), t - 0.6f)
-            val subText = if (lockHint) Txt.endlessLockedHint.toString().replace("%d", Levels.all.size.toString()) else Txt.tap.toString()
+            val subText = when {
+                lockHint -> Txt.endlessLockedHint.toString().replace("%d", Levels.all.size.toString())
+                game.endlessUnlocked -> "ROOT # · ${Txt.tap}"
+                else -> Txt.tap.toString()
+            }
             var subSize = 5.5f
             while (subSize > 4f && textWidth(subText, subSize) > 144f) subSize -= 0.5f
-            val subColor = if (lockHint) GOLD_HI else if ((t * 2).toInt() % 2 == 0) CREAM else 0xFFB9A6CF.toInt()
+            val subColor = when {
+                lockHint -> GOLD_HI
+                game.endlessUnlocked -> if ((t * 2).toInt() % 2 == 0) MINT else CREAM
+                else -> if ((t * 2).toInt() % 2 == 0) CREAM else 0xFFB9A6CF.toInt()
+            }
             say(subText, 20f, 82f, subSize, subColor)
             devilFrame(175f, 25f, 62f, if ((t % 6f) < 1.2f || lockHint) Mood.LAUGH else Mood.GRIN, t, spriteScale = 2)
             button(Ui.titlePlay, Txt.play.toString(), true)
@@ -793,11 +801,13 @@ class UiPainter(px: Pixels) : Painter(px) {
                 box(h, ROCK, ROCK_HI)
                 rect(x, y + h.h - 1, h.w.toFloat(), 1f, ROCK_LO)
                 val s = if (w.size == 0) Txt.soon.toString() else label
-                val tw = textWidth(s, 5f)
-                val lx = (cx - (tw + 11) / 2 + 2).roundToInt().toFloat()
-                rect(lx - 2, y + 2, 10f, 10f, INK); rect(lx - 1, y + 3, 8f, 8f, LOCKED_HI); rect(lx - 1, y + 10, 8f, 1f, LOCKED)
-                lc.drawBitmap(Icons.lock, lx, y + 4, null)
-                say(s, lx + 11, y + 7f, 5f, LOCKED_HI, Paint.Align.LEFT, ROCK_LO)
+                var fs = 5f
+                while (fs > 3.5f && textWidth(s, fs) + 14f > h.w) fs -= 0.5f
+                val tw = textWidth(s, fs)
+                val boxX = (cx - (10f + 2f + tw) / 2f).roundToInt().toFloat()
+                rect(boxX, y + 2, 10f, 10f, INK); rect(boxX + 1, y + 3, 8f, 8f, LOCKED_HI); rect(boxX + 1, y + 10, 8f, 1f, LOCKED)
+                lc.drawBitmap(Icons.lock, boxX + 2, y + 4, null)
+                say(s, boxX + 12f, y + 7f, fs, LOCKED_HI, Paint.Align.LEFT, ROCK_LO)
             }
         }
     }

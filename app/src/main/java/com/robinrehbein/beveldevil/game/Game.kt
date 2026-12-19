@@ -73,7 +73,7 @@ interface Audio {
 
 enum class GameMode { CAMPAIGN, ENDLESS }
 
-enum class Screen { TITLE, SELECT, PLAY, PAUSE, CLEAR, ALBUM, END, SETTINGS, INTRO, WORLD_INTRO, ENDLESS_OVER }
+enum class Screen { TITLE, SELECT, PLAY, PAUSE, CLEAR, ALBUM, END, SETTINGS, INTRO, WORLD_INTRO, ACT_INTRO, ENDLESS_OVER }
 
 enum class Mood { GRIN, LAUGH, SULK, SHOCK }
 
@@ -332,8 +332,10 @@ class Game(private val progress: Progress, private val audio: Audio, private val
     val endlessContinueReady get() = !adShowing && (ads.adsRemoved || ads.rewardedReady())
     /** The continue costs watching an ad (drives the button's label). */
     val endlessContinueNeedsAd get() = !ads.adsRemoved
-    /** Endless & Daily unlock once all campaign levels (including the final level) have been beaten. */
-    val endlessUnlocked get() = progress.unlocked >= Levels.all.size && progress.bestDeaths(Levels.all.lastIndex) != null
+    /** Endless & Daily unlock once all campaign levels have been beaten (or grandfathered for returning Endless players). */
+    val endlessUnlocked get() =
+        progress.endlessBestStreak > 0 || progress.dailyBestStreak > 0 ||
+            (progress.unlocked >= Levels.all.size && progress.bestDeaths(Levels.all.lastIndex) != null)
 
     /** Intro page and seconds on it. */
     var introPage = 0
@@ -345,6 +347,13 @@ class Game(private val progress: Progress, private val audio: Audio, private val
     var worldInfo: WorldInfo = Worlds.get(1)
         private set
     var worldAge = 0f
+        private set
+    /** Inter-act story beat currently shown on [Screen.ACT_INTRO]. */
+    var actBeat: Intro.ActBeat? = null
+        private set
+    var actLevel = 0
+        private set
+    var actAge = 0f
         private set
     /** Seconds on the ending: first the terminal with the kill, then the final card. */
     var endAge = 0f
@@ -439,6 +448,7 @@ class Game(private val progress: Progress, private val audio: Audio, private val
             Screen.WORLD_INTRO -> if (worldAge > 0.4f) {
                 if (worldInfo.size > 0) { click(); startLevel(worldInfo.firstLevel) } else openSelect(progress.unlocked - 1)
             }
+            Screen.ACT_INTRO -> if (actAge > 0.4f) { click(); startLevel(actLevel) }
             Screen.ALBUM -> if (selectedAlbum >= 0) { selectedAlbum = -1; click() }
             Screen.PLAY, Screen.SETTINGS -> {}
         }
@@ -469,16 +479,16 @@ class Game(private val progress: Progress, private val audio: Audio, private val
     private fun worldTune(): Tune =
         Tune.ofWorld(if (mode == GameMode.ENDLESS) endless?.current?.worldNumber ?: 1 else Worlds.of(levelIndex).number)
 
-    /** The loop for the current screen; levels keep their world's tune across deaths, restarts and the pause menu. */
+    /** The loop for the current screen; levels keep their world's tune across deaths, restarts, act beats and the pause menu. */
     private fun tune(): Tune? = when (screen) {
-        Screen.PLAY, Screen.PAUSE, Screen.CLEAR, Screen.ENDLESS_OVER -> worldTune()
+        Screen.PLAY, Screen.PAUSE, Screen.CLEAR, Screen.ACT_INTRO, Screen.ENDLESS_OVER -> worldTune()
         Screen.SETTINGS -> if (settingsFrom == Screen.PAUSE) worldTune() else Tune.TITLE
         else -> Tune.TITLE
     }
 
     fun update(dt: Float) {
         while (true) (inbox.poll() ?: break)()
-        audio.music(if (progress.music) tune() else null, screen == Screen.PAUSE || (screen == Screen.SETTINGS && settingsFrom == Screen.PAUSE))
+        audio.music(if (progress.music) tune() else null, screen == Screen.PAUSE || screen == Screen.ACT_INTRO || (screen == Screen.SETTINGS && settingsFrom == Screen.PAUSE))
         time += dt
         shake = (shake - dt * 3f).coerceAtLeast(0f)
         heat = (heat - dt * 0.8f).coerceAtLeast(0f)
@@ -489,6 +499,7 @@ class Game(private val progress: Progress, private val audio: Audio, private val
         titleLockAge += dt
         introAge += dt
         worldAge += dt
+        actAge += dt
         endAge += dt
         bubbleAge += dt
         if (bubble != null && bubbleAge > bubbleLife) bubble = null
@@ -1054,11 +1065,23 @@ class Game(private val progress: Progress, private val audio: Audio, private val
         say(Txt.skippedQuip.toString(), 2.8f)
     }
 
-    /** From the clear screen: the next level, or first the transition screen when it opens a new world. */
+    /** From the clear screen: the next level, or first a world/act transition screen. */
     private fun next() {
         val n = levelIndex + 1
         val w = Worlds.of(n)
-        if (n == w.firstLevel) showWorldIntro(w.number) else startLevel(n)
+        if (n == w.firstLevel) { showWorldIntro(w.number); return }
+        val local = n - w.firstLevel + 1
+        val beat = if (local == Ui.PAGE + 1) Intro.actBeat(w.number, 2) else if (local == Ui.PAGE * 2 + 1) Intro.actBeat(w.number, 3) else null
+        if (beat != null) showActIntro(beat, n) else startLevel(n)
+    }
+
+    /** Shows an inter-act story beat; a tap continues into [targetLevel]. */
+    fun showActIntro(beat: Intro.ActBeat, targetLevel: Int) {
+        actBeat = beat
+        actLevel = targetLevel
+        actAge = 0f
+        setMood(beat.mood, 0f)
+        screen = Screen.ACT_INTRO
     }
 
     /** Starts the story. [first] is the automatic run on first start: it leads on to world 1. */
@@ -1124,6 +1147,7 @@ class Game(private val progress: Progress, private val audio: Audio, private val
             Screen.WORLD_INTRO -> if (worldAge > 0.4f) {
                 if (worldInfo.size > 0) { click(); startLevel(worldInfo.firstLevel) } else openSelect(progress.unlocked - 1)
             }
+            Screen.ACT_INTRO -> if (actAge > 0.4f) { click(); startLevel(actLevel) }
             // after a beat, a tap anywhere moves on (a jump still mashed from the win must not skip the screen)
             Screen.CLEAR -> if (p in Ui.clearNext || time - clearAt > CLEAR_ANYWHERE) { click(); advance() }
             Screen.ALBUM -> {
@@ -1235,6 +1259,7 @@ class Game(private val progress: Progress, private val audio: Audio, private val
             Screen.SETTINGS -> go(settingsFrom)
             Screen.INTRO -> finishIntro()
             Screen.WORLD_INTRO -> openSelect(if (worldInfo.size > 0) worldInfo.firstLevel else progress.unlocked - 1)
+            Screen.ACT_INTRO -> openSelect(actLevel)
             Screen.PAUSE -> if (mode == GameMode.ENDLESS) exitEndlessToTitle() else openSelect(levelIndex)
             // after a world's last level, back shows the world just opened
             Screen.CLEAR -> openSelect(levelIndex + 1)

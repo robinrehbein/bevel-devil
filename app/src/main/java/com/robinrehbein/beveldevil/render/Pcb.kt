@@ -39,6 +39,14 @@ object Pcb {
         intArrayOf(0xFF6CE8FF.toInt(), 0xFF6CE8FF.toInt(), 0xFFB8F4FF.toInt(), 0xFFE2344E.toInt()),
         true,
     )
+    /** World 4 (ROOT #): crimson-obsidian kernel space with panic-red and terminal-mint LEDs. */
+    val CRIMSON = PcbPalette(
+        intArrayOf(0xFF18060E.toInt(), 0xFF1D0711.toInt(), 0xFF230914.toInt(), 0xFF290B18.toInt()),
+        0xFF3E1224.toInt(), 0xFF681E38.toInt(), 0xFF090205.toInt(), 0xFF7A5A3A.toInt(),
+        0xFF1A0D16.toInt(), 0xFF3A1A2C.toInt(), 0xFF8C6A7A.toInt(), 0xFF3C1628.toInt(),
+        intArrayOf(0xFFFF4E5E.toInt(), 0xFFFF4E5E.toInt(), 0xFF5CFF8A.toInt(), 0xFFFFD98A.toInt()),
+        true,
+    )
 
     private const val MAX_LEDS = 12
 

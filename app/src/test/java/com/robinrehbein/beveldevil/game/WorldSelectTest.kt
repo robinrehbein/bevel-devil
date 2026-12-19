@@ -15,6 +15,7 @@ class WorldSelectTest {
         override var leftHanded = false
         override var introSeen = true
         override var tiltSensor = true
+        override var endlessBestStreak = 0
         val best = HashMap<Int, Int>()
         override fun bestDeaths(level: Int): Int? = best[level]
         override fun saveBest(level: Int, deaths: Int) { best[level] = deaths }
@@ -30,20 +31,18 @@ class WorldSelectTest {
     /** Puts Bevel into the door and waits for the clear/end screen (long enough to sit through a fake credits roll). */
     private fun Game.win() {
         // a door that travels (a room extension) is only entered once it stands still again; extensions and rematches take their time
-        var lastDoor = Float.NaN
         repeat(20000) {
             val w = world!!
             val d = w.door.box
-            if (w.state == WorldState.PLAYING && d.x == lastDoor) {
+            if (w.state == WorldState.PLAYING && !w.panning && !w.door.moving) {
                 w.player.box.x = d.x + d.w / 2 - w.player.box.w / 2
                 w.player.box.y = d.y + d.h - w.player.box.h
-            } else if (w.state == WorldState.PLAYING && w.door.moving && w.cracks.any { it.crumble }) {
+            } else if (w.state == WorldState.PLAYING && !w.panning && w.door.moving && w.cracks.any { it.crumble }) {
                 // the door of a room extension (U18) is travelling into the new room: wait where it will stop (in 2-48 a saw
                 // patrols the spot it left)
                 w.player.box.x = w.door.tx + d.w / 2 - w.player.box.w / 2
                 w.player.box.y = w.door.ty + d.h - w.player.box.h
             }
-            lastDoor = d.x
             update(1f / 120f)
             if (screen != Screen.PLAY) return
         }
@@ -51,13 +50,15 @@ class WorldSelectTest {
 
     @Test fun worldsAreLaidOutBackToBack() {
         assertEquals(48, World1.levels.size)
-        assertEquals(listOf(0, 48, 96), Worlds.all.map { it.firstLevel })
-        assertEquals(144, Levels.all.size)
+        assertEquals(listOf(0, 48, 96, 144), Worlds.all.map { it.firstLevel })
+        assertEquals(160, Levels.all.size)
         assertSame(World1.levels[0], Levels.all[0])
         assertSame(World1.levels[47], Levels.all[47])
         assertSame(World2.levels[0], Levels.all[48])
         assertSame(World3.levels[0], Levels.all[96])
+        assertSame(World4.levels[0], Levels.all[144])
         assertEquals(48, Worlds.get(3).size)
+        assertEquals(16, Worlds.get(4).size)
     }
 
     @Test fun indexMapping() {
@@ -67,6 +68,8 @@ class WorldSelectTest {
         assertEquals(2, Worlds.of(95).number)
         assertEquals(3, Worlds.of(96).number)
         assertEquals(3, Worlds.of(143).number)
+        assertEquals(4, Worlds.of(144).number)
+        assertEquals(4, Worlds.of(159).number)
         assertEquals("1-1", Worlds.label(0))
         assertEquals("1-48", Worlds.label(47))
         assertEquals("2-1", Worlds.label(48))
@@ -74,8 +77,10 @@ class WorldSelectTest {
         assertEquals(17, Worlds.local(64))
         assertEquals("3-1", Worlds.label(96))
         assertEquals("3-48", Worlds.label(143))
+        assertEquals("4-1", Worlds.label(144))
+        assertEquals("4-16", Worlds.label(159))
         // out of range: the nearest world that has levels
-        assertEquals(3, Worlds.of(144).number)
+        assertEquals(4, Worlds.of(160).number)
         assertEquals(1, Worlds.of(-1).number)
         for (i in Levels.all.indices) assertTrue(i in Worlds.of(i))
     }
@@ -145,6 +150,14 @@ class WorldSelectTest {
         assertEquals(7, q.unlocked)
     }
 
+    @Test fun saveThatFinishedWorldThreeUnlocksWorldFourAndKeepsEndless() {
+        // before world 4 existed, unlocking was capped at 144 (3-48)
+        val p = Prog(144).apply { best[143] = 2; endlessBestStreak = 5 }
+        val g = Game(p, silent)
+        assertEquals(145, p.unlocked)
+        assertTrue("Returning Endless players stay unlocked", g.endlessUnlocked)
+    }
+
     @Test fun saveThatFinishedWorldTwoBeforeWorldThreeExistedUnlocksIt() {
         // version 3 saves end at 96 (World 2 was the last world, so "unlocked" was capped there)
         val p = Prog(96).apply { best[95] = 6 }
@@ -175,11 +188,11 @@ class WorldSelectTest {
         assertEquals("3-1", g.levelLabel)
     }
 
-    @Test fun lastLevelOfWorldThreeEndsTheGame() {
-        val p = Prog(144)
+    @Test fun lastLevelOfWorldFourEndsTheGame() {
+        val p = Prog(160)
         val g = Game(p, silent)
-        g.startLevel(143)
-        assertEquals("3-48", g.levelLabel)
+        g.startLevel(159)
+        assertEquals("4-16", g.levelLabel)
         g.win()
         assertEquals(Screen.END, g.screen)
         // the ending types its kill -9 into a terminal first: a tap skips ahead, a second one leaves
@@ -192,8 +205,8 @@ class WorldSelectTest {
     }
 
     @Test fun endingTerminalRunsByItself() {
-        val g = Game(Prog(144), silent)
-        g.startLevel(143)
+        val g = Game(Prog(160), silent)
+        g.startLevel(159)
         g.win()
         repeat((Intro.endDuration * 120f).toInt() + 5) { g.update(1f / 120f) }
         assertTrue(g.endAge >= Intro.endDuration)
@@ -224,7 +237,7 @@ class WorldSelectTest {
         val current = Prog(Levels.all.size)
         Game(current, silent)
         assertEquals(Levels.all.size, current.unlocked)
-        assertEquals(144, Levels.all.size)
+        assertEquals(160, Levels.all.size)
     }
 
     @Test fun selectOpensOnPageOfHighestUnlockedLevel() {

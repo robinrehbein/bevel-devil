@@ -149,6 +149,7 @@ class Renderer(context: Context) {
             Screen.ENDLESS_OVER -> { level(game, l); ui.endlessOver(game, l) }
             Screen.INTRO -> intro.intro(game, l)
             Screen.WORLD_INTRO -> intro.worldIntro(game, l)
+            Screen.ACT_INTRO -> intro.actIntro(game, l)
         }
         if (game.glitch > 0f && game.screen == Screen.PLAY) glitch.apply(game.glitch / Game.GLITCH_TIME, game.time, l.lw, l.lh)
         wipe(game, l)

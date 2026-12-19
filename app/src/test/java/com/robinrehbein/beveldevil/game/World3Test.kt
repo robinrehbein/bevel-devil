@@ -32,13 +32,13 @@ class World3Test {
 
     @Test
     fun worldIsRegisteredAfterWorldTwo() {
-        assertEquals(3, Worlds.all.size)
+        assertEquals(4, Worlds.all.size)
         val w = Worlds.get(3)
         assertEquals(48, w.size)
         assertEquals(96, w.firstLevel)
         assertEquals("3-1", Worlds.label(96))
         assertEquals("3-48", Worlds.label(143))
-        assertEquals(144, Levels.all.size)
+        assertEquals(160, Levels.all.size)
         assertTrue(Levels.all[96] === World3.levels[0])
     }
 

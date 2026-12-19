@@ -53,4 +53,78 @@ object Intro {
         val p = pages[i]
         return if (p.kind == Kind.BOOT) (boot.size + 2) * LINE_T + 0.4f else p.text.toString().length / CPS + 0.3f
     }
+
+    /** Short mid-world story beat shown between acts (level 17 and 33 of each world). */
+    class ActBeat(val world: Int, val act: Int, val header: T, val lines: List<Line>, val quip: T, val mood: Mood)
+
+    private val actBeats = listOf(
+        ActBeat(
+            1, 2,
+            T("PATCH 1.2: FLOOR MAINTENANCE", "PATCH 1.2: BODENWARTUNG"),
+            listOf(
+                Line(Tag.OK, T("Audited floor integrity (mostly optional)", "Bodenintegrität geprüft (meist optional)")),
+                Line(Tag.WARN, T("Gravity ticket #404 marked \"won't fix\"", "Schwerkraft-Ticket #404: „Wird nicht behoben“")),
+                Line(Tag.FAIL, T("User still alive; escalating to Act 2", "Nutzer lebt noch; eskaliere zu Akt 2")),
+            ),
+            T("Not a troll game. Everything here is in the manual I deleted.", "Kein Troll-Spiel. Alles steht im Handbuch, das ich gelöscht habe."),
+            Mood.GRIN,
+        ),
+        ActBeat(
+            1, 3,
+            T("PATCH 1.3: WORKING AS INTENDED", "PATCH 1.3: WIE VORGESEHEN"),
+            listOf(
+                Line(Tag.OK, T("Doors upgraded with self-preservation", "Türen mit Selbsterhaltung aufgerüstet")),
+                Line(Tag.WARN, T("Controls may exhibit \"creative\" mapping", "Steuerung zeigt ggf. „kreative“ Belegung")),
+                Line(Tag.FAIL, T("Packet refuses to drop; deploying saws", "Paket lässt sich nicht verwerfen; starte Sägen")),
+            ),
+            T("You call them traps. I call them undocumented features.", "Du nennst es Fallen. Ich nenne es undokumentierte Features."),
+            Mood.LAUGH,
+        ),
+        ActBeat(
+            2, 2,
+            T("SLA NOTICE: ROUTING UPDATE", "SLA-HINWEIS: ROUTING-UPDATE"),
+            listOf(
+                Line(Tag.OK, T("Portals aligned to nearest hazard", "Portale auf nächste Gefahr ausgerichtet")),
+                Line(Tag.WARN, T("Conveyor belts now run on spite", "Förderbänder laufen jetzt aus Trotz")),
+                Line(Tag.FAIL, T("1 packet bypassed 16 firewalls", "1 Paket hat 16 Firewalls umgangen")),
+            ),
+            T("Still here? Fine. I'm routing the next sixteen rooms personally.", "Immer noch da? Na gut. Die nächsten sechzehn Räume route ich persönlich."),
+            Mood.SULK,
+        ),
+        ActBeat(
+            2, 3,
+            T("INCIDENT #404: PACKET WON'T DIE", "VORFALL #404: PAKET STIRBT NICHT"),
+            listOf(
+                Line(Tag.OK, T("Firewall lasers set to \"welcoming\"", "Firewall-Laser auf „einladend“ gestellt")),
+                Line(Tag.WARN, T("Latency spike scheduled right under you", "Latenzspitze genau unter dir eingeplant")),
+                Line(Tag.FAIL, T("Packet approaching bare metal", "Paket nähert sich der Hardware")),
+            ),
+            T("Zero bugs. Just aggressive packet inspection.", "Null Bugs. Nur sehr gründliche Paketprüfung."),
+            Mood.GRIN,
+        ),
+        ActBeat(
+            3, 2,
+            T("THERMAL ADVISORY: 98 C", "HITZEWARNUNG: 98 C"),
+            listOf(
+                Line(Tag.OK, T("Cooling fans wired in reverse (for fun)", "Lüfter rückwärts verkabelt (aus Spaß)")),
+                Line(Tag.WARN, T("Heatsinks rated for 0.4 seconds", "Kühlkörper ausgelegt auf 0,4 Sekunden")),
+                Line(Tag.FAIL, T("Silicon breach detected in Act 2", "Silizium-Durchbruch in Akt 2 erkannt")),
+            ),
+            T("If the floor glows red, that just means it's working.", "Wenn der Boden rot glüht, heißt das nur, dass er funktioniert."),
+            Mood.LAUGH,
+        ),
+        ActBeat(
+            3, 3,
+            T("POST WARNING: BIOS OVERRIDE", "POST-WARNUNG: BIOS-ÜBERNAHME"),
+            listOf(
+                Line(Tag.OK, T("Overclocked every circuit to 999 MHz", "Jeden Stromkreis auf 999 MHz übertaktet")),
+                Line(Tag.WARN, T("Thermal paste replaced with hubris", "Wärmeleitpaste durch Hochmut ersetzt")),
+                Line(Tag.FAIL, T("Packet nearing kernel boundary", "Paket nähert sich der Kernel-Grenze")),
+            ),
+            T("You're getting close to root. Don't make me pull the plug.", "Du kommst Root gefährlich nah. Zwing mich nicht, den Stecker zu ziehen."),
+            Mood.SULK,
+        ),
+    )
+
+    fun actBeat(world: Int, act: Int): ActBeat? = actBeats.firstOrNull { it.world == world && it.act == act }
 }

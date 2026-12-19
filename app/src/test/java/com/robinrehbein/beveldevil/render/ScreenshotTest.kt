@@ -304,7 +304,7 @@ class ScreenshotTest {
         val w2 = open(cleared(48 + 20))
         shoot("52-select-w2", w2, two)
         w2.page(-1); run(w2, 0.6f)
-        w2.tap(Ui.worldTab(0, 3).x + 2f, Ui.worldTab(0, 3).y + 2f); run(w2, 0.6f)
+        w2.tap(Ui.worldTab(0, Worlds.all.size).x + 2f, Ui.worldTab(0, Worlds.all.size).y + 2f); run(w2, 0.6f)
         shoot("53-select-w1-last", w2, two)
         Lang.german = false
         shoot("54-select-w1-last-en", w2, two.take(1))
@@ -906,7 +906,7 @@ class ScreenshotTest {
         }
         val g = Game(MemoryProgress().apply { unlocked = 60 }, silent)
         run(g, 0.5f); g.tap(Ui.titlePlay.x + 2f, Ui.titlePlay.y + 2f); run(g, 0.6f)
-        g.tap(Ui.worldTab(1, 3).x + 2f, Ui.worldTab(1, 3).y + 2f); run(g, 0.6f)
+        g.tap(Ui.worldTab(1, Worlds.all.size).x + 2f, Ui.worldTab(1, Worlds.all.size).y + 2f); run(g, 0.6f)
         shoot("132-select-w2", g, sizes.take(2))
         val w3 = Game(MemoryProgress().apply { unlocked = 60 }, silent)
         run(w3, 0.5f); w3.tap(Ui.titlePlay.x + 2f, Ui.titlePlay.y + 2f); run(w3, 0.6f)
@@ -1095,5 +1095,45 @@ class ScreenshotTest {
                 }
             }
         }
+    }
+
+    @Test
+    fun worldFourAndActStory() {
+        Lang.german = false
+        val one = sizes.take(1)
+        // Inter-act story beat (World 1 Act 2)
+        val actG = Game(MemoryProgress().apply { unlocked = 48 }, silent)
+        actG.showActIntro(Intro.actBeat(1, 2)!!, 16)
+        run(actG, 1.8f)
+        shoot("210-act-intro-w1-a2", actG, one)
+
+        // World 4 transition screen (4-layer depth gauge)
+        val w4i = Game(MemoryProgress().apply { unlocked = 160 }, silent)
+        w4i.showWorldIntro(4)
+        run(w4i, 2.0f)
+        shoot("211-world4-intro", w4i, one)
+
+        // World 4 level select (4 tabs)
+        val sel = Game(MemoryProgress().apply { unlocked = 160; for (i in 0 until 160) saveBest(i, i % 4) }, silent)
+        run(sel, 0.5f); sel.tap(Ui.titlePlay.x + 2f, Ui.titlePlay.y + 2f); run(sel, 0.6f)
+        shoot("212-select-w4", sel, one)
+
+        // Post-root title screen (ROOT # badge + unlocked Endless/Daily)
+        val title = Game(MemoryProgress().apply { unlocked = 160; for (i in 0 until 160) saveBest(i, 0) }, silent)
+        run(title, 0.8f)
+        shoot("213-title-post-root", title, one)
+
+        // World 4 live level (4-1 sudo in inverted crimson kernel theme)
+        val play = Game(MemoryProgress().apply { unlocked = 160 }, silent).apply { startLevel(144) }
+        run(play, 1.2f)
+        shoot("214-w4-l1-sudo", play, one)
+
+        // German Act Intro check (ensures German text wraps cleanly without clipping)
+        Lang.german = true
+        val actDe = Game(MemoryProgress().apply { unlocked = 144 }, silent)
+        actDe.showActIntro(Intro.actBeat(3, 3)!!, 128)
+        run(actDe, 3.0f)
+        shoot("215-act-intro-w3-a3-de", actDe, one)
+        Lang.german = false
     }
 }

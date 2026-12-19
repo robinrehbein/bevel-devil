@@ -17,6 +17,7 @@ object Songs {
             Tune.WORLD1 -> world1()
             Tune.WORLD2 -> world2()
             Tune.WORLD3 -> world3()
+            Tune.WORLD4 -> world4()
         }
     }
 
@@ -142,6 +143,27 @@ object Songs {
                 Channel(Wave.HAT, bars(4, "x . . . x . . . x . . . x . . .") + bars(12, "x . x . x . x . x . x . x . x x"), 0.25f),
                 Channel(Wave.SNARE, bars(8, Q) + bars(8, "- . . . x . . . - . . . x . . ."), 0.3f),
                 Channel(Wave.PULSE, bars(8, Q) + lead.drop(8), 0.22f, Adsr(0.02f, 0.1f, 0.8f, 0.15f), duty = 0.25f, vibrato = 0.3f),
+            ),
+        )
+    }
+
+    /** World 4, ROOT #: C minor boss layer, driving saw bass, sharp arpeggios, urgent percussion. 24 bars at 136 bpm. */
+    private fun world4(): Song {
+        val p1 = "Cm Cm Ab G Cm Cm Fm G"
+        val p2 = "Cm Eb Ab G Fm Cm G G"
+        val p = "$p1 $p2 $p1"
+        val arp = "0 2 3 2 1 2 4 2 0 2 5 4 3 2 1 2"
+        val leadA = gen(p, "3 . . 4 . . 5 . . 4 3 . 2 . - .", 4)
+        val bass = gen(p, "0 . 0 . 3 . 0 . 0 . 2 . 3 . 2 .", 2)
+        val quick = Adsr(0.002f, 0.04f, 0.45f, 0.02f)
+        return Song(
+            136, listOf(
+                Channel(Wave.SAW, bass, 0.52f, Adsr(0.002f, 0.05f, 0.65f, 0.03f), lp = 0.4f),
+                Channel(Wave.PULSE, gen(p, arp, 4), 0.24f, quick, duty = 0.125f),
+                Channel(Wave.PULSE, bars(4, Q) + leadA.drop(4), 0.36f, Adsr(0.004f, 0.08f, 0.65f, 0.06f), duty = 0.25f, vibrato = 0.22f),
+                Channel(Wave.KICK, bars(2, "X . . . . . . . X . . . . . . .") + bars(22, "X . . x X . . . X . x . X . . ."), 0.85f),
+                Channel(Wave.SNARE, bars(2, Q) + bars(22, "- . . . x . . . - . . . x . x ."), 0.38f),
+                Channel(Wave.HAT, bars(24, "x x x . x x x . x x x . x x x X"), 0.26f),
             ),
         )
     }

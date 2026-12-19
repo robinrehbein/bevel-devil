@@ -28,6 +28,12 @@ object Worlds {
             T("Hardware. You can't patch this one.", "Hardware. Das fixt du nicht per Update."),
             World3.levels,
         ),
+        WorldInfo(
+            4, World4.name,
+            T("Layer 4: Kernel Space", "Schicht 4: Kernel-Space"),
+            T("Root access? Sure. Right after these sixteen rooms.", "Root-Zugriff? Klar. Gleich nach diesen sechzehn Räumen."),
+            World4.levels,
+        ),
     )
 
     /** World [n] (1-based); unknown numbers fall back to the first world. */

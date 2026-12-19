@@ -34,6 +34,8 @@ object Themes {
     val PCB_GREEN = Theme(CHIP_STONE, BOARD_GREEN_STONE, PIN_SPIKE, intArrayOf(2, 9, 6), false, { w, h -> Pcb.backdrop(w, h, Pcb.GREEN) }, true)
     /** World 3, act 3 (the BIOS finale): blue solder mask. */
     val PCB_BLUE = Theme(CHIP_STONE_BLUE, BOARD_BLUE_STONE, PIN_SPIKE, intArrayOf(2, 5, 16), false, { w, h -> Pcb.backdrop(w, h, Pcb.BLUE) }, true)
+    /** World 4 (ROOT #): high-contrast inverted ivory-obsidian blocks over crimson kernel space. */
+    val ROOT = Theme(ROOT_STONE, KERNEL_ROCK_STONE, ROOT_SPIKE, intArrayOf(12, 2, 6), true, { w, h -> Pcb.backdrop(w, h, Pcb.CRIMSON) }, false)
 
     /** First world-local level of World 3's last act. */
     const val BLUE_FROM = 33
@@ -41,10 +43,11 @@ object Themes {
     /** The theme of world [n] (1-based), for its first act. */
     fun of(n: Int) = of(n, 1)
 
-    /** The theme of level [local] (1-based, within its world) of world [n]: World 3's act 3 is blue. */
+    /** The theme of level [local] (1-based, within its world) of world [n]: World 3's act 3 is blue, World 4 is ROOT. */
     fun of(n: Int, local: Int) = when (n) {
         2 -> DATA_CENTER
         3 -> if (local >= BLUE_FROM) PCB_BLUE else PCB_GREEN
+        4 -> ROOT
         else -> HELL
     }
 
@@ -96,3 +99,18 @@ val BOARD_BLUE_STONE = Stone(
 
 /** Soldered leads: tin-silver with the same red danger tip as the data center's spikes. */
 val PIN_SPIKE = Spike(0xFFF2F4F8.toInt(), 0xFF6E7888.toInt(), 0xFFC6CEDC.toInt(), 0xFF96A0B2.toInt(), 0xFF96A0B2.toInt(), 0xFF6A7486.toInt(), 0xFFFF6A70.toInt(), 0xFFC02840.toInt())
+
+/** World 4 (ROOT #) platforms: high-contrast inverted bone-ivory blocks with crimson-slate shading. */
+val ROOT_STONE = Stone(
+    0xFFD8C6C0.toInt(), 0xFFE4D4CE.toInt(), 0xFFC8B4AE.toInt(), 0xFFB8A29C.toInt(),
+    0xFFFFF4EE.toInt(), 0xFFEEDCD6.toInt(), 0xFF280B14.toInt(), 0xFF683644.toInt(),
+    0xFFEADAD4.toInt(), 0xFF946E74.toInt(), 0xFFFFFFFF.toInt(), true, true,
+)
+
+val KERNEL_ROCK_STONE = Stone(
+    0xFF14060C.toInt(), 0xFF1A0810.toInt(), 0xFF100409.toInt(), 0xFF0C0307.toInt(),
+    0xFF3E1426.toInt(), 0xFF280C18.toInt(), 0xFF050103.toInt(), 0xFF0B0306.toInt(),
+    0xFF240B16.toInt(), 0xFF0B0306.toInt(), 0xFF3E1426.toInt(), false,
+)
+
+val ROOT_SPIKE = Spike(0xFFFFF4EE.toInt(), 0xFF5A1628.toInt(), 0xFFE4C8CE.toInt(), 0xFFB48C98.toInt(), 0xFFB48C98.toInt(), 0xFF7A4858.toInt(), 0xFFFF3850.toInt(), 0xFFB80E2A.toInt())

@@ -7,6 +7,7 @@ import com.robinrehbein.beveldevil.game.Mood
 import com.robinrehbein.beveldevil.game.T
 import com.robinrehbein.beveldevil.game.Txt
 import com.robinrehbein.beveldevil.game.Ui
+import com.robinrehbein.beveldevil.game.Worlds
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.max
@@ -21,6 +22,7 @@ class IntroPainter(px: Pixels, private val ui: UiPainter) : Painter(px) {
     private val dict2 = T("2. devil", "2. Dämon")
     private val dictSee = T("see: Mephi", "siehe: Mephi")
     private val firewall = T("FIREWALL", "FIREWALL")
+    private val actWord = T("ACT", "AKT")
     private val layerNames = listOf(T("USERSPACE", "USERSPACE"), T("NETWORK", "NETZWERK"), T("HARDWARE", "HARDWARE"), T("ROOT #", "ROOT #"))
     private val prompt = "root@hell:~# "
 
@@ -203,7 +205,8 @@ class IntroPainter(px: Pixels, private val ui: UiPainter) : Painter(px) {
         val t = game.time
         px.at(l.sx, l.sy) {
             // depth gauge: which layer we are on
-            for (i in 0 until 3) {
+            val worlds = Worlds.all.size
+            for (i in 0 until worlds) {
                 val on = i + 1 == info.number
                 val y = 12 + i * 9
                 rect(9, y + 1, 14, 6, SHADOW); rect(7, y - 1, 16, 8, INK)
@@ -221,6 +224,40 @@ class IntroPainter(px: Pixels, private val ui: UiPainter) : Painter(px) {
             ui.devilFrame(14f, 74f, 46f, if ((t % 4f) < 1.0f && age > 1.2f) Mood.LAUGH else Mood.GRIN, t)
             speech(info.line.toString(), max(0f, age - 0.3f), 68f, 78f, 178f, 38f, tailLeft = true)
             if (age > 0.5f && (t * 2).toInt() % 2 == 0) say(Txt.tapDescend.toString(), 128f, 135f, 4.5f, CREAM, Paint.Align.CENTER)
+        }
+    }
+
+    /** Inter-act story beat: deadpan sysadmin patch note + Mephi commentary. */
+    fun actIntro(game: Game, l: Layout) {
+        val beat = game.actBeat ?: return
+        val age = game.actAge
+        val t = game.time
+        rect(0, 0, l.lw, l.lh, TERM_BG)
+        px.at(l.sx, l.sy) {
+            val tag = "${Txt.worldNo.toString().replace("%d", beat.world.toString())} · $actWord ${beat.act}"
+            say(tag, 12f, 11f, 4.5f, TERM_DIM, shadow = 0)
+            val hdr = beat.header.toString()
+            var hs = 6.5f
+            while (hs > 4f && textWidth(hdr, hs) > 232f) hs -= 0.5f
+            say(hdr, 12f, 23f, hs, GOLD_HI, shadow = 0)
+            rect(12, 29, 232, 1, TERM_DIM2)
+            val tagW = textWidth("[WARN]", 4.5f) + 4f
+            val shown = min(beat.lines.size, (age / 0.25f).toInt() + 1)
+            for (i in 0 until shown) {
+                val ln = beat.lines[i]
+                val y = 39f + i * 10f
+                val c = when (ln.tag) {
+                    Intro.Tag.OK -> TERM_OK; Intro.Tag.FAIL -> TERM_FAIL; Intro.Tag.WARN -> TERM_WARN; else -> TERM_TEXT
+                }
+                if (ln.tag != Intro.Tag.NONE) say(ln.tag.label.trimEnd(), 12f, y, 4.5f, c, shadow = 0)
+                val msg = ln.text.toString()
+                var ms = 4.5f
+                while (ms > 3f && textWidth(msg, ms) > 232f - tagW) ms -= 0.3f
+                say(msg, 12f + tagW, y, ms, if (ln.tag == Intro.Tag.FAIL) 0xFFFFB0B8.toInt() else TERM_TEXT, shadow = 0)
+            }
+            ui.devilFrame(14f, 76f, 46f, beat.mood, t)
+            speech(beat.quip.toString(), max(0f, age - 0.35f), 68f, 80f, 178f, 38f, tailLeft = true)
+            if (age > 0.5f && (t * 2).toInt() % 2 == 0) say(Txt.tapContinue.toString(), 128f, 136f, 4.5f, TERM_OK, Paint.Align.CENTER, shadow = 0)
         }
     }
 

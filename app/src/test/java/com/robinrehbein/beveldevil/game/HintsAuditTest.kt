@@ -16,6 +16,7 @@ class HintsAuditTest {
         1 to World1.levels,
         2 to World2.levels,
         3 to World3.levels,
+        4 to World4.levels,
     )
 
     @Test

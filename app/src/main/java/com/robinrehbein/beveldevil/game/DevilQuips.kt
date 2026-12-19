@@ -60,6 +60,23 @@ object DevilQuips {
                 T("Ten! You debug like a true daemon.", "Zehn! Du debuggst wie ein echter Daemon."),
             ),
         ),
+        listOf( // world 4: ROOT # (kernel space)
+            listOf(
+                T("Three root faults. The floor sends its regards.", "Drei Root-Fehler. Der Boden lässt grüßen."),
+                T("Ring 0 has no guardrails. You noticed.", "Ring 0 hat kein Geländer. Hast du gemerkt."),
+                T("Three tries. Still no root shell for you.", "Drei Versuche. Immer noch keine Root-Shell."),
+            ),
+            listOf(
+                T("Six! Still trying to kill -9 me?", "Sechs! Immer noch dran an kill -9?"),
+                T("Six kernel oopses. Did you read the manpage?", "Sechs Kernel-Oops. Mal die Manpage gelesen?"),
+                T("Six times! Most packets give up in userspace.", "Sechsmal! Andere Pakete geben im Userspace auf."),
+            ),
+            listOf(
+                T("Ten! Fine. Maybe you earned root access.", "Zehn! Na gut. Vielleicht verdienst du Root."),
+                T("Ten deaths in ring 0. Stubborn little packet.", "Zehn Tode in Ring 0. Ziemlich stures Paket."),
+                T("Ten! Even PID 666 is sweating a little.", "Zehn! Sogar PID 666 schwitzt ein bisschen."),
+            ),
+        ),
     )
 
     /** The tier (0..2) for the [deaths]th death, or null when it is no milestone. */

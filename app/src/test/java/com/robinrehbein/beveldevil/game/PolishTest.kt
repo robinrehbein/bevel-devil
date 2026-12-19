@@ -1,6 +1,7 @@
 package com.robinrehbein.beveldevil.game
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -254,5 +255,32 @@ class PolishTest {
         // Second Back exits the album to TITLE
         g.back()
         assertEquals(Screen.TITLE, g.screen)
+    }
+
+    @Test
+    fun actIntroBeatsCoverAllWorldsAndFlowCleanly() {
+        for (w in 1..3) {
+            for (act in listOf(2, 3)) {
+                val beat = Intro.actBeat(w, act)
+                assertNotNull("World $w Act $act should have a story beat", beat)
+                assertTrue(beat!!.lines.size >= 3)
+            }
+        }
+        val g = Game(TestProgress().apply { unlocked = 48 }, RecordingAudio())
+        val beat = Intro.actBeat(1, 2)!!
+        g.showActIntro(beat, 16)
+        assertEquals(Screen.ACT_INTRO, g.screen)
+        g.update(0.1f)
+        g.tap(100f, 100f) // too early, ignored
+        assertEquals(Screen.ACT_INTRO, g.screen)
+        g.update(0.5f)
+        g.tap(100f, 100f)
+        assertEquals(Screen.PLAY, g.screen)
+        assertEquals(16, g.levelIndex)
+
+        // Back from ACT_INTRO returns to SELECT on that level's page
+        g.showActIntro(beat, 16)
+        assertTrue(g.back())
+        assertEquals(Screen.SELECT, g.screen)
     }
 }

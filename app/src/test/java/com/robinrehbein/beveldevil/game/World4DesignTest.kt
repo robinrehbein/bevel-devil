@@ -1,0 +1,171 @@
+package com.robinrehbein.beveldevil.game
+
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * Runs the real V2 quality gates from [DesignRules] against every level & round of World 4 (ROOT #):
+ * H2 naive runs, H7 slop tolerance, H15 trap teeth, H8 card lint & PlayedCardsFire, H19 say lint
+ * (exact + near-duplicate warnings), and H20 adjacent room variety.
+ */
+class World4DesignTest {
+    companion object {
+        val SOLUTIONS: Map<Int, List<Solution>> = mapOf(
+            1 to listOf(
+                {
+                    hopR(9.2f, 0.35f).rightTo(13.5f)
+                        .waitFor(2f) { it.group('h').oy > 4.5f && it.group('h').mode == GroupMode.IDLE }
+                        .hopR(14.8f, 0.42f).landRight().hopR(21.0f, 0.36f).right(2f)
+                },
+                {
+                    rightTo(13.5f)
+                        .waitFor(2f) { it.group('h').oy > 4.5f && it.group('h').mode == GroupMode.IDLE }
+                        .hopR(14.8f, 0.42f).landRight().hopR(21.0f, 0.36f).right(2f)
+                },
+            ),
+            2 to listOf({
+                hopR(4.6f, 0.34f).landRight().hopR(8.2f, 0.34f).landRight()
+                    .rightTo(12.0f).waitFor(2f) { it.group('W').ox < -5.5f }
+                    .hopR(12.2f, 0.42f).landRight().hopR(21.4f, 0.38f).right(1.5f)
+            }),
+            3 to listOf({
+                rightTo(9.3f).waitFor(2f) { it.group('h').oy > 2.5f && it.group('h').mode == GroupMode.IDLE }
+                    .hopR(10.0f, 0.40f).landRight().right(3.5f)
+            }),
+            4 to listOf({
+                rightTo(7.5f).waitFor(3f) { it.saws.first().x > 13.5f }
+                    .hopR(9.2f, 0.36f).landRight().rightTo(16.0f)
+                    .waitFor(3f) { it.saws.size >= 2 && it.saws[1].x > 22.5f }
+                    .rightTo(19.0f).hopR(19.8f, 0.40f).right(3f)
+            }),
+            5 to listOf({
+                rightTo(9.5f).waitFor(1f) { it.player.box.cy < 7.5f }
+                    .hopR(16.8f, 0.38f).landRight().hopR(21.0f, 0.38f).right(2f)
+            }),
+            6 to listOf({
+                hopR(10.2f, 0.36f).landRight().hopR(22.0f, 0.38f).right(2.5f)
+            }),
+            7 to listOf({
+                hopL(5.5f, 0.34f).landLeft().leftTo(2.3f).rightTo(21.0f)
+                    .waitFor(3f) { it.beams.none { f -> f.lit } }.right(3f)
+            }),
+            8 to listOf(
+                {
+                    hopR(5.5f, 0.40f).landRight().rightTo(13.0f)
+                        .waitFor(2f) { it.group('c').oy > 4.5f && it.group('c').mode == GroupMode.IDLE }
+                        .hopR(13.8f, 0.42f).landRight().hopR(20.0f, 0.40f).right(2f)
+                },
+                {
+                    hopR(5.5f, 0.40f).landRight().rightTo(13.0f)
+                        .waitFor(2f) { it.group('c').oy > 4.5f && it.group('c').mode == GroupMode.IDLE }
+                        .hopR(13.8f, 0.42f).landRight().hopR(19.0f, 0.36f).landRight()
+                        .hopR(23.8f, 0.36f).right(2f)
+                },
+            ),
+            9 to listOf({
+                rightTo(8.0f).waitFor(2f) { it.player.grounded }.hopR(15.2f, 0.38f).right(3.5f)
+            }),
+            10 to listOf({
+                rightTo(7.4f).leftUntil { it.player.box.cx >= 10.3f }.leftJump(0.38f)
+                    .leftUntil { it.player.box.cx >= 17.3f }.leftJump(0.38f)
+                    .leftUntil { it.player.box.cx >= 24.3f }.right(2f)
+            }),
+            11 to listOf({ rightTo(12f).waitFor(3f) { it.player.box.b < 7.0f }.right(4f) }),
+            12 to listOf({
+                hopL(5.5f, 0.34f).landLeft().leftTo(2.3f).right(4.5f)
+            }),
+            13 to listOf({
+                rightUntil { it.sprung.isNotEmpty() }.waitFor(1f) { it.player.box.cx < 14f }
+                    .hopR(15.2f, 0.38f).landRight().hopR(20.2f, 0.38f).right(3f)
+            }),
+            14 to listOf({ rightTo(17.8f).left(5.5f) }),
+            15 to listOf({
+                rightTo(26.2f).waitFor(5f) { it.fake == null }.wait(0.4f).leftTo(5.8f)
+                    .hopR(6.2f, 0.36f).landRight().hopR(10.0f, 0.36f).landRight().hopR(14.0f, 0.36f).landRight()
+                    .hopR(18.6f, 0.36f).right(3f)
+            }),
+            16 to listOf({
+                rightTo(13f).waitFor(3f) { it.player.box.cy < 7.2f }.rightTo(28.5f)
+                    .waitFor(4f) { it.room == 1 && !it.panning }
+                    .rightTo(roomX(1, 10.0f))
+                    .waitFor(3f) { it.beams.none { f -> f.lit } }
+                    .rightTo(roomX(1, 13.5f))
+                    .waitFor(2f) { it.group('c').oy > 4.5f && it.group('c').mode == GroupMode.IDLE }
+                    .hopR(roomX(1, 14.8f), 0.42f).landRight()
+                    .hopR(roomX(1, 21.2f), 0.36f).right(3f)
+            }),
+        )
+
+        fun play(n: Int, round: Int = 1) =
+            DesignRules.play(World4.levels[n - 1], round - 1, SOLUTIONS.getValue(n)[round - 1]).expect(WorldState.WON)
+    }
+
+    private fun levelsMap(): Map<Int, Level> = World4.levels.indices.associate { (it + 1) to World4.levels[it] }
+
+    @Test
+    fun h2_noNaiveRunnerWins() {
+        val v = World4.levels.flatMapIndexed { idx, l ->
+            l.rounds.indices.flatMap { r ->
+                DesignRules.holdRightWithHopsViolations(l, r).map { "4-${idx + 1} r${r + 1}: $it" }
+            }
+        }
+        assertTrue("H2 naive runs:\n" + v.joinToString("\n"), v.isEmpty())
+    }
+
+    @Test
+    fun h7_solutionsTolerateHumanSlop() {
+        val v = SOLUTIONS.toSortedMap().flatMap { (n, list) ->
+            val l = World4.levels[n - 1]
+            list.flatMapIndexed { r, s ->
+                DesignRules.slopViolations(l, r, s).map { "4-$n r${r + 1}: $it" }
+            }
+        }
+        assertTrue("H7 slop:\n" + v.joinToString("\n"), v.isEmpty())
+    }
+
+    @Test
+    fun h15_trapsHaveRealTeeth() {
+        val v = SOLUTIONS.toSortedMap().flatMap { (n, list) ->
+            val l = World4.levels[n - 1]
+            list.flatMapIndexed { r, s ->
+                DesignRules.teethViolations(l, r, s).map { "4-$n r${r + 1}: $it" }
+            }
+        }
+        assertTrue("H15 teeth:\n" + v.joinToString("\n"), v.isEmpty())
+    }
+
+    @Test
+    fun h8_cardLintAndPlayedCardsFire() {
+        val v = ArrayList<String>()
+        for ((n, list) in SOLUTIONS.toSortedMap()) {
+            val l = World4.levels[n - 1]
+            v += DesignRules.cardLintViolations(l).map { "4-$n cardLint: $it" }
+            for ((r, s) in list.withIndex()) {
+                val stage = l.rounds[r]
+                val bot = DesignRules.play(l, r, s)
+                val sprung = bot.world.sprung.map { it.trap }.toSet()
+                stage.traps.filter { t -> t.actions.flatMap { it.flat() }.any { it is Action.Play } && t !in sprung }
+                    .forEach { v += "4-$n r${r + 1} card trap did not fire: ${it.trigger}" }
+            }
+        }
+        assertTrue("H8/PlayedCards:\n" + v.joinToString("\n"), v.isEmpty())
+    }
+
+    @Test
+    fun h19_sayLintNoDuplicates() {
+        val map = levelsMap()
+        val warns = DesignRules.sayNgramWarnings(map)
+        warns.forEach { println("H19 warning: $it") }
+        val v = DesignRules.sayViolations(map)
+        assertTrue("H19 say lint:\n" + v.joinToString("\n"), v.isEmpty())
+    }
+
+    @Test
+    fun h20_adjacentRoomVariety() {
+        val sigs = SOLUTIONS.toSortedMap().mapValues { (n, list) ->
+            list.mapIndexed { r, s -> DesignRules.signature(World4.levels[n - 1], s, r) }
+        }
+        val v = DesignRules.adjacentViolations(sigs)
+        assertTrue("H20 adjacent rooms:\n" + v.joinToString("\n"), v.isEmpty())
+    }
+}

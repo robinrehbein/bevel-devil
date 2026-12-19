@@ -97,6 +97,8 @@ object EndlessTemplates {
         ::thermalRelayBridge,
         ::packetLoop,
         ::heatsinkDash,
+        ::kernelDoublePit,
+        ::rootBitFlipRun,
     )
 
     fun pitGauntlet(rng: Random): TemplateResult {
@@ -593,6 +595,104 @@ object EndlessTemplates {
             TemplateStep.RightTo(dx + 1.1f),
         )
         return TemplateResult(level, worldNumber = 3, steps = steps)
+    }
+
+    /** World 4 (ROOT #): double collapse + ceiling slab + reactive exit pit. */
+    fun kernelDoublePit(rng: Random): TemplateResult {
+        val sx = rng.nextInt(2, 4)
+        val dx = 29
+        val p1 = rng.nextInt(6, 9)
+        val p2 = p1 + rng.nextInt(5, 7)
+        val cX = p2 + 5
+        val p3 = cX + 4
+
+        val level = Level(
+            name = T("Kernel Panic", "Kernel Panic"),
+            intro = T("Floor warranty expired on boot.", "Bodengarantie beim Booten abgelaufen."),
+            hint = T("Hop both opening pits, bait the falling ceiling block, then hop the last pit.", "Spring über beide Gruben, lock den Deckenblock und spring über die letzte Grube."),
+            traps = listOf(
+                trap(Trigger.PastX(p1 - 1.5f), Action.Play(Card.COLLAPSE), Action.Fall('a')),
+                trap(Trigger.PastX(p2 - 1.5f), Action.Fall('b')),
+                trap(Trigger.PastX(cX - 3.6f), Action.Play(Card.HEADBUTT), Action.Fall('c')),
+                trap(Trigger.PastX(p3 - 1.5f), Action.Fall('d')),
+            ),
+        ) {
+            border(); floor()
+            fill(p2 + 2..28, 1..6)
+            fill(p1..p1 + 1, 15..17, 'a')
+            fill(p2..p2 + 1, 15..17, 'b')
+            fill(cX..cX + 1, 7..8, 'c')
+            fill(p3..p3 + 1, 15..17, 'd')
+            put(sx, 14, 'P')
+            put(dx, 14, 'D')
+        }
+
+        val steps = listOf(
+            TemplateStep.HopR(p1 - 1.1f, 0.34f),
+            TemplateStep.HopR(p2 - 1.1f, 0.34f),
+            TemplateStep.RightTo(cX - 2.4f),
+            TemplateStep.WaitGroupLanded('c', minOy = 4f),
+            TemplateStep.HopR(cX - 1.1f, 0.42f),
+            TemplateStep.HopR(p3 - 1.1f, 0.36f),
+            TemplateStep.RightTo(dx + 1.1f),
+        )
+        return TemplateResult(level, worldNumber = 4, steps = steps)
+    }
+
+    /** World 4 (ROOT #): pad bit-flips wall into bridge, then a timed laser, ceiling slab, and late pit guard the exit. */
+    fun rootBitFlipRun(rng: Random): TemplateResult {
+        val sx = rng.nextInt(2, 4)
+        val dx = 29
+        val p1 = rng.nextInt(5, 7)
+        val padX = p1 + 4
+        val wallX = padX + 3
+        val bX = wallX + 2
+        val laserX = bX + 4
+        val cX = laserX + 3
+        val p2 = cX + 3
+
+        val level = Level(
+            name = T("Root Escalation", "Root-Eskalation"),
+            intro = T("Flip the bit. Dodge the packet filter.", "Bit kippen. Paketfilter ausweichen."),
+            hint = T("Hit the pad to swap the wall and bridge, pass the laser, bait the slab, and hop the exit pit.", "Schalter treten, Laser passieren, Block locken und über die letzte Grube springen."),
+            legend = mapOf('T' to Glyph(spike = true)),
+            start = listOf(
+                Action.Circuit('T', on = true),
+                Action.Circuit('a', on = false),
+                Action.Pad('1', at = padX to 14, circuits = "Ta", mode = PadMode.TOGGLE),
+                Action.Laser('L', from = laserX to 1, to = laserX to 14, on = 0.85f, off = 1.4f, phase = 0.3f),
+            ),
+            traps = listOf(
+                trap(Trigger.PastX(p1 - 1.5f), Action.Play(Card.COLLAPSE), Action.Fall('p')),
+                trap(Trigger.Pressed('1'), Action.Play(Card.BIT_FLIP)),
+                trap(Trigger.PastX(cX - 3.2f), Action.Play(Card.HEADBUTT), Action.Fall('c')),
+                trap(Trigger.PastX(p2 - 1.5f), Action.Fall('q')),
+            ),
+        ) {
+            border(); floor()
+            fill(laserX + 1..28, 1..6)
+            fill(p1..p1 + 1, 15..17, 'p')
+            fill(wallX..wallX, 1..10)
+            fill(wallX..wallX, 11..14, 'T')
+            fill(bX..bX + 2, 15..17, '.')
+            fill(bX..bX + 2, 15..15, 'a')
+            fill(cX..cX + 1, 7..8, 'c')
+            fill(p2..p2 + 1, 15..17, 'q')
+            put(sx, 14, 'P')
+            put(dx, 14, 'D')
+        }
+
+        val steps = listOf(
+            TemplateStep.HopR(p1 - 1.1f, 0.34f),
+            TemplateStep.RightTo(laserX - 2.0f),
+            TemplateStep.WaitLaserClear('L'),
+            TemplateStep.RightTo(cX - 2.1f),
+            TemplateStep.WaitGroupLanded('c', minOy = 4f),
+            TemplateStep.HopR(cX - 1.1f, 0.42f),
+            TemplateStep.HopR(p2 - 1.1f, 0.36f),
+            TemplateStep.RightTo(dx + 1.1f),
+        )
+        return TemplateResult(level, worldNumber = 4, steps = steps)
     }
 }
 
