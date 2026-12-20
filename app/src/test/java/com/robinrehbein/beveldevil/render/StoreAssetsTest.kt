@@ -112,7 +112,7 @@ class StoreAssetsTest {
             f.runTo(6.3f)
             f.play(0.3f)
         },
-        Scene("07", T("96 levels, two layers of hell.", "96 Level, zwei Schichten Hölle."), { prog(69).apply { for (i in 0 until 68) saveBest(i, (i * 7) % 19) } }) { f ->
+        Scene("07", T("192 levels, four layers of hell.", "192 Level, vier Schichten Hölle."), { prog(192).apply { for (i in 0 until 192) saveBest(i, (i * 7) % 19) } }) { f ->
             f.play(0.5f)
             f.tapStage(Ui.titlePlay.x, Ui.titlePlay.y)
             f.play(0.8f)
@@ -239,7 +239,7 @@ class StoreAssetsTest {
         val daemon = Logo(px, "DAEMON", DEVIL_RED, 0xFFFF5E74.toInt(), 0xFFFF9DAA.toInt(), 0xFFA8203A.toInt(), DEVIL_RED_LO, 0xFF420814.toInt())
         val top = 34f
         mephi.draw(lc, 18f, top, 0.9f)
-        daemon.draw(lc, 18f, top + 27f, 1.6f)
+        daemon.draw(lc, 18f, top + 31f, 1.6f)
         ui.devilFrame(172f, top - 6f, 64f, Mood.LAUGH, 0.3f, spriteScale = 2)
 
         val scale = 4
@@ -251,8 +251,8 @@ class StoreAssetsTest {
         // "THE" between the two words, crisp at full resolution
         val tp = px.text
         tp.textAlign = Paint.Align.LEFT
-        tp.textSize = 6.5f * scale
-        val by = (top + 26f + 6.5f * 0.36f) * scale - cropY
+        tp.textSize = 5.5f * scale
+        val by = (top + 25.5f + 5.5f * 0.36f) * scale - cropY
         tp.color = 0xFF000000.toInt(); c.drawText("THE", 18f * scale + 4f, by + 4f, tp)
         tp.color = CREAM; c.drawText("THE", 18f * scale, by, tp)
         // CRT: scanlines and vignette

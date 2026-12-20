@@ -731,7 +731,7 @@ class UiPainter(px: Pixels) : Painter(px) {
 
     /** The shown world's far scenery behind the level select, drifting like the title's; hell keeps the swirl. */
     private fun worldBackdrop(game: Game, l: Layout) {
-        val theme = Themes.of(game.selWorld.number)
+        val theme = Themes.of(game.selWorld.number, game.selPage * Ui.PAGE + 1)
         if (theme === Themes.HELL) return
         val width = l.lw + 2 * WorldPainter.PARALLAX
         val bd = selBackdrop?.takeIf { selTheme === theme && it.bmp.width == width }
@@ -749,7 +749,7 @@ class UiPainter(px: Pixels) : Painter(px) {
 
     fun select(game: Game, l: Layout) {
         worldBackdrop(game, l)
-        floorStrip(l, Themes.of(game.selWorld.number))
+        floorStrip(l, Themes.of(game.selWorld.number, game.selPage * Ui.PAGE + 1))
         stage(l, Screen.SELECT) {
             val t = game.time
             button(Ui.back, "<", false)

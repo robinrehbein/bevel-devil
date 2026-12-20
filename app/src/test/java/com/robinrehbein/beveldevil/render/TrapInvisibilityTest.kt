@@ -81,7 +81,7 @@ class TrapInvisibilityTest {
 
     @Test
     fun trapsLookLikePlainLevelOnBothCircuitBoards() {
-        // World 3 has no levels of its own yet: the earlier worlds' trap levels stand in, dressed as a green and a blue board
+        // Sample trap levels dressed in both circuit-board themes (green acts 1–2, blue act 3)
         for (theme in listOf(Themes.PCB_GREEN, Themes.PCB_BLUE)) {
             val checked = checkTraps(0 until Worlds.get(2).firstLevel + 10, theme)
             assertTrue("checked $checked levels", checked >= 8)

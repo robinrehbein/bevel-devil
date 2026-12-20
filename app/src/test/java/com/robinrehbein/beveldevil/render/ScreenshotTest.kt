@@ -884,7 +884,7 @@ class ScreenshotTest {
         }
     }
 
-    /** World 3's two boards: a sample level dressed green and blue (World 3 has no levels of its own yet), and the level select tabs. */
+    /** World 3's two boards (green for acts 1–2, blue for act 3) and the level select tabs. */
     @Test
     fun circuitBoard() {
         Lang.german = true
