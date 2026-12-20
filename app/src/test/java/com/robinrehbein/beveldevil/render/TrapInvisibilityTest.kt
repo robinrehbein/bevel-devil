@@ -94,6 +94,10 @@ class TrapInvisibilityTest {
         assertTrue(Themes.of(3, 32) === Themes.PCB_GREEN)
         assertTrue(Themes.of(3, 33) === Themes.PCB_BLUE)
         assertTrue(Themes.of(3, 48) === Themes.PCB_BLUE)
+        assertTrue(Themes.of(4, 1) === Themes.ROOT)
+        assertTrue(Themes.of(4, 32) === Themes.ROOT)
+        assertTrue(Themes.of(4, 33) === Themes.ROOT_ZERO)
+        assertTrue(Themes.of(4, 48) === Themes.ROOT_ZERO)
         assertTrue(Themes.of(2, 40) === Themes.DATA_CENTER)
         assertTrue(Themes.forLevel(0) === Themes.HELL)
     }

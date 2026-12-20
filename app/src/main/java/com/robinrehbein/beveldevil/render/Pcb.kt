@@ -47,6 +47,14 @@ object Pcb {
         intArrayOf(0xFFFF4E5E.toInt(), 0xFFFF4E5E.toInt(), 0xFF5CFF8A.toInt(), 0xFFFFD98A.toInt()),
         true,
     )
+    /** World 4, act 3 ("Ring Zero", 4-33 to 4-48): deep obsidian-violet void with gilded traces and gold/crimson/mint LEDs. */
+    val RING_ZERO = PcbPalette(
+        intArrayOf(0xFF0A0614.toInt(), 0xFF0D0819.toInt(), 0xFF100A1F.toInt(), 0xFF140D26.toInt()),
+        0xFF281C44.toInt(), 0xFF4A3472.toInt(), 0xFF040208.toInt(), 0xFF8C6B2E.toInt(),
+        0xFF120E20.toInt(), 0xFF342652.toInt(), 0xFF9C8464.toInt(), 0xFF2B1C42.toInt(),
+        intArrayOf(0xFFFFD98A.toInt(), 0xFFFF4E5E.toInt(), 0xFF5CFF8A.toInt(), 0xFFFFF4CC.toInt()),
+        true,
+    )
 
     private const val MAX_LEDS = 12
 

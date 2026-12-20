@@ -1134,6 +1134,43 @@ class ScreenshotTest {
         actDe.showActIntro(Intro.actBeat(3, 3)!!, 128)
         run(actDe, 3.0f)
         shoot("215-act-intro-w3-a3-de", actDe, one)
+
+        // World 4 Act 3 ("Ring Zero") German act beat
+        val act43 = Game(MemoryProgress().apply { unlocked = 192 }, silent)
+        act43.showActIntro(Intro.actBeat(4, 3)!!, 176)
+        run(act43, 3.0f)
+        shoot("216-act-intro-w4-a3-de", act43, one)
+
+        // World 4 finale (4-48 sudo halt -p) in the ROOT_ZERO theme
+        Lang.german = false
+        val halt = Game(MemoryProgress().apply { unlocked = 192 }, silent).apply { startLevel(191) }
+        run(halt, 1.2f)
+        shoot("217-w4-l48-halt", halt, one)
+
+        // Final ending terminal screen (EN + DE) verifying sudo halt -p / kill -9 & rm -rf payoff fits cleanly
+        fun reachEnd(g: Game) {
+            repeat(20000) {
+                if (g.screen == Screen.END) return
+                val w = g.world!!
+                val d = w.door.box
+                if (w.state == WorldState.PLAYING && !w.panning && !w.door.moving) {
+                    w.player.box.x = d.x + d.w / 2 - w.player.box.w / 2
+                    w.player.box.y = d.y + d.h - w.player.box.h
+                }
+                g.update(1f / 120f)
+            }
+            check(g.screen == Screen.END) { "did not reach Screen.END" }
+        }
+        val endEn = Game(MemoryProgress().apply { unlocked = 192 }, silent).apply { startLevel(191) }
+        reachEnd(endEn)
+        run(endEn, Intro.endDuration - 0.5f)
+        shoot("218-ending-sudo-halt", endEn, one)
+
+        Lang.german = true
+        val endDe = Game(MemoryProgress().apply { unlocked = 192 }, silent).apply { startLevel(191) }
+        reachEnd(endDe)
+        run(endDe, Intro.endDuration - 0.5f)
+        shoot("219-ending-sudo-halt-de", endDe, one)
         Lang.german = false
     }
 }

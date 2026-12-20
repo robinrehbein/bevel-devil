@@ -440,10 +440,12 @@ class EndlessTest {
     private fun Game.winCurrentFloor() {
         val startFloor = endless!!.floor
         var guard = 0
-        while (world!!.state != WorldState.WON && guard < 200) {
+        while (world!!.state != WorldState.WON && guard < 2000) {
             val w = world!!
-            w.player.box.x = w.door.box.x + w.door.box.w / 2f - w.player.box.w / 2f
-            w.player.box.y = w.door.box.y + w.door.box.h - w.player.box.h
+            if (w.state == WorldState.PLAYING && !w.panning && !w.door.moving) {
+                w.player.box.x = w.door.box.x + w.door.box.w / 2f - w.player.box.w / 2f
+                w.player.box.y = w.door.box.y + w.door.box.h - w.player.box.h
+            }
             update(Bot.DT)
             guard++
         }

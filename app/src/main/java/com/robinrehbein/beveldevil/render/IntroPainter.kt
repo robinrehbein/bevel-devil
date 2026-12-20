@@ -51,13 +51,22 @@ class IntroPainter(px: Pixels, private val ui: UiPainter) : Painter(px) {
     /** The ending: the kill typed into a terminal; a tap skips ahead to the final card. */
     fun ending(game: Game, l: Layout) {
         rect(0, 0, l.lw, l.lh, TERM_BG)
+        val termTitle = if (com.robinrehbein.beveldevil.game.Lang.german) "root@hoelle: ~" else "root@hell: ~"
+        val termPrompt = if (com.robinrehbein.beveldevil.game.Lang.german) "root@hoelle:~# " else prompt
         px.at(l.sx, l.sy) {
-            terminal(game.endAge, game.time, Intro.ending, "root@hell: ~", Intro.END_LINE_T)
+            terminal(game.endAge, game.time, Intro.ending, termTitle, Intro.END_LINE_T, termPrompt)
             if (game.endAge >= Intro.endDuration - 0.4f && (game.time * 2).toInt() % 2 == 0) say(Txt.tapContinue.toString(), 244f, 139f, 4f, CREAM, Paint.Align.RIGHT)
         }
     }
 
-    private fun terminal(age: Float, t: Float, lines: List<Intro.Line> = Intro.boot, title: String = "root@hell: /var/log/boot.log", lineT: Float = Intro.LINE_T) {
+    private fun terminal(
+        age: Float,
+        t: Float,
+        lines: List<Intro.Line> = Intro.boot,
+        title: String = "root@hell: /var/log/boot.log",
+        lineT: Float = Intro.LINE_T,
+        cmdPrompt: String = prompt,
+    ) {
         val shown = min(lines.size, (age / lineT).toInt() + 1)
         val total = shown + if (age >= lines.size * lineT) 1 else 0
         val rows = 12
@@ -72,11 +81,19 @@ class IntroPainter(px: Pixels, private val ui: UiPainter) : Painter(px) {
                 val c = when (ln.tag) {
                     Intro.Tag.OK -> TERM_OK; Intro.Tag.FAIL -> TERM_FAIL; Intro.Tag.WARN -> TERM_WARN; else -> TERM_TEXT
                 }
+                val text = ln.text.toString()
+                val isCmd = ln.tag == Intro.Tag.NONE && text.startsWith("root@")
                 if (ln.tag != Intro.Tag.NONE) say(ln.tag.label.trimEnd(), 8f, y, 5f, c, shadow = 0)
-                say(ln.text.toString(), 8f + tagW, y, 5f, if (ln.tag == Intro.Tag.FAIL) 0xFFFFB0B8.toInt() else TERM_TEXT, shadow = 0)
+                val x = if (isCmd) 8f else 8f + tagW
+                val fg = when {
+                    isCmd -> TERM_OK
+                    ln.tag == Intro.Tag.FAIL -> 0xFFFFB0B8.toInt()
+                    else -> TERM_TEXT
+                }
+                say(text, x, y, 5f, fg, shadow = 0)
             } else {
-                say(prompt.trimEnd(), 8f, y, 5f, TERM_OK, shadow = 0)
-                if ((t * 2.5f).toInt() % 2 == 0) rect(8f + textWidth(prompt.trimEnd(), 5f) + 4, y - 3, 4, 6, TERM_OK)
+                say(cmdPrompt.trimEnd(), 8f, y, 5f, TERM_OK, shadow = 0)
+                if ((t * 2.5f).toInt() % 2 == 0) rect(8f + textWidth(cmdPrompt.trimEnd(), 5f) + 4, y - 3, 4, 6, TERM_OK)
             }
         }
     }

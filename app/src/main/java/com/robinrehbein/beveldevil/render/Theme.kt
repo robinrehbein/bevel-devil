@@ -34,20 +34,24 @@ object Themes {
     val PCB_GREEN = Theme(CHIP_STONE, BOARD_GREEN_STONE, PIN_SPIKE, intArrayOf(2, 9, 6), false, { w, h -> Pcb.backdrop(w, h, Pcb.GREEN) }, true)
     /** World 3, act 3 (the BIOS finale): blue solder mask. */
     val PCB_BLUE = Theme(CHIP_STONE_BLUE, BOARD_BLUE_STONE, PIN_SPIKE, intArrayOf(2, 5, 16), false, { w, h -> Pcb.backdrop(w, h, Pcb.BLUE) }, true)
-    /** World 4 (ROOT #): high-contrast inverted ivory-obsidian blocks over crimson kernel space. */
+    /** World 4, acts 1 and 2 ("Kernel Panic" / "Root Shell"): high-contrast inverted ivory-obsidian blocks over crimson kernel space. */
     val ROOT = Theme(ROOT_STONE, KERNEL_ROCK_STONE, ROOT_SPIKE, intArrayOf(12, 2, 6), true, { w, h -> Pcb.backdrop(w, h, Pcb.CRIMSON) }, false)
+    /** World 4, act 3 ("Ring Zero", 4-33 to 4-48): warm champagne-ivory gilded blocks over deep obsidian-violet kernel void. */
+    val ROOT_ZERO = Theme(RING_ZERO_STONE, ZERO_ROCK_STONE, RING_ZERO_SPIKE, intArrayOf(6, 3, 14), true, { w, h -> Pcb.backdrop(w, h, Pcb.RING_ZERO) }, false)
 
     /** First world-local level of World 3's last act. */
     const val BLUE_FROM = 33
+    /** First world-local level of World 4's last act ("Ring Zero"). */
+    const val RING_ZERO_FROM = 33
 
     /** The theme of world [n] (1-based), for its first act. */
     fun of(n: Int) = of(n, 1)
 
-    /** The theme of level [local] (1-based, within its world) of world [n]: World 3's act 3 is blue, World 4 is ROOT. */
+    /** The theme of level [local] (1-based, within its world) of world [n]: World 3's act 3 is blue, World 4's act 3 is ROOT_ZERO. */
     fun of(n: Int, local: Int) = when (n) {
         2 -> DATA_CENTER
         3 -> if (local >= BLUE_FROM) PCB_BLUE else PCB_GREEN
-        4 -> ROOT
+        4 -> if (local >= RING_ZERO_FROM) ROOT_ZERO else ROOT
         else -> HELL
     }
 
@@ -114,3 +118,21 @@ val KERNEL_ROCK_STONE = Stone(
 )
 
 val ROOT_SPIKE = Spike(0xFFFFF4EE.toInt(), 0xFF5A1628.toInt(), 0xFFE4C8CE.toInt(), 0xFFB48C98.toInt(), 0xFFB48C98.toInt(), 0xFF7A4858.toInt(), 0xFFFF3850.toInt(), 0xFFB80E2A.toInt())
+
+/** World 4, act 3 ("Ring Zero") platforms: warm champagne-ivory gilded blocks over obsidian-violet void. */
+val RING_ZERO_STONE = Stone(
+    0xFFE6D6A8.toInt(), 0xFFF0E2BA.toInt(), 0xFFD4C090.toInt(), 0xFFC2AC7A.toInt(),
+    0xFFFFFAE6.toInt(), 0xFFF7EACC.toInt(), 0xFF1C1028.toInt(), 0xFF6B5330.toInt(),
+    0xFFEEDEB4.toInt(), 0xFF8F7648.toInt(), 0xFFFFFFFF.toInt(), true, true,
+)
+
+val ZERO_ROCK_STONE = Stone(
+    0xFF090612.toInt(), 0xFF0D0818.toInt(), 0xFF07040E.toInt(), 0xFF05030A.toInt(),
+    0xFF2D1E4C.toInt(), 0xFF1C1232.toInt(), 0xFF020105.toInt(), 0xFF080512.toInt(),
+    0xFF160E28.toInt(), 0xFF080512.toInt(), 0xFF2D1E4C.toInt(), false,
+)
+
+val RING_ZERO_SPIKE = Spike(
+    0xFFFFFAE6.toInt(), 0xFF3B1A30.toInt(), 0xFFEADAB0.toInt(), 0xFFBBA478.toInt(),
+    0xFFBBA478.toInt(), 0xFF7D6644.toInt(), 0xFFFF3850.toInt(), 0xFFB80E2A.toInt(),
+)
