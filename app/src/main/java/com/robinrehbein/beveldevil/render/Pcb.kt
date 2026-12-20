@@ -72,7 +72,7 @@ object Pcb {
         busV(out, w, h, 30, 0, 3, 60, 6, p.trace)
         busV(out, w, h, 232, 40, 4, 70, -6, p.trace)
         // the centerpiece
-        if (p.firmware) firmwareChip(out, w, h, 132, 44, p, leds) else cpu(out, w, h, 176, 26, p)
+        if (p.firmware) firmwareChip(out, w, h, 132, 44, p) else cpu(out, w, h, 176, 26, p)
         // small parts
         for (i in 0 until 16) {
             val k = Masonry.hash(i, 303)
@@ -243,7 +243,7 @@ object Pcb {
     }
 
     /** Blue board: a flash chip with a label sticker, and its coin cell beside it. */
-    private fun firmwareChip(out: IntArray, w: Int, h: Int, x: Int, y: Int, p: PcbPalette, leds: ArrayList<Int>) {
+    private fun firmwareChip(out: IntArray, w: Int, h: Int, x: Int, y: Int, p: PcbPalette) {
         val bw = 48
         val bh = 30
         for (i in 3 until bw - 2 step 4) { fill(out, w, h, x + i, y - 3, 2, 3, p.pin); fill(out, w, h, x + i, y + bh, 2, 3, p.pin) }

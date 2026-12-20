@@ -131,7 +131,7 @@ object World1Part2 {
                         trap(PastX(12f), Laser('A', 17 to 10, 17 to 14, on = 0.9f, off = 1.6f, delay = 0.2f), Say(T("Motion sensor installed. Please do not exercise.", "Bewegungsmelder installiert. Bitte nicht bewegen."))),
                         trap(Landed(22f, 25.9f), Saw(-1.5f, 12.4f, 14f, 0f, 0.62f)),
                         trap(Zone(17f, 6f, 25.9f, 9f), PathSaw(8f, 16f to 8.4f, 22f to 8.4f), PathSaw(8f, 3f to 8.4f, 7f to 8.4f),
-                            Say(T("Two saws on the balcony. And a gap. Enjoy.", "Zwei Sägen auf dem Balkon. Und eine Lücke. Viel Spaß."))),
+                            Say(T("Two saws on the balcony. Plus a skylight.", "Zwei Sägen auf dem Balkon. Plus Dachluke."))),
                     ),
                 ) { fill(14..15, 9..9, '.') },
             ),

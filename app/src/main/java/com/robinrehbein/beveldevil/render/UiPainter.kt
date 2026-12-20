@@ -5,6 +5,7 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import com.robinrehbein.beveldevil.game.T
+import com.robinrehbein.beveldevil.game.Area
 import com.robinrehbein.beveldevil.game.Card
 import com.robinrehbein.beveldevil.game.CardSlot
 import com.robinrehbein.beveldevil.game.EndlessMutator
@@ -92,11 +93,27 @@ class UiPainter(px: Pixels) : Painter(px) {
         }
     }
 
+    private var cachedBubbleMsg: String? = null
+    private var cachedBubbleMaxW = 0f
+    private var cachedBubbleLines: List<String> = emptyList()
+    private var cachedBubbleW = 0f
+
+    private fun bubbleLayout(msg: String, maxW: Float): Pair<List<String>, Float> {
+        if (msg == cachedBubbleMsg && maxW == cachedBubbleMaxW) return cachedBubbleLines to cachedBubbleW
+        val size = 5.5f
+        val lines = wrapFine(msg, size, maxW - 10f)
+        val w = lines.maxOf { max(textWidth(it, size), px.fineWidth(it, size)) } + 12f
+        cachedBubbleMsg = msg
+        cachedBubbleMaxW = maxW
+        cachedBubbleLines = lines
+        cachedBubbleW = w
+        return lines to w
+    }
+
     /** Speech bubble whose right edge (with tail) ends at [right]. Wraps to two lines. */
     private fun bubble(text: String, age: Float, right: Float, top: Float, maxW: Float = 118f, tailLeft: Boolean = false) {
         val size = 5.5f
-        val lines = wrap(text, size, maxW - 10)
-        val w = lines.maxOf { max(textWidth(it, size), px.fineWidth(it, size)) } + 12
+        val (lines, w) = bubbleLayout(text, maxW)
         val h = 6f + lines.size * 7f
         // tailLeft: [right] is the bubble's left edge incl. tail (Mephi sits to its left)
         val x = if (tailLeft) right + 5 else right - 5 - w
@@ -158,9 +175,25 @@ class UiPainter(px: Pixels) : Painter(px) {
         }
         val f = l.frame
         devilFrame(f.x.toFloat(), f.y.toFloat(), f.w.toFloat(), game.mood, t, tell = game.bluffTell)
-        game.bubble?.let {
-            if (l.hud == HudMode.SIDE) bubbleBelow(it, game.bubbleAge, f.x + f.w / 2f, l.bubble)
-            else bubble(it, game.bubbleAge, l.bubble.x.toFloat(), l.bubble.y.toFloat(), l.bubble.w.toFloat())
+        val msg = game.bubble
+        if (msg == null) {
+            game.setBubbleAvoid(null)
+        } else if (l.hud == HudMode.SIDE) {
+            game.setBubbleAvoid(null)
+            bubbleBelow(msg, game.bubbleAge, f.x + f.w / 2f, l.bubble)
+        } else {
+            val (lines, w) = bubbleLayout(msg, l.bubble.w.toFloat())
+            val h = 6f + lines.size * 7f
+            val bx0 = l.bubble.x - 5f - w
+            val bx1 = l.bubble.x.toFloat()
+            val by0 = l.bubble.y.toFloat()
+            val by1 = by0 + h + 3f
+            val tx0 = ((bx0 - l.fx) / TS).coerceIn(0f, PW / TS.toFloat())
+            val tx1 = ((bx1 - l.fx) / TS).coerceIn(0f, PW / TS.toFloat())
+            val ty0 = ((by0 - l.fy) / TS).coerceIn(0f, PH / TS.toFloat())
+            val ty1 = ((by1 - l.fy) / TS).coerceIn(0f, PH / TS.toFloat())
+            game.setBubbleAvoid(if (tx1 > tx0 && ty1 > ty0) Area(tx0, ty0, tx1, ty1) else null)
+            bubble(msg, game.bubbleAge, l.bubble.x.toFloat(), l.bubble.y.toFloat(), l.bubble.w.toFloat())
         }
         // the banner gives way to a trap card: never both at once
         if (game.mode == GameMode.ENDLESS && game.endless != null) {
@@ -432,14 +465,41 @@ class UiPainter(px: Pixels) : Painter(px) {
         }
     }
 
-    private fun hyphenate(word: String, size: Float, maxW: Float): List<String> {
+    internal fun hyphenate(word: String, size: Float, maxW: Float): List<String> {
         val out = ArrayList<String>()
         var rest = word
+        val digraphs = setOf("ch", "ck", "ph", "th", "qu", "st", "sp")
+        fun isVowel(c: Char) = c.lowercaseChar() in "aeiouyäöü"
+        fun inseparable(i: Int): Boolean {
+            if (i >= 2 && rest.substring(i - 2, i + 1).lowercase() == "sch") return true
+            return rest.substring(i - 1, i + 1).lowercase() in digraphs
+        }
         while (px.fineWidth(rest, size) > maxW && rest.length > 2) {
             var n = rest.length - 1
             while (n > 1 && px.fineWidth(rest.take(n) + "-", size) > maxW) n--
-            out += rest.take(n) + "-"
-            rest = rest.drop(n)
+            val limit = min(n, rest.length - 2)
+            val existing = (1..limit).lastOrNull { rest[it - 1] == '-' }
+            if (existing != null) {
+                out += rest.take(existing)
+                rest = rest.drop(existing)
+                continue
+            }
+            val lo = max(2, n - 4)
+            var ccCut = -1
+            var cvCut = -1
+            for (i in limit downTo lo) {
+                if (inseparable(i)) continue
+                if (ccCut < 0 && !isVowel(rest[i - 1]) && !isVowel(rest[i])) ccCut = i
+                if (cvCut < 0 && isVowel(rest[i - 1]) && !isVowel(rest[i]) && i + 1 < rest.length && isVowel(rest[i + 1])) cvCut = i
+            }
+            val cut = when {
+                ccCut >= 0 -> ccCut
+                cvCut >= 0 -> cvCut
+                n == rest.length - 1 && n > 2 -> n - 1
+                else -> n
+            }
+            out += rest.take(cut) + "-"
+            rest = rest.drop(cut)
         }
         out += rest
         return out
@@ -505,22 +565,7 @@ class UiPainter(px: Pixels) : Painter(px) {
         // settle high and to the side of the player, then fade to a ghost: the trap below must stay readable
         val (side, lift) = game.cardSlot()
         val tx = l.fx + 128f + side * CardSlot.SIDE * TS
-        var ty = l.fy + 52f + lift * TS
-        if (l.hud == HudMode.OVERLAY && lift == 0f) {
-            game.bubble?.let { msg ->
-                val bLines = wrap(msg, 5.5f, l.bubble.w - 10f)
-                val bw = bLines.maxOf { max(textWidth(it, 5.5f), px.fineWidth(it, 5.5f)) } + 12f
-                val bh = 6f + bLines.size * 7f
-                val bx0 = l.bubble.x - 5f - bw
-                val bx1 = l.bubble.x - 5f
-                val by1 = l.bubble.y + bh
-                val cardHalfW = 22f * CARD_SCALE
-                val cardHalfH = 30f * CARD_SCALE
-                if (tx + cardHalfW > bx0 && tx - cardHalfW < bx1 && ty - cardHalfH < by1 + 4f) {
-                    ty = min(l.fy + 92f, by1 + 4f + cardHalfH)
-                }
-            }
-        }
+        val ty = l.fy + 52f + lift * TS
         val k = min(1f, f * 1.4f)
         val cx = (sx + (tx - sx) * k) * sc
         val cy = (sy + (ty - sy) * k - sin(k * PI.toFloat()) * 18f) * sc
@@ -568,6 +613,17 @@ class UiPainter(px: Pixels) : Painter(px) {
 
     /** [Card.how] wrapped to the album panel, in the current language. */
     internal fun howLines(card: Card): List<String> = wrapFine(card.how.toString(), HOW_SIZE, HOW_W - 12f)
+
+    /** Flavor text wrapped to the zoomed card's inner border (34 logical px), stepping down from 3.1 to 2.6 if needed. */
+    internal fun flavorLayout(raw: String): Pair<Float, List<String>> {
+        var fs = 3.1f
+        var lines = wrapFine(raw, fs, 34f)
+        if (lines.size > 2 || lines.any { px.fineWidth(it, fs) > 34f }) {
+            fs = 2.6f
+            lines = wrapFine(raw, fs, 34f)
+        }
+        return fs to lines
+    }
 
     /** Dark plate, [HOW_W] wide and centered on [cy], with the card's [Card.how] line in big type. */
     private fun howPanel(canvas: Canvas, sc: Float, card: Card, x: Float, cy: Float) {
@@ -625,13 +681,7 @@ class UiPainter(px: Pixels) : Painter(px) {
                 while (ts > 3.2f && px.fineWidth(title, ts) > 36f) ts -= 0.3f
                 text.color = INK; text.alpha = alpha; text.textSize = ts * sc
                 canvas.drawText(title, 0f, 10.6f * sc, text)
-                val rawFlavor = card.flavor.toString()
-                var fs = 3.1f
-                var flavorLines = wrapFine(rawFlavor, fs, 34f)
-                if (flavorLines.size > 2 || flavorLines.any { px.fineWidth(it, fs) > 34f }) {
-                    fs = 2.6f
-                    flavorLines = wrapFine(rawFlavor, fs, 34f)
-                }
+                val (fs, flavorLines) = flavorLayout(card.flavor.toString())
                 val step = if (flavorLines.size > 2) 3.2f else 3.7f
                 val startY = if (flavorLines.size > 2) 14.3f else 15.0f
                 text.textSize = fs * sc

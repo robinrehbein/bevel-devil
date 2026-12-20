@@ -766,7 +766,7 @@ object EndlessTemplates {
             ),
             traps = listOf(
                 trap(Trigger.PastX(p1 - 1.5f), Action.Play(Card.COLLAPSE), Action.Fall('a')),
-                trap(Trigger.PastX(sawX - 4.2f), Action.Play(Card.DEVIL_SAW), Action.PathSaw(2.4f, (sawX + 0.5f) to 14.5f, (sawX + 0.5f) to 11.8f, delay = 1.1f, r = 0.55f)),
+                trap(Trigger.PastX(sawX - 4.2f), Action.Play(Card.DEVIL_SAW), Action.PathSaw(2.4f, (sawX + 0.5f) to 14.5f, (sawX + 0.5f) to 11.8f, delay = 1.1f, r = 0.50f)),
                 trap(Trigger.PastX(p2 - 1.6f), Action.Fall('q')),
             ),
         ) {

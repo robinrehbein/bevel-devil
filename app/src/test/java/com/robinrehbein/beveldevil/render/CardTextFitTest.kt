@@ -46,14 +46,10 @@ class CardTextFitTest {
     @Test
     fun allCardFlavorsFitAboveDeathCount() {
         val px = Pixels(RuntimeEnvironment.getApplication())
+        val ui = UiPainter(px)
         for (c in Card.entries) {
             for (raw in listOf(c.flavor.en, c.flavor.de)) {
-                var fs = 3.1f
-                var lines = px.wrapFine(raw, fs, 34f)
-                if (lines.size > 2 || lines.any { px.fineWidth(it, fs) > 34f }) {
-                    fs = 2.6f
-                    lines = px.wrapFine(raw, fs, 34f)
-                }
+                val (fs, lines) = ui.flavorLayout(raw)
                 val step = if (lines.size > 2) 3.2f else 3.7f
                 val startY = if (lines.size > 2) 14.3f else 15.0f
                 val lastBaseline = startY + (lines.size - 1) * step
@@ -64,5 +60,29 @@ class CardTextFitTest {
                 }
             }
         }
+    }
+
+    @Test
+    fun hyphenationPrefersNaturalGermanBreaks() {
+        val px = Pixels(RuntimeEnvironment.getApplication())
+        val ui = UiPainter(px)
+        val boden = ui.hyphenate("BODENMUSTER", 3.5f, 24f)
+        assertTrue("expected BODEN- / MUSTER, got $boden", boden == listOf("BODEN-", "MUSTER"))
+        boden.forEach { assertTrue("chunk '$it' width=${px.fineWidth(it, 3.5f)} > 24f", px.fineWidth(it, 3.5f) <= 24f) }
+
+        val unverk = ui.hyphenate("UNVERKÄUFLICH", 3.5f, 24f)
+        unverk.dropLast(1).forEach { chunk ->
+            val stem = chunk.removeSuffix("-")
+            assertTrue("bad break in $unverk", !stem.endsWith("C") && !stem.endsWith("SC"))
+        }
+        assertTrue("1-char tail in $unverk", unverk.last().length >= 2)
+        unverk.forEach { assertTrue("chunk '$it' width=${px.fineWidth(it, 3.5f)} > 24f", px.fineWidth(it, 3.5f) <= 24f) }
+
+        val schalt = ui.hyphenate("SCHALTKREIS", 3.5f, 24f)
+        schalt.dropLast(1).forEach { chunk ->
+            val stem = chunk.removeSuffix("-")
+            assertTrue("split SCH in $schalt", !stem.endsWith("S") && !stem.endsWith("SC"))
+        }
+        schalt.forEach { assertTrue("chunk '$it' width=${px.fineWidth(it, 3.5f)} > 24f", px.fineWidth(it, 3.5f) <= 24f) }
     }
 }

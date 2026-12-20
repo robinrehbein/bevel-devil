@@ -110,7 +110,7 @@ Wenn du bewusst auch Kinder erreichen willst, die Altersgruppen „6 bis 8“ us
 
 - [ ] Erster signierter AAB manuell in der Play Console hochladen (siehe Haupt-README, Abschnitt Test-Releases), danach übernimmt `publish_play.py`.
 - [ ] Geschlossener Test: laut aktuellen Play-Regeln für neue persönliche Entwicklerkonten mindestens 12 Tester über 14 Tage, bevor die Produktion freigeschaltet wird. Bitte in der Console prüfen, ob das für dein Konto gilt.
-- [ ] Versionshinweise für 0.6.0 aus `release-notes/` einfügen.
+- [ ] Versionshinweise für 2.2.0 aus `release-notes/` einfügen.
 - [ ] Die Zielgruppen-, Datensicherheits- und Werbeangaben einmal bestätigen lassen (Status „Bereit zur Überprüfung“).
 
 ## Facts zum Abgleich

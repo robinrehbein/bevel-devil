@@ -1172,6 +1172,17 @@ class ScreenshotTest {
         reachEnd(endDe)
         run(endDe, Intro.endDuration - 0.5f)
         shoot("219-ending-sudo-halt-de", endDe, one)
+
+        // README Devil Card screenshot (2400x1080 SIDE HUD matching the other 5 README screenshots)
+        Lang.german = false
+        Film(Game(MemoryProgress(), silent).apply { startLevel(2) }, sizes[0]).apply {
+            game.input.right = true
+            play(8f) { game.card != null }
+            game.input.right = false
+            play(0.85f)
+            check(game.world!!.state == WorldState.PLAYING && game.deaths == 0) { "expected alive on 1-3 Stairwell" }
+            save("220-readme-devil-card")
+        }
         Lang.german = false
     }
 }

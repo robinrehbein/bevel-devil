@@ -215,8 +215,8 @@ object World1Part3 {
             hint = T("When the picture turns over, left and right follow the screen: run from the saw with the key that points to the stairs on screen.", "Wenn das Bild kippt, folgen links und rechts dem Bildschirm: Lauf vor der S\u00e4ge mit der Taste, die auf dem Bildschirm zur Treppe zeigt."),
             traps = listOf(
                 trap(BeforeX(27.5f), Saw(0.5f, 14.4f, 6.5f, 0f, 0.62f), Say(T("Oncoming traffic. Sharper than ever.", "Gegenverkehr. Sch\u00e4rfer als je zuvor."))),
-                trap(Landed(8.4f, 20f), Play(Card.UPSIDE_DOWN), Flip(1.2f), Say(T("Better view from here.", "Von hier hat man die bessere Aussicht."))),
-                trap(Landed(8.4f, 20f), Saw(33.5f, 14.4f, -6f, 0f, 0.62f), Say(T("The saw prefers the original orientation.", "Die S\u00e4ge mag lieber die Originalausrichtung."))),
+                trap(Landed(8.4f, 20f), Play(Card.UPSIDE_DOWN), Flip(1.2f)),
+                trap(Landed(8.4f, 20f), Saw(33.5f, 14.4f, -6f, 0f, 0.62f), Say(T("The saw prefers right-side up.", "Die Säge mag lieber richtig rum."))),
                 trap(Zone(6f, 7f, 7.5f, 9.5f), PathSaw(7f, 18f to 8.4f, 18f to 4.6f, delay = 0.35f), Say(T("Skipping rope for adults.", "Seilspringen f\u00fcr Erwachsene."))),
                 trap(Landed(28.5f, 31f), Saw(20.0f, 7.4f, 10f, 0f, 0.62f), Say(T("The usher is coming through. At shoulder height.", "Der Platzanweiser kommt durch. In Schulterhöhe."))),
                 trap(Zone(17.0f, 7f, 17.6f, 9.5f), PathSaw(7f, 22f to 4.6f, 22f to 8.4f), Say(T("And a second rope, for the advanced class.", "Und ein zweites Seil, f\u00fcr Fortgeschrittene."))),

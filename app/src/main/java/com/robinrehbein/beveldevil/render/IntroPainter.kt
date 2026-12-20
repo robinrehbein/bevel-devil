@@ -263,14 +263,22 @@ class IntroPainter(px: Pixels, private val ui: UiPainter) : Painter(px) {
             for (i in 0 until shown) {
                 val ln = beat.lines[i]
                 val y = 39f + i * 10f
+                val isCmd = ln.tag == Intro.Tag.CMD
                 val c = when (ln.tag) {
                     Intro.Tag.OK -> TERM_OK; Intro.Tag.FAIL -> TERM_FAIL; Intro.Tag.WARN -> TERM_WARN; else -> TERM_TEXT
                 }
-                if (ln.tag != Intro.Tag.NONE && ln.tag != Intro.Tag.CMD) say(ln.tag.label.trimEnd(), 12f, y, 4.5f, c, shadow = 0)
+                if (ln.tag != Intro.Tag.NONE && !isCmd) say(ln.tag.label.trimEnd(), 12f, y, 4.5f, c, shadow = 0)
                 val msg = ln.text.toString()
+                val msgX = if (isCmd) 12f else 12f + tagW
+                val msgMaxW = if (isCmd) 232f else 232f - tagW
                 var ms = 4.5f
-                while (ms > 3f && textWidth(msg, ms) > 232f - tagW) ms -= 0.3f
-                say(msg, 12f + tagW, y, ms, if (ln.tag == Intro.Tag.FAIL) 0xFFFFB0B8.toInt() else TERM_TEXT, shadow = 0)
+                while (ms > 3f && textWidth(msg, ms) > msgMaxW) ms -= 0.3f
+                val msgColor = when (ln.tag) {
+                    Intro.Tag.CMD -> TERM_OK
+                    Intro.Tag.FAIL -> 0xFFFFB0B8.toInt()
+                    else -> TERM_TEXT
+                }
+                say(msg, msgX, y, ms, msgColor, shadow = 0)
             }
             ui.devilFrame(14f, 76f, 46f, beat.mood, t)
             speech(beat.quip.toString(), max(0f, age - 0.35f), 68f, 80f, 178f, 38f, tailLeft = true)

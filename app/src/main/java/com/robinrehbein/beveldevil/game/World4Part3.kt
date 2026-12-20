@@ -38,10 +38,10 @@ object World4Part3 {
             intro = T("Undefined memory right above your jump arc.", "Undefinierter Speicher direkt über deinem Sprung."),
             legend = mapOf('g' to ghost, 's' to Glyph(spike = true, hidden = true)),
             traps = listOf(
-                trap(PastX(8.5f), Play(Card.SPIKE_SEED), Show('s'), say("Solid air above the spike. Watch your forehead.", "Feste Luft über dem Stachel. Gut für die Beule.")),
+                trap(PastX(8.5f), Play(Card.SPIKE_SEED), Show('s'), say("Solid air above the spike. Watch your forehead.", "Feste Luft über dem Stachel. Kopf einziehen.")),
                 trap(PastX(14.5f), Play(Card.DEVIL_SAW), PathSaw(3.2f, 20f to 14.5f, 16f to 14.5f, r = 0.5f)),
             ),
-            hint = T("Tap a tiny hop over spike one beneath the invisible ceiling block, then vault the blade and final thorn.", "Zupf nur kurz hoch unter dem unsichtbaren Deckenblock, dann überspring Klinge und Schlussdorn."),
+            hint = T("Tap a tiny hop over spike one beneath the invisible ceiling block, then vault the blade and final thorn.", "Tipp unter dem unsichtbaren Deckenblock nur kurz an, dann überspring Klinge und letzten Stachel."),
             rematch = listOf(
                 Round(
                     T("Memory remapped. Second blade live.", "Speicher neu belegt. Zweite Klinge aktiv."),
@@ -98,7 +98,7 @@ object World4Part3 {
                 trap(PastX(13.0f), Play(Card.THROTTLE), FanSet('f', 6.4f), say("Tailwind cranked up. Brakes sold separately.", "Rückenwind hochgedreht. Bremsen gibt's extra.")),
                 trap(PastX(20.0f), Play(Card.COLLAPSE), Fall('q')),
             ),
-            hint = T("Jump the hot plates onto the cooler, ride the gust over the floor spikes, and clear the last pit.", "Spring über die heißen Platten zum Kühler, nutz den Rückenwind über die Bodenspitzen und meide die letzte Grube."),
+            hint = T("Jump the hot plates onto the cooler, ride the gust over the floor spikes, and clear the last pit.", "Überspring die heißen Platten zum Kühler, nutz den Rückenwind über die Bodenspitzen und setz über das Schlussloch."),
         ) {
             border(); floor()
             fill(7..11, 15..17, 'h')
@@ -291,7 +291,7 @@ object World4Part3 {
                 trap(PastX(9.5f), Fall('p')),
                 trap(PastX(16.0f), HeatSpike('m', 0.45f)),
             ),
-            hint = T("Leap the scorching bank onto the cool middle island, wait for the beam, then clear the second hot ledge.", "Spring über die erste Hitzebank auf die kühle Mittelinsel, warte den Strahl ab und überspring dann die zweite heiße Platte."),
+            hint = T("Leap the scorching bank onto the cool middle island, wait for the beam, then clear the second hot ledge.", "Spring über die erste heiße Zone auf die kühle Mittelinsel, warte den Strahl ab und überspring dann die zweite heiße Platte."),
         ) {
             border(); floor()
             fill(6..10, 15..17, 'h')
@@ -311,7 +311,7 @@ object World4Part3 {
             traps = listOf(
                 trap(AtDoor, FakeWin(FakeEnd.CLEAR, null, DoorTo(4, 14, 40f), Play(Card.SPIKE_SEED), Show('s'), Play(Card.DEVIL_SAW), PathSaw(4.8f, 30f to 14.5f, 6f to 14.5f, r = 0.55f), say("False positive. Real door bounced back to spawn.", "Fehlalarm. Die echte Tür liegt wieder am Start."))),
             ),
-            hint = T("Tag the decoy door on the right, outrun the blade back to the left, and jump both revealed spikes to finish.", "Berühr die Attrappe rechts, lauf der Klinge zurück nach links davon und weich den zwei neuen Stacheln aus."),
+            hint = T("Tag the decoy door on the right, outrun the blade back to the left, and jump both revealed spikes to finish.", "Berühr die Attrappe rechts, lauf der Klinge zurück nach links davon und überspring beide aufgetauchten Stacheln."),
         ) {
             border(); floor()
             put(16, 14, 's')
@@ -396,7 +396,7 @@ object World4Part3 {
                 Laser('M', from = roomX(1, 11) to 1, to = roomX(1, 11) to 14, on = 0.8f, off = 1.8f),
             ),
             traps = listOf(
-                trap(PastX(7.5f), Play(Card.CRUMBLE), Blink('a', on = 1.6f, off = 1.2f), say("Blinking bridge in a headwind. I saved the good stuff.", "Blinkende Brücke im Gegenwind. Das Beste heb ich mir auf.")),
+                trap(PastX(7.5f), Play(Card.CRUMBLE), Blink('a', on = 1.6f, off = 1.2f), say("Blinking bridge in a headwind. I saved the good stuff.", "Blinkende Brücke im Gegenwind. Das Beste hab ich mir aufgehoben.")),
                 trap(PastX(19.5f), Play(Card.COLLAPSE), Fall('p')),
                 trap(AtDoor, Play(Card.GRAND_FINALE), Power('g', false), Extend(into = 1, top = 12, bottom = 14, warn = 0.6f, door = roomX(1, 28) to 14,
                     line = T("halt: permission denied. One more room.", "halt: Zugriff verweigert. Noch ein Raum."))),

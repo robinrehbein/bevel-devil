@@ -20,7 +20,7 @@ object World4Part1 {
                 trap(PastX(13.0f), Play(Card.HEADBUTT), Fall('h'), say("The ceiling drops right after you land.", "Die Decke fällt direkt nach deiner Landung.")),
                 trap(PastX(21.5f), Fall('b'), say("Second pit. Same contract.", "Zweite Grube. Gleicher Vertrag.")),
             ),
-            hint = T("Jump the first gap, wait for the ceiling slab to slam down, hop over it, and clear the last pit.", "Spring gleich über den Spalt, lass den Deckenblock krachen, steig darüber und meide den letzten Abgrund."),
+            hint = T("Jump the first gap, wait for the ceiling slab to slam down, hop over it, and clear the last pit.", "Nimm den ersten Spalt im Sprung, warte den Sturzblock ab, steig über ihn hinweg und überspring den Schlussabgrund."),
             rematch = listOf(
                 Round(
                     T("Same shell. Different permissions.", "Gleiche Shell. Andere Rechte."),

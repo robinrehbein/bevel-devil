@@ -227,6 +227,11 @@ class Game(private val progress: Progress, private val audio: Audio, private val
     private val cardAreas = ArrayList<Area>()
     /** The card keeps to a corner while the picture rolls ([World.rolling]), see [CardSlot.choose]. */
     private var cardEdge = false
+    /** The picture is currently drawn upside down ([World.viewTurn] >= 0.5f), so playfield slots mirror 180°. */
+    private var cardFlipped = false
+    /** Playfield-tile region covered by an on-playfield HUD speech bubble (OVERLAY or TOP spillover), if any. */
+    private var hudBubbleAvoid: Area? = null
+    private var bubbleReported = false
 
     /** Side (-1..1) and lift (tiles) of the card right now: its slot, or on the way there. */
     fun cardSlot(): Pair<Float, Float> {
@@ -236,16 +241,43 @@ class Game(private val progress: Progress, private val audio: Audio, private val
         return (fs + (cardSide - fs) * e) to (fl + (cardLift - fl) * e)
     }
 
+    /** Maps a viewport-relative playfield area through the 180° screen flip when [cardFlipped] is active. */
+    private fun viewArea(a: Area) = if (cardFlipped) Area(32f - a.x1, 18f - a.y1, 32f - a.x0, 18f - a.y0) else a
+
     /** Picks the card's slot; with [glide] it slides there from where it is now, else it flies straight to it. */
     private fun settleCard(w: World, glide: Boolean) {
         cardEdge = w.rolling
+        cardFlipped = w.viewTurn() >= 0.5f
         val vx = w.player.vx
-        val heading = if (vx > 0.5f) 1 else if (vx < -0.5f) -1 else 0
-        val s = CardSlot.choose(Area.of(w.player.box).shift(-w.camX, 0f), cardAreas, cardEdge, heading)
+        val rawHeading = if (vx > 0.5f) 1 else if (vx < -0.5f) -1 else 0
+        val heading = if (cardFlipped) -rawHeading else rawHeading
+        val player = viewArea(Area.of(w.player.box).shift(-w.camX, 0f))
+        val traps = if (cardFlipped) cardAreas.map(::viewArea) else cardAreas
+        val avoid = hudBubbleAvoid?.let { traps + it } ?: traps
+        val s = CardSlot.choose(player, avoid, cardEdge, heading)
         cardFrom = if (glide) cardSlot() else s.side.toFloat() to s.lift
         cardMoveAge = if (glide) 0f else CARD_GLIDE
         cardSide = s.side
         cardLift = s.lift
+    }
+
+    /**
+     * Tells the flying card where an on-playfield HUD speech bubble sits (in playfield tiles), or null when the
+     * bubble is absent or off the playfield (SIDE mode). Only re-settles if the bubble overlaps the card's current
+     * slot; never yanks a settled card back when the bubble expires.
+     */
+    fun setBubbleAvoid(area: Area?) {
+        val firstReport = !bubbleReported
+        bubbleReported = true
+        if (area == hudBubbleAvoid) return
+        hudBubbleAvoid = area
+        val w = world ?: return
+        if (area != null && card != null && w.state == WorldState.PLAYING) {
+            if (CardSlot.area(CardSlot.Slot(cardSide, cardLift)).overlap(area) > 0f) {
+                val glide = !firstReport || (cardAge - bubbleAge) >= 0.08f
+                settleCard(w, glide = glide)
+            }
+        }
     }
     private var survivalCheck = -1f
     /** [time] the clear screen opened. */
@@ -510,7 +542,11 @@ class Game(private val progress: Progress, private val audio: Audio, private val
         actAge += dt
         endAge += dt
         bubbleAge += dt
-        if (bubble != null && bubbleAge > bubbleLife) bubble = null
+        if (bubble != null && bubbleAge > bubbleLife) {
+            bubble = null
+            hudBubbleAvoid = null
+            bubbleReported = false
+        }
         if (moodTimer > 0f) {
             moodTimer -= dt
             if (moodTimer <= 0f) mood = Mood.GRIN
@@ -540,6 +576,7 @@ class Game(private val progress: Progress, private val audio: Audio, private val
         if (w.state == WorldState.PLAYING && w.fake == null && bubble == null) rareFind?.let { showOff(it) }
         // the picture starts to roll under a card in the air: it gets out of the middle, the roll stays
         if (card != null && w.rolling && !cardEdge && w.state == WorldState.PLAYING) settleCard(w, glide = true)
+        if (card != null && (w.viewTurn() >= 0.5f) != cardFlipped && w.state == WorldState.PLAYING) settleCard(w, glide = true)
         if (survivalCheck >= 0f) {
             survivalCheck -= dt
             if (survivalCheck < 0f && w.state == WorldState.PLAYING) setMood(Mood.SULK, 1.6f)
@@ -595,7 +632,7 @@ class Game(private val progress: Progress, private val audio: Audio, private val
                 // a later trap went off under the card still in the air: it moves out of the way, if it covers it
                 val a = e.area.shift(-w.camX, 0f)
                 cardAreas += a
-                if (CardSlot.area(CardSlot.Slot(cardSide, cardLift)).overlap(a) > 0f) settleCard(w, glide = true)
+                if (CardSlot.area(CardSlot.Slot(cardSide, cardLift)).overlap(viewArea(a)) > 0f) settleCard(w, glide = true)
             }
             is Event.Pan -> audio.play(Sound.FLIP)
             is Event.Shake -> shake = maxOf(shake, e.amount)
@@ -821,10 +858,12 @@ class Game(private val progress: Progress, private val audio: Audio, private val
     private fun say(text: String, life: Float) {
         bubbleIsTrap = false
         // an empty line is Mephi saying nothing: no bubble (the layout can't wrap "")
-        if (text.isBlank()) { bubble = null; return }
+        if (text.isBlank()) { bubble = null; hudBubbleAvoid = null; bubbleReported = false; return }
         bubble = text
         bubbleAge = 0f
         bubbleLife = life + text.length / 28f
+        hudBubbleAvoid = null
+        bubbleReported = false
     }
 
     private fun setMood(m: Mood, seconds: Float) {

@@ -92,7 +92,8 @@ class StoreAssetsTest {
             f.game.startLevel(2)
             f.game.input.right = true
             f.play(8f) { f.game.card != null }
-            f.play(0.4f)
+            f.game.input.right = false
+            f.play(1.05f)
         },
         Scene("04", T("Collect them all.", "Sammle sie alle.")) { f ->
             f.play(0.4f)
@@ -114,9 +115,13 @@ class StoreAssetsTest {
             f.jump()
             f.play(0.5f)
             f.game.input.jump = false; f.game.input.jumpPressed = false
-            f.play(4f) { f.world().player.grounded && f.world().viewTurn() >= 0.5f }
+            f.play(4f) { f.world().player.grounded && f.world().viewTurn() > 0f }
             f.game.input.left = false
-            f.play(0.35f)
+            f.play(0.92f)
+            f.jump()
+            f.play(0.20f)
+            check(f.world().state == WorldState.PLAYING && f.game.deaths == 0) { "Scene 06: expected Bevel alive" }
+            check(f.world().viewTurn() >= 0.99f) { "Scene 06: expected fully upside down" }
         },
         Scene("07", T("192 levels, four layers of hell.", "192 Level, vier Schichten Hölle."), { prog(192).apply { for (i in 0 until 192) saveBest(i, (i * 7) % 19) } }) { f ->
             f.play(0.5f)

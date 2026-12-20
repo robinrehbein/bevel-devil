@@ -41,7 +41,7 @@ object Intro {
         Line(Tag.OK, T("Reached target network.target", "network.target erreicht")),
         Line(Tag.OK, T("Delivered 1 packet: Bevel", "1 Paket zugestellt: Bevel")),
         Line(Tag.WARN, T("mephi: core dumped. Again.", "mephi: Core Dump. Schon wieder.")),
-        Line(Tag.OK, T("Cold boot complete. System back online", "Kaltstart fertig. System wieder online")),
+        Line(Tag.OK, T("Power cut complete. System halted.", "Strom gekappt. System angehalten.")),
         Line(Tag.NONE, T("(He restarts at next boot.)", "(Beim nächsten Start ist er zurück.)")),
     )
 

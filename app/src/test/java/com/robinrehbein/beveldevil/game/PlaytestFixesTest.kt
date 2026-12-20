@@ -171,4 +171,79 @@ class PlaytestFixesTest {
         bot.rightUntil { w -> seen += w.events; w.events.clear(); w.player.box.cx > 4f }
         assertTrue(seen.none { it is Event.Crumble })
     }
+
+    @Test
+    fun theCardDodgesAnOnPlayfieldSpeechBubble() {
+        val room = Level(
+            T("Bubble", "Blase"), T("", ""),
+            traps = listOf(
+                trap(PastX(6f), Play(Card.COLLAPSE), Action.Say(T("Watch this.", "Schau her."))),
+                trap(PastX(14f), Action.Say(T("Still going.", "Läuft noch."))),
+            ),
+        ) {
+            border(); floor()
+            put(2, 14, 'P'); put(29, 14, 'D')
+        }
+        val bubbleArea = Area(13f, 2f, 26f, 5f)
+        val silent = object : Audio { override fun play(sound: Sound) {} }
+
+        // Case 1: bubble reported on the same tick the card spawns -> snaps directly to a bubble-free slot
+        val g1 = Game(Prog(), silent).apply { sandbox = room; startLevel(0) }
+        g1.input.right = true
+        while (g1.card == null) g1.update(Bot.DT)
+        g1.setBubbleAvoid(bubbleArea)
+        val s1 = Slot(g1.cardSide, g1.cardLift)
+        assertEquals(0f, CardSlot.area(s1).overlap(bubbleArea))
+        assertEquals(s1.side.toFloat() to s1.lift, g1.cardSlot())
+
+        // Case 2: card settles at center with no bubble, then a later bubble overlaps it -> smoothly glides away
+        val g2 = Game(Prog(), silent).apply { sandbox = room; startLevel(0) }
+        g2.input.right = true
+        while (g2.card == null) g2.update(Bot.DT)
+        g2.setBubbleAvoid(null)
+        assertEquals(Slot(0, 0f), Slot(g2.cardSide, g2.cardLift))
+        repeat((0.5f / Bot.DT).toInt()) { g2.update(Bot.DT) }
+        g2.setBubbleAvoid(bubbleArea)
+        val s2 = Slot(g2.cardSide, g2.cardLift)
+        assertTrue("expected card to leave center for bubble: $s2", s2 != Slot(0, 0f))
+        assertEquals(0f, CardSlot.area(s2).overlap(bubbleArea))
+        assertEquals(0f to 0f, g2.cardSlot())
+        repeat((Game.CARD_GLIDE / Bot.DT).toInt() + 2) { g2.update(Bot.DT) }
+        assertEquals(s2.side.toFloat() to s2.lift, g2.cardSlot())
+
+        // Case 3: bubble expires -> card stays in its slot without snapping back
+        g2.setBubbleAvoid(null)
+        assertEquals(s2, Slot(g2.cardSide, g2.cardLift))
+    }
+
+    @Test
+    fun theCardDodgesFlippedTrapsWhenScreenTurnsUpsideDown() {
+        val flippedRoom = Level(
+            T("Flipped", "Kopf"), T("", ""),
+            traps = listOf(
+                trap(PastX(6f), Play(Card.UPSIDE_DOWN), Action.Flip(1.2f), Saw(33.5f, 14.4f, -6f, 0f, 0.62f)),
+            ),
+        ) {
+            border(); floor()
+            put(2, 14, 'P'); put(29, 14, 'D')
+        }
+        val silent = object : Audio { override fun play(sound: Sound) {} }
+        val g = Game(Prog(), silent).apply { sandbox = flippedRoom; startLevel(0) }
+        g.input.right = true
+        while (g.card == null) g.update(Bot.DT)
+        g.input.right = false
+        val bubbleArea = Area(11f, 2.25f, 26f, 5.125f)
+        var guard = 0
+        while (g.world!!.viewTurn() < 0.5f && guard < 120) {
+            g.update(Bot.DT)
+            guard++
+        }
+        repeat(3) { g.update(Bot.DT) }
+        g.setBubbleAvoid(bubbleArea)
+        val s = Slot(g.cardSide, g.cardLift)
+        val flippedSaw = Area(0f, 3.0f, 10.5f, 4.2f)
+        assertTrue("expected screen flipped: ${g.world!!.viewTurn()}", g.world!!.viewTurn() >= 0.5f)
+        assertEquals("card overlapped bubble: $s", 0f, CardSlot.area(s).overlap(bubbleArea))
+        assertEquals("card overlapped flipped saw: $s", 0f, CardSlot.area(s).overlap(flippedSaw))
+    }
 }
