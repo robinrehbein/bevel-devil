@@ -20,7 +20,7 @@ object World4Part1 {
                 trap(PastX(13.0f), Play(Card.HEADBUTT), Fall('h'), say("The ceiling drops right after you land.", "Die Decke fällt direkt nach deiner Landung.")),
                 trap(PastX(21.5f), Fall('b'), say("Second pit. Same contract.", "Zweite Grube. Gleicher Vertrag.")),
             ),
-            hint = T("Clear the opening gap, pause until the overhead slab crashes down, vault it, and leap the final chasm.", "Hüpf über die Lücke am Anfang, lass den Block von oben einschlagen, klettere drüber und spring über den letzten Abgrund."),
+            hint = T("Jump the first gap, wait for the ceiling slab to slam down, hop over it, and clear the last pit.", "Spring gleich über den Spalt, lass den Deckenblock krachen, steig darüber und meide den letzten Abgrund."),
             rematch = listOf(
                 Round(
                     T("Same shell. Different permissions.", "Gleiche Shell. Andere Rechte."),
@@ -133,7 +133,7 @@ object World4Part1 {
         // 4-6 — Redirect: belt speeds you toward a hidden collapsing pit, then reverses hard while an exit pit opens!
         Level(
             name = T("Redirect", "Umleitung"),
-            intro = T("Standard output goes left. Good luck.", "Standardausgabe geht nach links. Viel Glück."),
+            intro = T("Standard output goes left. Yours too.", "Standardausgabe geht nach links. Du auch."),
             start = listOf(
                 Belt('a', speed = 5.5f),
                 Belt('b', speed = 4.5f),
@@ -172,7 +172,7 @@ object World4Part1 {
                 trap(Pressed('1', 3), Power('f', false)),
                 trap(Pressed('1', 3), Power('f', true), delay = 3.5f),
             ),
-            hint = T("Hop backward onto the high left ledge to disable laser one, sprint past it, and wait out the second beam.", "Hüpf rückwärts auf den Sims zum Ausschalten des ersten Strahls, lauf durch und pass den zweiten Takt ab."),
+            hint = T("Jump back onto the left ledge to drop laser one, dash through, and wait out the pulsing second beam.", "Spring links hoch auf den Sims, schalt den ersten Laser ab, lauf durch und pass den zweiten Strahl ab."),
         ) {
             border(); floor()
             fill(1..4, 13..13)
@@ -182,7 +182,7 @@ object World4Part1 {
         // 4-8 — Overclock Max: thermal banks + dropping ceiling slab over the heatsink + Rematch with hidden exit spikes!
         Level(
             name = T("Overclock Max", "Übertaktung Max"),
-            intro = T("Thermal throttling disabled. Enjoy.", "Thermische Drosselung aus. Viel Spaß."),
+            intro = T("Thermal throttling disabled. Wear oven mitts.", "Thermische Drosselung aus. Topflappen einpacken."),
             start = listOf(
                 Heat('h', rise = 1.8f, load = true),
                 Heatsink('k', cools = "hm"),
@@ -241,7 +241,7 @@ object World4Part1 {
             name = T("Keymap", "Tastenbelegung"),
             intro = T("Keyboard layout updated to Dvorak-Hell.", "Tastaturlayout auf Dvorak-Hölle geändert."),
             traps = listOf(
-                trap(PastX(7f), Play(Card.TWISTED), Swap(true), say("Left is right now. Have fun.", "Links ist jetzt rechts. Viel Spaß.")),
+                trap(PastX(7f), Play(Card.TWISTED), Swap(true), say("Left is right now. Muscle memory? Overrated.", "Links ist jetzt rechts. Muskelgedächtnis wird überschätzt.")),
                 trap(PastX(24f), Swap(false), say("Layout restored. Just in time.", "Layout zurückgesetzt. Gerade rechtzeitig.")),
             ),
             hint = T("Controls invert after you start moving: hold left to move right and hop both pits cleanly.", "Die Steuerung dreht sich kurz nach dem Start um: Halte links, um nach rechts zu laufen und über beide Gruben zu springen."),
@@ -369,7 +369,7 @@ object World4Part1 {
                 trap(AtDoor, FakeWin(FakeEnd.CLEAR, null, DoorTo(26, 8, 18f), say("Congratulations! Just kidding. Real exit upstairs.", "Glückwunsch! Nur Spaß. Echter Ausgang oben."))),
                 trap(Zone(15.5f, 4f, 22f, 9.5f), Play(Card.SPIKE_SEED), Show('s'), say("And one last pin on the upper floor.", "Und noch ein Stachel im Obergeschoss.")),
             ),
-            hint = T("The first door is a fake clear screen: once it spits you out, climb the stairs on the left and hop the hidden spike upstairs.", "Das erste Tor tarnt sich als Zielbildschirm: danach westwärts hochklettern und oben dem versteckten Dorn ausweichen."),
+            hint = T("The first door is a fake clear screen: after it spits you out, climb left up the steps and hop the hidden spike upstairs.", "Die erste Tür ist ein Fake-Sieg: danach links die Stufen hoch und oben über den versteckten Stachel springen."),
         ) {
             border(); floor()
             fill(8..10, 13..13)
@@ -390,7 +390,7 @@ object World4Part1 {
                 Laser('L', from = roomX(1, 11) to 1, to = roomX(1, 11) to 14, on = 0.9f, off = 1.6f),
             ),
             traps = listOf(
-                trap(Zone(11.5f, 6f, 15.5f, 9f), Play(Card.BACKDRAFT), FanSet('f', 9.5f), say("RPM limit removed. Enjoy the ceiling.", "Drehzahllimit aus. Grüß die Decke.")),
+                trap(Zone(11.5f, 6f, 15.5f, 9f), Play(Card.BACKDRAFT), FanSet('f', 9.5f), say("RPM limit removed. Say hi to the ceiling.", "Drehzahllimit aus. Grüß die Decke von mir.")),
                 trap(AtDoor, Play(Card.GRAND_FINALE), Extend(into = 1, top = 6, bottom = 7, warn = 0.6f, door = roomX(1, 28) to 14,
                     line = T("sudo: wrong password. Next room.", "sudo: Falsches Passwort. Nächster Raum."))),
                 trap(PastX(roomX(1, 12.0f)), Play(Card.DEVIL_SAW), PathSaw(3.6f, roomX(1, 20.5f) to 14.5f, roomX(1, 13.5f) to 14.5f, r = 0.55f), say("Kernel panic: deploying root saw.", "Kernel Panic: Root-Säge aktiviert.")),

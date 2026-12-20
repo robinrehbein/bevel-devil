@@ -775,6 +775,7 @@ object EndlessTemplates {
             fill(bX..bX + 2, 15..17, '.')
             fill(bX..bX + 2, 15..15, 'r')
             fill(sawX - 1..sawX + 1, 1..13)
+            fill(sawX..sawX, 11..13, '.')
             fill(p2..p2 + 1, 15..17, 'q')
             put(sx, 14, 'P')
             put(dx, 14, 'D')

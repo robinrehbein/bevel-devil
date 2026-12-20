@@ -4,7 +4,7 @@ package com.robinrehbein.beveldevil.game
 object Intro {
     enum class Kind { BOOT, DAEMON, PACKET, ROOT }
     class Page(val kind: Kind, val text: T?, val mood: Mood)
-    enum class Tag(val label: String) { OK("[ OK ] "), FAIL("[FAIL] "), WARN("[WARN] "), WAIT("[ .. ] "), NONE("") }
+    enum class Tag(val label: String) { OK("[ OK ] "), FAIL("[FAIL] "), WARN("[WARN] "), WAIT("[ .. ] "), CMD(""), NONE("") }
     class Line(val tag: Tag, val text: T)
 
     const val CPS = 30f
@@ -35,13 +35,13 @@ object Intro {
 
     /** The ending: the kill that ends the game, typed into a terminal before the final card. */
     val ending = listOf(
-        Line(Tag.NONE, T("root@hell:~# sudo halt -p", "root@hoelle:~# sudo halt -p")),
-        Line(Tag.WARN, T("kill -9 & rm -rf failed; cutting power", "kill -9 & rm -rf ignoriert; Strom aus")),
+        Line(Tag.CMD, T("root@hell:~# sudo halt -p", "root@hoelle:~# sudo halt -p")),
+        Line(Tag.WARN, T("kill -9 & rm -rf ignored; cutting power", "kill -9 & rm -rf ignoriert; Strom aus")),
         Line(Tag.OK, T("Stopped mephi.service", "mephi.service gestoppt")),
         Line(Tag.OK, T("Reached target network.target", "network.target erreicht")),
         Line(Tag.OK, T("Delivered 1 packet: Bevel", "1 Paket zugestellt: Bevel")),
         Line(Tag.WARN, T("mephi: core dumped. Again.", "mephi: Core Dump. Schon wieder.")),
-        Line(Tag.OK, T("System is back online", "System wieder online")),
+        Line(Tag.OK, T("Cold boot complete. System back online", "Kaltstart fertig. System wieder online")),
         Line(Tag.NONE, T("(He restarts at next boot.)", "(Beim nächsten Start ist er zurück.)")),
     )
 

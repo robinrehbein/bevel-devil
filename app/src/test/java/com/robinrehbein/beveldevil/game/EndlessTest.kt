@@ -465,7 +465,8 @@ class EndlessTest {
         var guard = 0
         while (world!!.state != WorldState.WON && guard < 2000) {
             val w = world!!
-            if (w.state == WorldState.PLAYING && !w.panning && !w.door.moving) {
+            assertNotEquals("unexpected death on floor $startFloor", WorldState.DEAD, w.state)
+            if (w.state == WorldState.PLAYING && w.fake == null && !w.panning && !w.door.moving) {
                 w.player.box.x = w.door.box.x + w.door.box.w / 2f - w.player.box.w / 2f
                 w.player.box.y = w.door.box.y + w.door.box.h - w.player.box.h
             }

@@ -24,7 +24,9 @@ class IntroPainter(px: Pixels, private val ui: UiPainter) : Painter(px) {
     private val firewall = T("FIREWALL", "FIREWALL")
     private val actWord = T("ACT", "AKT")
     private val layerNames = listOf(T("USERSPACE", "USERSPACE"), T("NETWORK", "NETZWERK"), T("HARDWARE", "HARDWARE"), T("ROOT #", "ROOT #"))
-    private val prompt = "root@hell:~# "
+    private val prompt = T("root@hell:~# ", "root@hoelle:~# ")
+    private val bootTitle = T("root@hell: /var/log/boot.log", "root@hoelle: /var/log/boot.log")
+    private val endTitle = T("root@hell: ~", "root@hoelle: ~")
 
     // ---------- intro ----------
 
@@ -51,10 +53,8 @@ class IntroPainter(px: Pixels, private val ui: UiPainter) : Painter(px) {
     /** The ending: the kill typed into a terminal; a tap skips ahead to the final card. */
     fun ending(game: Game, l: Layout) {
         rect(0, 0, l.lw, l.lh, TERM_BG)
-        val termTitle = if (com.robinrehbein.beveldevil.game.Lang.german) "root@hoelle: ~" else "root@hell: ~"
-        val termPrompt = if (com.robinrehbein.beveldevil.game.Lang.german) "root@hoelle:~# " else prompt
         px.at(l.sx, l.sy) {
-            terminal(game.endAge, game.time, Intro.ending, termTitle, Intro.END_LINE_T, termPrompt)
+            terminal(game.endAge, game.time, Intro.ending, endTitle.toString(), Intro.END_LINE_T, prompt.toString())
             if (game.endAge >= Intro.endDuration - 0.4f && (game.time * 2).toInt() % 2 == 0) say(Txt.tapContinue.toString(), 244f, 139f, 4f, CREAM, Paint.Align.RIGHT)
         }
     }
@@ -63,9 +63,9 @@ class IntroPainter(px: Pixels, private val ui: UiPainter) : Painter(px) {
         age: Float,
         t: Float,
         lines: List<Intro.Line> = Intro.boot,
-        title: String = "root@hell: /var/log/boot.log",
+        title: String = bootTitle.toString(),
         lineT: Float = Intro.LINE_T,
-        cmdPrompt: String = prompt,
+        cmdPrompt: String = prompt.toString(),
     ) {
         val shown = min(lines.size, (age / lineT).toInt() + 1)
         val total = shown + if (age >= lines.size * lineT) 1 else 0
@@ -82,8 +82,8 @@ class IntroPainter(px: Pixels, private val ui: UiPainter) : Painter(px) {
                     Intro.Tag.OK -> TERM_OK; Intro.Tag.FAIL -> TERM_FAIL; Intro.Tag.WARN -> TERM_WARN; else -> TERM_TEXT
                 }
                 val text = ln.text.toString()
-                val isCmd = ln.tag == Intro.Tag.NONE && text.startsWith("root@")
-                if (ln.tag != Intro.Tag.NONE) say(ln.tag.label.trimEnd(), 8f, y, 5f, c, shadow = 0)
+                val isCmd = ln.tag == Intro.Tag.CMD
+                if (ln.tag != Intro.Tag.NONE && ln.tag != Intro.Tag.CMD) say(ln.tag.label.trimEnd(), 8f, y, 5f, c, shadow = 0)
                 val x = if (isCmd) 8f else 8f + tagW
                 val fg = when {
                     isCmd -> TERM_OK
@@ -266,7 +266,7 @@ class IntroPainter(px: Pixels, private val ui: UiPainter) : Painter(px) {
                 val c = when (ln.tag) {
                     Intro.Tag.OK -> TERM_OK; Intro.Tag.FAIL -> TERM_FAIL; Intro.Tag.WARN -> TERM_WARN; else -> TERM_TEXT
                 }
-                if (ln.tag != Intro.Tag.NONE) say(ln.tag.label.trimEnd(), 12f, y, 4.5f, c, shadow = 0)
+                if (ln.tag != Intro.Tag.NONE && ln.tag != Intro.Tag.CMD) say(ln.tag.label.trimEnd(), 12f, y, 4.5f, c, shadow = 0)
                 val msg = ln.text.toString()
                 var ms = 4.5f
                 while (ms > 3f && textWidth(msg, ms) > 232f - tagW) ms -= 0.3f

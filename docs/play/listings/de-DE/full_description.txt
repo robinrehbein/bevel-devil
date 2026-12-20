@@ -19,7 +19,7 @@ Vier Welten, ein Weg nach unten
 • Höllenkeller: Gold-Mauerwerk, Glut und die Klassiker unter den Fallen
 • Höllen-Rechenzentrum: Server-Racks, Laser als Firewall, Förderbänder als Datenbus und Portale mit eigenem Kopf
 • Platine: Kupferbahnen und Schaltknöpfe, Herdplatten und Kühlkörper, Lüfter mit eigenem Kopf und ein BIOS-Finale
-• Root #: Kernel-Space in kontrastreichem Karmesinrot, Story-Beats zwischen den Akten, Revanchen und das Finale sudo halt -p
+• Root #: Kernel-Space von Karmesinrot bis Obsidian-Violett im Ring Null, eskaliert jede Mechanik bis zum Finale sudo halt -p
 
 Neigen und Schütteln
 Ein paar Level verlangen mehr als Daumen: Neig dein Handy und die Welt kippt mit, schüttle es und etwas Unerwartetes fällt herunter. Wer keinen Sensor nutzen möchte, schaltet ihn in den Einstellungen ab und bekommt Tasten dafür.

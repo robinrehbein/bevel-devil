@@ -19,7 +19,7 @@ Four worlds, one way down
 • Hell's Cellar: gold masonry, embers and the classics among traps
 • Hell Data Center: server racks, lasers as a firewall, conveyor belts as a data bus and portals with minds of their own
 • Circuit Board: copper rails and pressure pads, hot plates and heatsinks, fans with a mind of their own, and a BIOS finale
-• Root #: kernel space with high-contrast crimson visuals, inter-act story beats, rematches and the sudo halt -p finale
+• Root #: kernel space shifting from crimson to obsidian-violet in Ring Zero, escalating every mechanic into the sudo halt -p finale
 
 Tilt and shake
 A few levels ask for more than thumbs: tilt your phone and the world tilts with it, shake it and something unexpected falls. If you would rather not use the sensor, switch it off in the settings and get buttons instead.

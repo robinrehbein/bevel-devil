@@ -1152,8 +1152,9 @@ class ScreenshotTest {
             repeat(20000) {
                 if (g.screen == Screen.END) return
                 val w = g.world!!
+                check(w.state != WorldState.DEAD) { "unexpected death while reaching Screen.END" }
                 val d = w.door.box
-                if (w.state == WorldState.PLAYING && !w.panning && !w.door.moving) {
+                if (w.state == WorldState.PLAYING && w.fake == null && !w.panning && !w.door.moving) {
                     w.player.box.x = d.x + d.w / 2 - w.player.box.w / 2
                     w.player.box.y = d.y + d.h - w.player.box.h
                 }

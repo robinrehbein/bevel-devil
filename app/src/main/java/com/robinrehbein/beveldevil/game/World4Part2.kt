@@ -161,7 +161,7 @@ object World4Part2 {
                 trap(Zone(13.0f, 4f, 18.5f, 8.5f), Play(Card.DEVIL_SAW), PathSaw(4.4f, 21f to 7.5f, 14.5f to 7.5f, r = 0.55f), say("Upper pipe comes with rotary cutters.", "Das obere Rohr hat Kreissägen.")),
                 trap(Zone(17.5f, 4f, 22.5f, 8.5f), PathSaw(4.2f, 26f to 7.5f, 20f to 7.5f, r = 0.55f)),
             ),
-            hint = T("Take the updraft upward, bail rightward away from the ceiling needles, and clear both blades overhead.", "Lass dich vom Aufwind tragen, verlass den Schacht rechtzeitig und nimm oben beide rotierenden Klingen."),
+            hint = T("Ride the updraft, step right out of the shaft before the ceiling spikes, and hop both saws upstairs.", "Fahr im Aufwind hoch, tritt vor den Deckenstacheln nach rechts raus und überspring oben beide Sägen."),
         ) {
             border(); floor()
             fill(10..12, 1..1, 'v')
@@ -247,7 +247,7 @@ object World4Part2 {
                 trap(PastX(18.5f), Gravity(false)),
                 trap(PastX(19.0f), Play(Card.DEVIL_SAW), PathSaw(3.8f, 26f to 20.5f, r = 0.55f), say("Floor blade waiting at your landing zone.", "Unten wartet schon die Klinge auf deine Landung.")),
             ),
-            hint = T("Ride the ceiling past the inner wall, dodge the overhead spike, drop down, and leap the patrolling floor blade.", "Wandere kopfüber über die Mauer, hüpf um den Dorn an der Decke herum, lande und meide die Bodensäge."),
+            hint = T("Walk upside down over the wall, hop past the ceiling spike, drop down, and jump the floor saw.", "Lauf kopfüber über die Mauer, überspring den Deckenstachel, fall runter und hüpf über die Bodensäge."),
         ) {
             border(); floor()
             fill(11..15, 7..14)
@@ -359,7 +359,7 @@ object World4Part2 {
                 trap(Zone(14.5f, 5f, 18.5f, 8.5f), Play(Card.THROTTLE), FanSet('f', 9.5f), say("Fan stuck at 100%. Hope you packed a helmet.", "Lüfter klemmt auf 100 %. Ich hoffe, du hast einen Helm.")),
                 trap(Zone(18.0f, 4f, 22.0f, 8.5f), Play(Card.DEVIL_SAW), PathSaw(4.4f, 24f to 7.5f, 18.5f to 7.5f, r = 0.55f)),
             ),
-            hint = T("Vault the sizzling plates to the heatsink, ascend the air shaft, and leap over the upper saw.", "Überspring die Gluthitze bis zur Kühlfläche, steig im Luftschacht auf und nimm oben die Kreissäge."),
+            hint = T("Jump the hot plates onto the heatsink, rise through the air shaft, and leap over the upper saw.", "Spring über die heißen Platten zum Kühler, schweb im Luftschacht hoch und überspring oben die Säge."),
             rematch = listOf(
                 Round(
                     T("Privilege revoked at the exit.", "Rechte am Ausgang entzogen."),
@@ -391,11 +391,11 @@ object World4Part2 {
                 Portal('A', from = 12 to 14, to = 15 to 6),
             ),
             traps = listOf(
-                trap(PastX(6.5f), Play(Card.TWISTED), Swap(true), say("Kernel param flipped. Good luck steering.", "Kernel-Wert gekippt. Viel Spaß beim Lenken.")),
+                trap(PastX(6.5f), Play(Card.TWISTED), Swap(true), say("Kernel param flipped. Who needs a steering wheel?", "Kernel-Wert gekippt. Wer braucht schon ein Lenkrad?")),
                 trap(Touch('c'), Play(Card.CRUMBLE), Fall('c'), say("Upper bridge isn't staying for long.", "Die obere Brücke bleibt nicht lang."), delay = 0.50f),
                 trap(Zone(25.5f, 4f, 29f, 7.5f), Swap(false)),
             ),
-            hint = T("Reversed keys take you into the warper; stay on the throttle over the crumbling catwalk upstairs.", "Mit gedrehter Lenkung ins Portal fahren und oben zügig über die nachgebende Brücke spurten."),
+            hint = T("With keys flipped, hold left to reach the portal, then dash straight across the crumbling upper bridge.", "Mit gedrehten Tasten nach links halten bis ins Portal, dann oben zügig über die bröckelnde Brücke laufen."),
         ) {
             border(); floor()
             fill(14..18, 7..14)

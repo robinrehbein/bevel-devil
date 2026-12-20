@@ -1,5 +1,5 @@
-Version 2.1.0
-• Neu: Endlos-Modus „Daemon Loop“ & Tageslauf mit 5 Leben, gespiegelten Räumen, eigenen Templates und Mephi-Mutatoren
-• Alle 144 Kampagnen-Level und 47 Revanchen mit vollständigen DE/EN-Hinweisen
-• Welt 2 & Welt 3 im Feinschliff: knackigeres Tempo und saubere Fallen-Signaturen
-• Fake-Sieg in Welt 1-33 („Freie Fahrt“) zurück
+Version 2.2.0
+• Neu: Welt 4 „Root #“ — 48 Kernel-Level in 3 Akten (Kernel Panic, Root Shell, Ring Null) samt Finale sudo halt -p
+• Kurze Story-Beats zwischen den Akten in allen 4 Welten (192 Level insgesamt)
+• Endlos-Modus & Tageslauf erweitert auf 14 prozedurale Templates inkl. Ring-Null-Räumen
+• Akt-abhängige Hintergründe in der Level-Auswahl und neuer Ring-Null-Look in Akt 3

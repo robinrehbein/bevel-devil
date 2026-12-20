@@ -16,7 +16,7 @@ class Theme(
     val spike: Spike,
     /** RGB of the pit where a level's edge is open. */
     val pit: IntArray,
-    /** Rising embers and glowing cracks in the rock: hell only. */
+    /** Rising embers and glowing cracks in the rock (Hell and Root #). */
     val fire: Boolean,
     /** Builds the far scenery for a canvas of the given width and height. */
     val build: (Int, Int) -> Backdrop,
