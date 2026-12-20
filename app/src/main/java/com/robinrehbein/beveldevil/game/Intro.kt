@@ -35,7 +35,8 @@ object Intro {
 
     /** The ending: the kill that ends the game, typed into a terminal before the final card. */
     val ending = listOf(
-        Line(Tag.NONE, T("root@hell:~# kill -9 \$(pidof mephi)", "root@hoelle:~# kill -9 \$(pidof mephi)")),
+        Line(Tag.NONE, T("root@hell:~# sudo halt -p", "root@hoelle:~# sudo halt -p")),
+        Line(Tag.WARN, T("kill -9 & rm -rf failed; cutting power", "kill -9 & rm -rf ignoriert; Strom aus")),
         Line(Tag.OK, T("Stopped mephi.service", "mephi.service gestoppt")),
         Line(Tag.OK, T("Reached target network.target", "network.target erreicht")),
         Line(Tag.OK, T("Delivered 1 packet: Bevel", "1 Paket zugestellt: Bevel")),
@@ -134,6 +135,17 @@ object Intro {
             ),
             T("Nice try with kill -9. I own the kernel now.", "Netter Versuch mit kill -9. Der Kernel gehört jetzt mir."),
             Mood.LAUGH,
+        ),
+        ActBeat(
+            4, 3,
+            T("RING ZERO: FINAL LOCKDOWN", "RING NULL: LETZTE SPERRE"),
+            listOf(
+                Line(Tag.OK, T("Locked /mephi with immutable bit", "/mephi schreibgeschützt versiegelt")),
+                Line(Tag.WARN, T("Final sector before hard shutdown", "Letzter Sektor vor dem Abschalten")),
+                Line(Tag.FAIL, T("rm -rf bounced; deploying Ring Zero", "rm -rf abgeprallt; starte Ring Null")),
+            ),
+            T("Sixteen rooms left. After this, one of us gets shut down.", "Noch sechzehn Räume. Danach wird einer von uns abgeschaltet."),
+            Mood.SULK,
         ),
     )
 

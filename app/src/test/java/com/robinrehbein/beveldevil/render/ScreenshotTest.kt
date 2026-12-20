@@ -1108,23 +1108,23 @@ class ScreenshotTest {
         shoot("210-act-intro-w1-a2", actG, one)
 
         // World 4 transition screen (4-layer depth gauge)
-        val w4i = Game(MemoryProgress().apply { unlocked = 176 }, silent)
+        val w4i = Game(MemoryProgress().apply { unlocked = 192 }, silent)
         w4i.showWorldIntro(4)
         run(w4i, 2.0f)
         shoot("211-world4-intro", w4i, one)
 
         // World 4 level select (4 tabs)
-        val sel = Game(MemoryProgress().apply { unlocked = 176; for (i in 0 until 176) saveBest(i, i % 4) }, silent)
+        val sel = Game(MemoryProgress().apply { unlocked = 192; for (i in 0 until 192) saveBest(i, i % 4) }, silent)
         run(sel, 0.5f); sel.tap(Ui.titlePlay.x + 2f, Ui.titlePlay.y + 2f); run(sel, 0.6f)
         shoot("212-select-w4", sel, one)
 
         // Post-root title screen (ROOT # badge + unlocked Endless/Daily)
-        val title = Game(MemoryProgress().apply { unlocked = 176; for (i in 0 until 176) saveBest(i, 0) }, silent)
+        val title = Game(MemoryProgress().apply { unlocked = 192; for (i in 0 until 192) saveBest(i, 0) }, silent)
         run(title, 0.8f)
         shoot("213-title-post-root", title, one)
 
         // World 4 live level (4-1 sudo in inverted crimson kernel theme)
-        val play = Game(MemoryProgress().apply { unlocked = 176 }, silent).apply { startLevel(144) }
+        val play = Game(MemoryProgress().apply { unlocked = 192 }, silent).apply { startLevel(144) }
         run(play, 1.2f)
         shoot("214-w4-l1-sudo", play, one)
 

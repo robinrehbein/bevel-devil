@@ -38,7 +38,7 @@ class World3Test {
         assertEquals(96, w.firstLevel)
         assertEquals("3-1", Worlds.label(96))
         assertEquals("3-48", Worlds.label(143))
-        assertEquals(176, Levels.all.size)
+        assertEquals(192, Levels.all.size)
         assertTrue(Levels.all[96] === World3.levels[0])
     }
 

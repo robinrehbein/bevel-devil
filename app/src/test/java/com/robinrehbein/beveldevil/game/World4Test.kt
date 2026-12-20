@@ -4,19 +4,20 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Structure, safety, and bot-verified solutions for all 16 levels (+ rematches) of World 4 (ROOT #). */
+/** Structure, safety, and bot-verified solutions for all 48 levels (+ rematches) of World 4 (ROOT #). */
 class World4Test {
     @Test
-    fun worldHas32LevelsThatParseAndRegister() {
-        assertEquals(32, World4.levels.size)
+    fun worldHas48LevelsThatParseAndRegister() {
+        assertEquals(48, World4.levels.size)
         assertEquals(4, Worlds.all.size)
         val w = Worlds.get(4)
-        assertEquals(32, w.size)
+        assertEquals(48, w.size)
         assertEquals(144, w.firstLevel)
         assertEquals("4-1", Worlds.label(144))
         assertEquals("4-16", Worlds.label(159))
         assertEquals("4-32", Worlds.label(175))
-        assertEquals(176, Levels.all.size)
+        assertEquals("4-48", Worlds.label(191))
+        assertEquals(192, Levels.all.size)
         World4.levels.forEach { World(it) }
     }
 
@@ -43,7 +44,7 @@ class World4Test {
         }
     }
 
-    @Test fun all16LevelsAndRematchesSolveCleanly() {
+    @Test fun all48LevelsAndRematchesSolveCleanly() {
         for (n in 1..World4.levels.size) {
             val rounds = World4.levels[n - 1].rounds.size
             for (r in 1..rounds) World4DesignTest.play(n, r)
