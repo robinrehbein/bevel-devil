@@ -124,6 +124,17 @@ object Intro {
             T("You're getting close to root. Don't make me pull the plug.", "Du kommst Root gefährlich nah. Zwing mich nicht, den Stecker zu ziehen."),
             Mood.SULK,
         ),
+        ActBeat(
+            4, 2,
+            T("ROOT ALERT: SHELL BREACHED", "ROOT-ALARM: SHELL DURCHBROCHEN"),
+            listOf(
+                Line(Tag.OK, T("Respawned mephi.service on PID 1", "mephi.service auf PID 1 neu gestartet")),
+                Line(Tag.WARN, T("Mounted Act 2 with zero safety rails", "Akt 2 ohne Sicherheitsnetz gemountet")),
+                Line(Tag.FAIL, T("kill -9 ignored; escalating privileges", "kill -9 ignoriert; Rechte ausgeweitet")),
+            ),
+            T("Nice try with kill -9. I own the kernel now.", "Netter Versuch mit kill -9. Der Kernel gehört jetzt mir."),
+            Mood.LAUGH,
+        ),
     )
 
     fun actBeat(world: Int, act: Int): ActBeat? = actBeats.firstOrNull { it.world == world && it.act == act }

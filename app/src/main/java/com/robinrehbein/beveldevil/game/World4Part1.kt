@@ -366,8 +366,7 @@ object World4Part1 {
             intro = T("Ticket closed. Nothing to see here.", "Ticket geschlossen. Hier gibt es nichts zu sehen."),
             legend = mapOf('s' to Glyph(spike = true, hidden = true)),
             traps = listOf(
-                trap(AtDoor, FakeWin(FakeEnd.CLEAR), say("Congratulations! Just kidding. Real exit upstairs.", "Glückwunsch! Nur Spaß. Echter Ausgang oben.")),
-                trap(Zone(24f, 12f, 28f, 15.5f), DoorTo(24, 8, 18f), delay = Twists.FAKE_DELAY + Twists.FAKE_CLEAR + 0.05f),
+                trap(AtDoor, FakeWin(FakeEnd.CLEAR, null, DoorTo(26, 8, 18f), say("Congratulations! Just kidding. Real exit upstairs.", "Glückwunsch! Nur Spaß. Echter Ausgang oben."))),
                 trap(Zone(15.5f, 4f, 22f, 9.5f), Play(Card.SPIKE_SEED), Show('s'), say("And one last pin on the upper floor.", "Und noch ein Stachel im Obergeschoss.")),
             ),
             hint = T("The first door is a fake clear screen: once it spits you out, climb the stairs on the left and hop the hidden spike upstairs.", "Die erste Tür ist ein gefälschter Ziel-Screen: Klettere danach links die Stufen hoch und spring oben über den Stachel."),
@@ -376,7 +375,7 @@ object World4Part1 {
             fill(8..10, 13..13)
             fill(12..14, 11..11)
             fill(16..28, 9..9)
-            put(20, 8, 's')
+            put(21, 8, 's')
             spawn(3, 14); door(26, 14)
         },
 

@@ -96,8 +96,8 @@ class World4DesignTest {
             ),
             15 to listOf({
                 rightTo(26.2f).waitFor(5f) { it.fake == null }.wait(0.4f).leftTo(5.8f)
-                    .hopR(6.2f, 0.36f).landRight().hopR(10.0f, 0.36f).landRight().hopR(14.0f, 0.36f).landRight()
-                    .hopR(18.6f, 0.36f).right(3f)
+                    .hopR(6.4f, 0.36f).landRight().hopR(10.0f, 0.36f).landRight().hopR(14.0f, 0.36f).landRight()
+                    .hopR(19.2f, 0.38f).right(3f)
             }),
             16 to listOf({
                 rightTo(13f).waitFor(3f) { it.player.box.cy < 7.2f }.rightTo(28.5f)
@@ -108,6 +108,126 @@ class World4DesignTest {
                     .waitFor(3f) { it.saws.isNotEmpty() && it.saws.first().x < roomX(1, 17.0f) }
                     .hopR(roomX(1, 13.6f), 0.42f).landRight()
                     .hopR(roomX(1, 21.0f), 0.40f).right(3f)
+            }),
+            17 to listOf({
+                rightTo(6.0f).waitFor(2f) { it.player.grounded }.hopR(11.4f, 0.36f)
+                    .rightTo(16.0f).waitFor(2f) { it.player.grounded }
+                    .hopR(21.0f, 0.38f).right(3f)
+            }),
+            18 to listOf({
+                rightTo(9.5f).waitFor(1f) { it.player.box.cy < 9.5f }
+                    .hopR(15.0f, 0.36f).landRight().hopR(19.6f, 0.36f).landRight().right(3.5f)
+            }),
+            19 to listOf(
+                {
+                    hopR(8.4f, 0.36f).landRight().rightTo(22.0f)
+                        .wait(0.25f).waitFor(3f) { it.beams.none { f -> f.lit } }.right(3f)
+                },
+                {
+                    hopR(8.4f, 0.36f).landRight().rightTo(22.0f)
+                        .wait(0.25f).waitFor(3f) { it.beams.none { f -> f.lit } }
+                        .hopR(24.6f, 0.42f).right(3f)
+                },
+            ),
+            20 to listOf({
+                hopR(5.5f, 0.40f).landRight().hopR(13.0f, 0.38f).landRight()
+                    .rightTo(16.0f).waitFor(3f) { it.saws.isNotEmpty() && it.saws.first().x < 19.5f }
+                    .hopR(16.6f, 0.42f).landRight().hopR(23.0f, 0.38f).right(2.5f)
+            }),
+            21 to listOf({
+                hopR(4.6f, 0.34f).landRight().hopR(8.2f, 0.34f).landRight()
+                    .rightTo(15.0f)
+                    .waitFor(2f) { it.group('c').oy > 1.5f && it.group('c').mode == GroupMode.IDLE }
+                    .hopR(15.2f, 0.42f).landRight().hopR(21.6f, 0.36f).right(2f)
+            }),
+            22 to listOf({
+                rightTo(11f).waitFor(3f) { it.player.box.b < 7.0f }
+                    .rightTo(14.2f)
+                    .waitFor(3f) { it.saws.isNotEmpty() && it.saws.first().x < 18.0f }
+                    .hopR(14.6f, 0.42f).landRight()
+                    .rightTo(18.5f)
+                    .waitFor(3f) { it.saws.size >= 2 && it.saws[1].x < 23.0f }
+                    .hopR(19.6f, 0.42f).right(3f)
+            }),
+            23 to listOf(
+                {
+                    rightTo(8.0f).leftUntil { it.player.box.cx >= 10.2f }.leftJump(0.42f)
+                        .leftUntil { it.player.box.cx >= 18.0f }.leftJump(0.38f)
+                        .leftUntil { it.player.box.cx >= 24.1f }.right(2f)
+                },
+                {
+                    rightTo(13.2f)
+                        .waitFor(2f) { it.group('h').oy > 4.5f && it.group('h').mode == GroupMode.IDLE }
+                        .hopR(14.0f, 0.42f).landRight()
+                        .hopR(16.4f, 0.42f).landRight()
+                        .rightTo(22.6f)
+                        .waitFor(2f) { it.group('k').oy > 4.5f && it.group('k').mode == GroupMode.IDLE }
+                        .hopR(23.6f, 0.42f).right(2.5f)
+                },
+            ),
+            24 to listOf({
+                rightTo(21.0f).hopL(18.2f, 0.38f).landLeft().hopL(14.4f, 0.38f).landLeft().left(3.5f)
+            }),
+            25 to listOf({
+                rightUntil { it.sprung.isNotEmpty() }.waitFor(1f) { it.player.box.cx < 14f }
+                    .hopR(15.0f, 0.38f).landRight().hopR(20.6f, 0.36f).right(3f)
+            }),
+            26 to listOf({
+                rightTo(8.0f).waitFor(2f) { it.player.grounded }.hopR(11.4f, 0.36f)
+                    .rightTo(19.2f).waitFor(2f) { it.player.grounded }
+                    .waitFor(3f) { it.saws.isNotEmpty() && it.saws.first().x < 23.0f }
+                    .hopR(20.6f, 0.42f).right(3f)
+            }),
+            27 to listOf(
+                {
+                    rightTo(8.5f).waitFor(1f) { it.player.box.cx > 11.0f }
+                        .hopR(13.8f, 0.32f).landRight().hopR(18.6f, 0.24f).landRight()
+                        .hopR(22.2f, 0.36f).right(2.5f)
+                },
+                {
+                    rightTo(8.5f).waitFor(1f) { it.player.box.cx > 11.0f }
+                        .hopR(13.8f, 0.32f).landRight().hopR(18.6f, 0.24f).landRight()
+                        .hopR(25.7f, 0.36f).right(2.5f)
+                },
+            ),
+            28 to listOf({
+                hopL(7.2f, 0.36f).landLeft().leftTo(2.4f)
+                    .rightTo(18.5f).wait(0.4f).waitFor(3f) { it.group('b').visible }.right(3.5f)
+            }),
+            29 to listOf({
+                rightTo(28.5f).waitFor(5f) { it.fake == null }.wait(0.7f).leftTo(16.5f)
+                    .waitFor(3f) { it.player.box.b < 5.6f }.leftTo(12.8f)
+                    .waitFor(2f) { it.group('W').ox > 1.2f }
+                    .hopL(12.0f, 0.42f).left(3.5f)
+            }),
+            30 to listOf(
+                {
+                    hopR(6.2f, 0.40f).landRight().rightTo(16.0f)
+                        .waitFor(3f) { it.player.box.b < 7.0f }
+                        .rightTo(19.0f).waitFor(3f) { it.saws.isNotEmpty() && it.saws.first().x < 22.5f }
+                        .hopR(19.6f, 0.42f).right(3f)
+                },
+                {
+                    hopR(6.2f, 0.40f).landRight().rightTo(16.0f)
+                        .waitFor(3f) { it.player.box.b < 7.0f }
+                        .rightTo(19.0f).waitFor(3f) { it.saws.isNotEmpty() && it.saws.first().x < 22.5f }
+                        .hopR(19.6f, 0.42f).landRight()
+                        .hopR(24.6f, 0.36f).right(2.5f)
+                },
+            ),
+            31 to listOf({
+                rightTo(7.4f).leftUntil { it.player.box.cy < 7.5f }
+                    .leftUntil { it.player.box.cx >= 25.6f }.right(2f)
+            }),
+            32 to listOf({
+                rightTo(8.0f).waitFor(2f) { it.player.grounded }.hopR(13.2f, 0.38f)
+                    .rightTo(28.5f).waitFor(4f) { it.room == 1 && !it.panning }
+                    .rightTo(roomX(1, 12.2f))
+                    .waitFor(3f) { it.saws.isNotEmpty() && it.saws.first().x < roomX(1, 16.5f) }
+                    .hopR(roomX(1, 12.8f), 0.42f).landRight()
+                    .rightTo(roomX(1, 19.2f))
+                    .waitFor(3f) { it.beams.none { f -> f.lit } }
+                    .hopR(roomX(1, 23.0f), 0.38f).right(3f)
             }),
         )
 

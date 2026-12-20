@@ -31,7 +31,7 @@ object Worlds {
         WorldInfo(
             4, World4.name,
             T("Layer 4: Kernel Space", "Schicht 4: Kernel-Space"),
-            T("Root access? Sure. Right after these sixteen rooms.", "Root-Zugriff? Klar. Gleich nach diesen sechzehn Räumen."),
+            T("Root access? Sure. Right after these thirty-two rooms.", "Root-Zugriff? Klar. Gleich nach diesen zweiunddreißig Räumen."),
             World4.levels,
         ),
     )

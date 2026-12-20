@@ -381,6 +381,14 @@ class Game(private val progress: Progress, private val audio: Audio, private val
         for (w in Worlds.all.drop(1)) {
             if (w.size > 0 && progress.unlocked == w.firstLevel && progress.bestDeaths(w.firstLevel - 1) != null) progress.unlocked++
         }
+        // saves from before an act was added to the last world: beating the old act finale opens the new act
+        val last = Worlds.all.last { it.size > 0 }
+        if (progress.unlocked in (last.firstLevel + 1) until Levels.all.size &&
+            (progress.unlocked - last.firstLevel) % 16 == 0 &&
+            progress.bestDeaths(progress.unlocked - 1) != null
+        ) {
+            progress.unlocked++
+        }
         if (!progress.introSeen) startIntro(first = true)
     }
 

@@ -7,15 +7,16 @@ import org.junit.Test
 /** Structure, safety, and bot-verified solutions for all 16 levels (+ rematches) of World 4 (ROOT #). */
 class World4Test {
     @Test
-    fun worldHas16LevelsThatParseAndRegister() {
-        assertEquals(16, World4.levels.size)
+    fun worldHas32LevelsThatParseAndRegister() {
+        assertEquals(32, World4.levels.size)
         assertEquals(4, Worlds.all.size)
         val w = Worlds.get(4)
-        assertEquals(16, w.size)
+        assertEquals(32, w.size)
         assertEquals(144, w.firstLevel)
         assertEquals("4-1", Worlds.label(144))
         assertEquals("4-16", Worlds.label(159))
-        assertEquals(160, Levels.all.size)
+        assertEquals("4-32", Worlds.label(175))
+        assertEquals(176, Levels.all.size)
         World4.levels.forEach { World(it) }
     }
 

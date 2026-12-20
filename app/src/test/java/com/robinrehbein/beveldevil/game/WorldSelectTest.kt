@@ -51,14 +51,14 @@ class WorldSelectTest {
     @Test fun worldsAreLaidOutBackToBack() {
         assertEquals(48, World1.levels.size)
         assertEquals(listOf(0, 48, 96, 144), Worlds.all.map { it.firstLevel })
-        assertEquals(160, Levels.all.size)
+        assertEquals(176, Levels.all.size)
         assertSame(World1.levels[0], Levels.all[0])
         assertSame(World1.levels[47], Levels.all[47])
         assertSame(World2.levels[0], Levels.all[48])
         assertSame(World3.levels[0], Levels.all[96])
         assertSame(World4.levels[0], Levels.all[144])
         assertEquals(48, Worlds.get(3).size)
-        assertEquals(16, Worlds.get(4).size)
+        assertEquals(32, Worlds.get(4).size)
     }
 
     @Test fun indexMapping() {
@@ -69,7 +69,7 @@ class WorldSelectTest {
         assertEquals(3, Worlds.of(96).number)
         assertEquals(3, Worlds.of(143).number)
         assertEquals(4, Worlds.of(144).number)
-        assertEquals(4, Worlds.of(159).number)
+        assertEquals(4, Worlds.of(175).number)
         assertEquals("1-1", Worlds.label(0))
         assertEquals("1-48", Worlds.label(47))
         assertEquals("2-1", Worlds.label(48))
@@ -78,9 +78,9 @@ class WorldSelectTest {
         assertEquals("3-1", Worlds.label(96))
         assertEquals("3-48", Worlds.label(143))
         assertEquals("4-1", Worlds.label(144))
-        assertEquals("4-16", Worlds.label(159))
+        assertEquals("4-32", Worlds.label(175))
         // out of range: the nearest world that has levels
-        assertEquals(4, Worlds.of(160).number)
+        assertEquals(4, Worlds.of(176).number)
         assertEquals(1, Worlds.of(-1).number)
         for (i in Levels.all.indices) assertTrue(i in Worlds.of(i))
     }
@@ -189,10 +189,10 @@ class WorldSelectTest {
     }
 
     @Test fun lastLevelOfWorldFourEndsTheGame() {
-        val p = Prog(160)
+        val p = Prog(176)
         val g = Game(p, silent)
-        g.startLevel(159)
-        assertEquals("4-16", g.levelLabel)
+        g.startLevel(175)
+        assertEquals("4-32", g.levelLabel)
         g.win()
         assertEquals(Screen.END, g.screen)
         // the ending types its kill -9 into a terminal first: a tap skips ahead, a second one leaves
@@ -205,8 +205,8 @@ class WorldSelectTest {
     }
 
     @Test fun endingTerminalRunsByItself() {
-        val g = Game(Prog(160), silent)
-        g.startLevel(159)
+        val g = Game(Prog(176), silent)
+        g.startLevel(175)
         g.win()
         repeat((Intro.endDuration * 120f).toInt() + 5) { g.update(1f / 120f) }
         assertTrue(g.endAge >= Intro.endDuration)
@@ -237,7 +237,7 @@ class WorldSelectTest {
         val current = Prog(Levels.all.size)
         Game(current, silent)
         assertEquals(Levels.all.size, current.unlocked)
-        assertEquals(160, Levels.all.size)
+        assertEquals(176, Levels.all.size)
     }
 
     @Test fun selectOpensOnPageOfHighestUnlockedLevel() {
