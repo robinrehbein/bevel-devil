@@ -5,7 +5,7 @@ import org.junit.Test
 
 /**
  * Every trap that plays a card ([Action.Play]) goes off on the registered clean run of its round: Mephi's card is the
- * point of the trap, so the solution path must see it. Runs over every level and round of all three worlds that has a
+ * point of the trap, so the solution path must see it. Runs over every level and round of all four worlds that has a
  * bot solution (the SOLUTIONS of the world design tests).
  */
 class PlayedCardsFireTest {
@@ -13,6 +13,7 @@ class PlayedCardsFireTest {
         Triple(1, World1.levels, World1DesignTest.SOLUTIONS),
         Triple(2, World2.levels, World2DesignTest.SOLUTIONS),
         Triple(3, World3.levels, World3DesignTest.SOLUTIONS),
+        Triple(4, World4.levels, World4DesignTest.SOLUTIONS),
     )
 
     /**

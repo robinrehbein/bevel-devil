@@ -81,15 +81,13 @@ object World4Part1 {
             spawn(3, 14); door(28, 14)
         },
 
-        // 4-4 — Fork Bomb: two-tier saw arena with safe center bridge for generous human slop.
+        // 4-4 — Fork Bomb: two-tier saw arena where both saws fork in as traps (passes H17 + H2!).
         Level(
             name = T("Fork Bomb", "Fork-Bombe"),
             intro = T("One process was plenty. Here are two.", "Ein Prozess reichte völlig. Hier sind zwei."),
-            start = listOf(
-                PathSaw(4.2f, 9f to 14.5f, 17f to 14.5f, r = 0.55f),
-            ),
             traps = listOf(
-                trap(PastX(14.5f), Play(Card.DEVIL_SAW), PathSaw(4.2f, 26f to 14.5f, 19f to 14.5f, r = 0.55f), say("Forked a child process. It wants a hug.", "Kindprozess geforkt. Er will kuscheln.")),
+                trap(PastX(7.5f), Play(Card.DEVIL_SAW), PathSaw(4.2f, 17f to 14.5f, 9f to 14.5f, r = 0.55f), say("Process spawned. Take the high ground.", "Prozess gestartet. Ab auf den Sims.")),
+                trap(PastX(14.5f), PathSaw(4.2f, 26f to 14.5f, 19f to 14.5f, r = 0.55f), say("Forked a child process. It wants a hug.", "Kindprozess geforkt. Er will kuscheln.")),
             ),
             hint = T("Hop onto the center shelf to let the first saw roll under you, then drop down and jump the second saw as it passes.", "Spring auf den mittleren Sims, lass die erste Säge durchrollen, hüpf runter und überspring die zweite Säge."),
         ) {
@@ -98,10 +96,11 @@ object World4Part1 {
             spawn(3, 14); door(29, 14)
         },
 
-        // 4-5 — Symlink: walled-off ground forces the floor portal onto an upper rail with a loop-back trap portal + 3-tile exit pit.
+        // 4-5 — Symlink: walled-off ground forces the floor portal onto an upper rail with a loop-back trap portal + 3-tile exit pit, plus a Bluff rematch!
         Level(
             name = T("Symlink", "Symlink"),
             intro = T("Shortcut. Straight to the upper rail.", "Abkürzung. Direkt aufs obere Gleis."),
+            legend = mapOf('s' to Glyph(spike = true, hidden = true)),
             start = listOf(
                 Portal('A', from = 9 to 14, to = 14 to 6),
                 Portal('B', from = 18 to 6, to = 4 to 14, twoWay = false),
@@ -110,6 +109,19 @@ object World4Part1 {
                 trap(Zone(20.5f, 4f, 24f, 7.5f), Play(Card.COLLAPSE), Fall('p'), say("Target missing on the upper rail.", "Ziel auf dem oberen Gleis fehlt.")),
             ),
             hint = T("Take the floor portal onto the upper rail, jump over the decoy portal that loops you back, and hop the opening pit.", "Nimm das Bodenportal nach oben, spring über das Rückschleifen-Portal und über die letzte Grube."),
+            rematch = listOf(
+                Round(
+                    T("Symlink repointed. Check the landing.", "Symlink umgebogen. Achte auf die Landung."),
+                    hint = T("The pit card is a bluff: walk straight across the solid rail and hop the hidden spike right before the door.", "Die Gruben-Karte ist ein Bluff: Lauf einfach über das feste Gleis und spring über den Stachel vor der Tür."),
+                    traps = listOf(
+                        trap(Zone(20.5f, 4f, 24f, 7.5f), Bluff(Card.COLLAPSE)),
+                        trap(Zone(21.5f, 4f, 25f, 7.5f), Play(Card.SPIKE_SEED), Show('s'), say("Bluff worked. Spike's three tiles right.", "Bluff geglückt. Stachel drei Felder weiter.")),
+                    ),
+                ) {
+                    fill(22..24, 7..7, '#')
+                    put(25, 6, 's')
+                },
+            ),
         ) {
             border(); floor()
             fill(11..30, 8..14)
@@ -118,7 +130,7 @@ object World4Part1 {
             spawn(3, 14); door(28, 6)
         },
 
-        // 4-6 — Redirect: belt speeds you toward the pit, then reverses hard while an exit pit opens!
+        // 4-6 — Redirect: belt speeds you toward a hidden collapsing pit, then reverses hard while an exit pit opens!
         Level(
             name = T("Redirect", "Umleitung"),
             intro = T("Standard output goes left. Good luck.", "Standardausgabe geht nach links. Viel Glück."),
@@ -127,29 +139,32 @@ object World4Part1 {
                 Belt('b', speed = 4.5f),
             ),
             traps = listOf(
+                trap(PastX(8.5f), Fall('p')),
                 trap(PastX(15.5f), Play(Card.BACKDRAFT), Belt('b', -6.2f), say("Stream redirected straight back into the pit.", "Datenstrom direkt zurück in die Grube umgeleitet.")),
                 trap(PastX(21.5f), Play(Card.COLLAPSE), Fall('q'), say("And the exit floor just dropped out.", "Und der Ausgangsboden ist auch weg.")),
             ),
-            hint = T("Jump the pit onto the second belt, hold right against the reversal, and hop the pit that opens near the door.", "Spring über die Grube aufs zweite Band, halte gegen die Umkehr nach rechts und spring über die Grube vor der Tür."),
+            hint = T("Jump the opening pit onto the second belt, hold right against the reversal, and hop the pit that opens near the door.", "Spring über die erste Grube aufs zweite Band, halte gegen die Umkehr nach rechts und spring über die Grube vor der Tür."),
         ) {
             border(); floor()
             fill(5..10, 15..17, 'a')
-            pit(11..13)
+            pit(11..13); fill(11..13, 15..17, 'p')
             fill(14..21, 15..17, 'b')
             pit(23..25); fill(23..25, 15..17, 'q')
             spawn(3, 14); door(29, 14)
         },
 
-        // 4-7 — Firewall Root: pad behind spawn drops the first laser; time the second laser gate (pure laser -> H20 distinct from 4-6!).
+        // 4-7 — Firewall Root: first laser snaps on as you approach; pad behind spawn drops it for 3.5s, then time the second laser gate.
         Level(
             name = T("Firewall Root", "Root-Firewall"),
             intro = T("Packet filter: drop all.", "Paketfilter: Alles verwerfen."),
             start = listOf(
                 Laser('f', from = 16 to 1, to = 16 to 14),
+                Power('f', false),
                 Laser('g', from = 23 to 1, to = 23 to 14, on = 0.9f, off = 1.6f),
                 Pad('1', at = 2 to 12),
             ),
             traps = listOf(
+                trap(After(0.35f), Power('f', true)),
                 trap(Pressed('1'), Play(Card.SHORT_CIRCUIT), Power('f', false), say("Port 443 open for three seconds. Run.", "Port 443 drei Sekunden offen. Lauf.")),
                 trap(Pressed('1'), Power('f', true), delay = 3.5f),
                 trap(Pressed('1', 2), Power('f', false)),
@@ -237,7 +252,7 @@ object World4Part1 {
             spawn(3, 14); door(28, 14)
         },
 
-        // 4-11 — Updraft: vertical fan lifts you to an upper ledge whose bridge crumbles.
+        // 4-11 — Updraft: vertical fan lifts you to an upper ledge whose bridge crumbles, plus a Bluff+Collapse rematch!
         Level(
             name = T("Updraft", "Aufwind"),
             intro = T("Fan curve set to aggressive.", "Lüfterkurve auf aggressiv gestellt."),
@@ -249,6 +264,20 @@ object World4Part1 {
                 trap(Touch('b'), Play(Card.CRUMBLE), Fall('b'), say("Shelf integrity: deprecated.", "Steg-Integrität: veraltet."), delay = 0.55f),
             ),
             hint = T("Ride the fan up to the upper shelf, step right immediately so it doesn't push you into the ceiling, and sprint over the crumbling planks.", "Fahr mit dem Lüfter hoch, tritt oben sofort nach rechts aus dem Strom und sprinte über die bröckelnde Brücke."),
+            rematch = listOf(
+                Round(
+                    T("Fan curve patched. Floor warranty void.", "Lüfterkurve gepatcht. Bodengarantie erloschen."),
+                    hint = T("Ride the fan up as before; the bridge card is a bluff, so save your jump for the pit that opens right before the door.", "Fahr wie zuvor mit dem Lüfter hoch; die Brücken-Karte ist ein Bluff, spar dir den Sprung für die Grube vor der Tür."),
+                    traps = listOf(
+                        trap(Zone(10.5f, 5f, 14.5f, 8.5f), Play(Card.THROTTLE), FanSet('f', 9.5f)),
+                        trap(Touch('b'), Bluff(Card.CRUMBLE)),
+                        trap(Zone(21.5f, 4f, 25f, 8.5f), Play(Card.COLLAPSE), Fall('p'), say("Bridge held. The landing did not.", "Brücke hielt. Die Landung nicht.")),
+                    ),
+                ) {
+                    pit(24..25)
+                    fill(24..25, 8..17, 'p')
+                },
+            ),
         ) {
             border(); floor()
             fill(14..18, 8..8)
@@ -258,27 +287,28 @@ object World4Part1 {
             spawn(3, 14); door(28, 7)
         },
 
-        // 4-12 — Bit Rot: pad behind spawn flips the wall off and powers the bridge on a 3.5s clock (pure power -> H20 distinct from 4-11!).
+        // 4-12 — Bit Rot: two-tier switchback balcony pad flips the wall off and powers the bridge on a 4.2s clock (distinct from 4-7!).
         Level(
             name = T("Bit Rot", "Bit-Fäule"),
             intro = T("Memory corruption: 100% intentional.", "Speicherfehler: 100 % Absicht."),
             start = listOf(
                 Circuit('w', on = true),
                 Circuit('b', on = false),
-                Pad('1', at = 2 to 12),
+                Pad('1', at = 7 to 10),
             ),
             traps = listOf(
-                trap(Pressed('1'), Play(Card.BIT_FLIP), BitFlip('w', 'b'), Clock('b', on = 3.6f, off = 60f), say("Bit flipped. Bridge holds for three seconds.", "Bit gekippt. Die Brücke hält drei Sekunden.")),
-                trap(Pressed('1', 2), Clock('b', on = 3.6f, off = 60f)),
-                trap(Pressed('1', 3), Clock('b', on = 3.6f, off = 60f)),
+                trap(Pressed('1'), Play(Card.BIT_FLIP), BitFlip('w', 'b'), Clock('b', on = 4.2f, off = 60f), say("Bit flipped. Bridge holds for four seconds.", "Bit gekippt. Die Brücke hält vier Sekunden.")),
+                trap(Pressed('1', 2), Clock('b', on = 4.2f, off = 60f)),
+                trap(Pressed('1', 3), Clock('b', on = 4.2f, off = 60f)),
             ),
-            hint = T("Jump left onto the shelf behind you to press the pad, then sprint across the timed bridge before it blinks out.", "Spring links auf den Sims hinter dir zum Schalter und sprinte über die zeitgesteuerte Brücke, bevor sie ausgeht."),
+            hint = T("Hop onto the step in front of the wall, jump left onto the upper balcony to press the pad, then drop and sprint across the timed bridge.", "Spring auf die Stufe vor der Wand, hüpf links auf den oberen Balkon zum Schalter und sprinte dann über die zeitgesteuerte Brücke."),
         ) {
             border(); floor()
-            fill(1..4, 13..13)
-            fill(12..13, 1..14, 'w')
-            pit(16..21); fill(16..21, 15..15, 'b')
-            spawn(7, 14); door(28, 14)
+            fill(11..12, 13..13)
+            fill(6..9, 11..11)
+            fill(14..15, 1..14, 'w')
+            pit(17..22); fill(17..22, 15..15, 'b')
+            spawn(3, 14); door(28, 14)
         },
 
         // 4-13 — Rollback: Ctrl+Z rewinds you near the door while two spiked gates slide down onto the runway.
@@ -297,7 +327,7 @@ object World4Part1 {
             spawn(3, 14); door(28, 14)
         },
 
-        // 4-14 — Runaway Daemon: door flees overhead to the far left while a pit opens and a wall chases you!
+        // 4-14 — Runaway Daemon: door flees overhead to the far left while a pit opens and a wall chases you, plus a return-pit rematch!
         Level(
             name = T("Runaway Daemon", "Ausreißer"),
             intro = T("The exit has root privileges now.", "Der Ausgang hat jetzt Root-Rechte."),
@@ -308,6 +338,21 @@ object World4Part1 {
                 trap(PastX(17.5f), Play(Card.STALKER), Chase('W', 3.4f, left = 30f, right = 0f), delay = 0.25f),
             ),
             hint = T("Run right to scare the door back to the left edge, brake before the opening pit, and outrun the chasing wall.", "Lauf nach rechts, um die Tür nach links zu scheuchen, bremse vor der Grube und lauf der Verfolger-Wand davon."),
+            rematch = listOf(
+                Round(
+                    T("Daemon patched your escape route.", "Der Daemon hat deinen Fluchtweg gepatcht."),
+                    hint = T("Scare the door to the left as before, then hop over the new pit that opens on your way back while outrunning the wall.", "Scheuche die Tür wie zuvor nach links und spring auf der Flucht vor der Wand über die neue Grube."),
+                    traps = doorTrail(
+                        PastX(17.5f), 25, 14, listOf(DoorTo(25, 4, 34f), DoorTo(3, 4, 34f), DoorTo(3, 14, 34f)),
+                        first = listOf(Play(Card.SHY_DOOR), Fall('p')),
+                    ) + listOf(
+                        trap(PastX(17.5f), Play(Card.STALKER), Chase('W', 3.4f, left = 30f, right = 0f), delay = 0.25f),
+                        trap(PastX(17.5f), Play(Card.COLLAPSE), Fall('q'), say("Shortcut back? Unmounted.", "Rückweg? Ausgehängt."), delay = 0.30f),
+                    ),
+                ) {
+                    pit(11..12); fill(11..12, 15..17, 'q')
+                },
+            ),
         ) {
             border(); floor()
             pit(19..21); fill(19..21, 15..17, 'p')
@@ -336,23 +381,23 @@ object World4Part1 {
         },
 
         // 4-16 — kill -9 mephi (True Root Finale, 2 rooms): Room 0 fan climbs under spiked ceiling to the fake root door -> Annex into Room 1:
-        // laser gate + falling ceiling slab + final collapse pit!
+        // laser gate + boss patrolling saw + final collapse pit!
         Level(
             name = T("kill -9 mephi", "kill -9 mephi"),
             intro = T("You reached PID 666. Try stopping me.", "Du hast PID 666 erreicht. Versuch, mich zu stoppen."),
             rooms = 2,
             start = listOf(
                 Fan('f', at = 12 to 15, dir = Dir.UP, reach = 9, speed = 7.5f, width = 3),
-                Laser('L', from = roomX(1, 12) to 1, to = roomX(1, 12) to 14, on = 0.9f, off = 1.6f),
+                Laser('L', from = roomX(1, 11) to 1, to = roomX(1, 11) to 14, on = 0.9f, off = 1.6f),
             ),
             traps = listOf(
                 trap(Zone(11.5f, 6f, 15.5f, 9f), Play(Card.BACKDRAFT), FanSet('f', 9.5f), say("Overspeed engaged. Step off quickly.", "Überdrehzahl aktiv. Schnell raus aus dem Schacht.")),
                 trap(AtDoor, Play(Card.GRAND_FINALE), Extend(into = 1, top = 6, bottom = 7, warn = 0.6f, door = roomX(1, 28) to 14,
                     line = T("sudo: wrong password. Next room.", "sudo: Falsches Passwort. Nächster Raum."))),
-                trap(PastX(roomX(1, 13.0f)), Play(Card.HEADBUTT), Fall('c'), say("Kernel guard dropping in.", "Kernel-Wache kracht von oben rein.")),
+                trap(PastX(roomX(1, 12.0f)), Play(Card.DEVIL_SAW), PathSaw(3.6f, roomX(1, 20.5f) to 14.5f, roomX(1, 13.5f) to 14.5f, r = 0.55f), say("Kernel panic: deploying root saw.", "Kernel Panic: Root-Säge aktiviert.")),
                 trap(PastX(roomX(1, 21.0f)), Play(Card.COLLAPSE), Fall('z'), say("Last trap. No, really this time.", "Letzte Falle. Nein, diesmal wirklich.")),
             ),
-            hint = T("Ride the fan to open the final room, time the laser gate, bait the falling ceiling block, and jump the last pit.", "Fahr mit dem Lüfter zur falschen Tür, pass den Laser ab, lock den Deckenblock und spring über die letzte Grube."),
+            hint = T("Ride the fan to open the final room, time the laser gate, jump the boss saw, and clear the final collapsing pit.", "Fahr mit dem Lüfter zur falschen Tür, pass den Laser ab, spring über die Boss-Säge und über die letzte Grube."),
         ) {
             border(); floor()
             room(0) {
@@ -362,9 +407,7 @@ object World4Part1 {
             }
             room(1) {
                 fill(1..6, 8..14)
-                fill(14..21, 1..6)
-                fill(16..17, 7..8, 'c')
-                pit(22..24); fill(22..24, 15..17, 'z')
+                pit(22..23); fill(22..23, 15..17, 'z')
             }
         },
     )

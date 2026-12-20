@@ -33,15 +33,21 @@ class World4DesignTest {
                     .hopR(10.0f, 0.40f).landRight().right(3.5f)
             }),
             4 to listOf({
-                rightTo(7.5f).waitFor(3f) { it.saws.first().x > 13.5f }
+                rightTo(7.8f).waitFor(3f) { it.saws.isNotEmpty() && it.saws.first().x < 14.5f }
                     .hopR(9.2f, 0.36f).landRight().rightTo(16.0f)
                     .waitFor(3f) { it.saws.size >= 2 && it.saws[1].x > 22.5f }
                     .rightTo(19.0f).hopR(19.8f, 0.40f).right(3f)
             }),
-            5 to listOf({
-                rightTo(9.5f).waitFor(1f) { it.player.box.cy < 7.5f }
-                    .hopR(16.8f, 0.38f).landRight().hopR(21.0f, 0.38f).right(2f)
-            }),
+            5 to listOf(
+                {
+                    rightTo(9.5f).waitFor(1f) { it.player.box.cy < 7.5f }
+                        .hopR(16.8f, 0.38f).landRight().hopR(21.0f, 0.38f).right(2f)
+                },
+                {
+                    rightTo(9.5f).waitFor(1f) { it.player.box.cy < 7.5f }
+                        .hopR(16.8f, 0.38f).landRight().hopR(23.8f, 0.36f).right(2f)
+                },
+            ),
             6 to listOf({
                 hopR(10.2f, 0.36f).landRight().hopR(22.0f, 0.38f).right(2.5f)
             }),
@@ -70,15 +76,24 @@ class World4DesignTest {
                     .leftUntil { it.player.box.cx >= 17.3f }.leftJump(0.38f)
                     .leftUntil { it.player.box.cx >= 24.3f }.right(2f)
             }),
-            11 to listOf({ rightTo(12f).waitFor(3f) { it.player.box.b < 7.0f }.right(4f) }),
+            11 to listOf(
+                { rightTo(12f).waitFor(3f) { it.player.box.b < 7.0f }.right(4f) },
+                {
+                    rightTo(12f).waitFor(3f) { it.player.box.b < 7.0f }
+                        .hopR(23.0f, 0.38f).right(2f)
+                },
+            ),
             12 to listOf({
-                hopL(5.5f, 0.34f).landLeft().leftTo(2.3f).right(4.5f)
+                hopR(9.6f, 0.36f).landRight().hopL(11.3f, 0.38f).landLeft().leftTo(7.4f).right(4.5f)
             }),
             13 to listOf({
                 rightUntil { it.sprung.isNotEmpty() }.waitFor(1f) { it.player.box.cx < 14f }
                     .hopR(15.2f, 0.38f).landRight().hopR(20.2f, 0.38f).right(3f)
             }),
-            14 to listOf({ rightTo(17.8f).left(5.5f) }),
+            14 to listOf(
+                { rightTo(17.8f).left(5.5f) },
+                { rightTo(17.8f).hopL(13.4f, 0.36f).left(3.5f) },
+            ),
             15 to listOf({
                 rightTo(26.2f).waitFor(5f) { it.fake == null }.wait(0.4f).leftTo(5.8f)
                     .hopR(6.2f, 0.36f).landRight().hopR(10.0f, 0.36f).landRight().hopR(14.0f, 0.36f).landRight()
@@ -87,12 +102,12 @@ class World4DesignTest {
             16 to listOf({
                 rightTo(13f).waitFor(3f) { it.player.box.cy < 7.2f }.rightTo(28.5f)
                     .waitFor(4f) { it.room == 1 && !it.panning }
-                    .rightTo(roomX(1, 10.0f))
+                    .rightTo(roomX(1, 9.0f))
                     .waitFor(3f) { it.beams.none { f -> f.lit } }
-                    .rightTo(roomX(1, 13.5f))
-                    .waitFor(2f) { it.group('c').oy > 4.5f && it.group('c').mode == GroupMode.IDLE }
-                    .hopR(roomX(1, 14.8f), 0.42f).landRight()
-                    .hopR(roomX(1, 21.2f), 0.36f).right(3f)
+                    .rightTo(roomX(1, 13.0f))
+                    .waitFor(3f) { it.saws.isNotEmpty() && it.saws.first().x < roomX(1, 17.0f) }
+                    .hopR(roomX(1, 13.6f), 0.42f).landRight()
+                    .hopR(roomX(1, 21.0f), 0.40f).right(3f)
             }),
         )
 
@@ -167,5 +182,29 @@ class World4DesignTest {
         }
         val v = DesignRules.adjacentViolations(sigs)
         assertTrue("H20 adjacent rooms:\n" + v.joinToString("\n"), v.isEmpty())
+    }
+
+    @Test
+    fun h5_spikePopupQuota() {
+        val v = DesignRules.spikeQuotaViolations(levelsMap())
+        assertTrue("H5 spike quota:\n" + v.joinToString("\n"), v.isEmpty())
+    }
+
+    @Test
+    fun h9_rematchesBeatRoundOne() {
+        val v = SOLUTIONS.toSortedMap().flatMap { (n, list) ->
+            DesignRules.rematchViolations(World4.levels[n - 1], list).map { "4-$n: $it" }
+        }
+        assertTrue("H9 rematches:\n" + v.joinToString("\n"), v.isEmpty())
+    }
+
+    @Test
+    fun h17_noFillerDeaths() {
+        val v = World4.levels.flatMapIndexed { idx, l ->
+            l.rounds.indices.flatMap { r ->
+                DesignRules.fillerDeathViolations(l, r).map { "4-${idx + 1} r${r + 1}: $it" }
+            }
+        }
+        assertTrue("H17 filler deaths:\n" + v.joinToString("\n"), v.isEmpty())
     }
 }
