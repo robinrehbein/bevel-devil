@@ -68,6 +68,7 @@ sealed interface TemplateStep {
     data class LeftUntilGroundedBottom(val minBottom: Float = 14f) : TemplateStep
     data class WaitUntilSawAway(val minDist: Float) : TemplateStep
     data class WaitPowered(val id: Char) : TemplateStep
+    data class WaitSawAbove(val maxY: Float) : TemplateStep
 }
 
 /** Result of instantiating one parameterized [EndlessTemplates] generator. */
@@ -75,10 +76,11 @@ data class TemplateResult(
     val level: Level,
     val worldNumber: Int,
     val steps: List<TemplateStep>,
+    val localLevel: Int = 0,
 )
 
 /**
- * Twelve parameterized 32x18 procedural trap-room templates for Endless mode.
+ * Fourteen parameterized 32x18 procedural trap-room templates for Endless mode.
  * Spawns and doors always stay at `row <= 14` outside touch-control regions, and every
  * template includes at least two real traps so naive runs never win and slop holds.
  */
@@ -99,6 +101,8 @@ object EndlessTemplates {
         ::heatsinkDash,
         ::kernelDoublePit,
         ::rootBitFlipRun,
+        ::ringZeroWindLaser,
+        ::ringZeroBlinkerSaw,
     )
 
     fun pitGauntlet(rng: Random): TemplateResult {
@@ -694,6 +698,99 @@ object EndlessTemplates {
         )
         return TemplateResult(level, worldNumber = 4, steps = steps)
     }
+
+    /** World 4 Act 3 (ROOT_ZERO): headwind fan + collapsing pit + cycling laser + ceiling slab + exit pit. */
+    fun ringZeroWindLaser(rng: Random): TemplateResult {
+        val sx = rng.nextInt(2, 4)
+        val dx = 29
+        val p1 = rng.nextInt(6, 8)
+        val fanX = p1 + 5
+        val laserX = fanX + 3
+        val cX = laserX + 4
+        val p2 = cX + 6
+
+        val level = Level(
+            name = T("Zero Draft", "Null-Wind"),
+            intro = T("Ring Zero gusts ahead. Lean in.", "Ring-Null-Böen voraus. Dagegenhalten."),
+            hint = T("Leap the opening pit against the gust, time the beam, bait the ceiling block, and clear the exit gap.", "Überspring die erste Grube im Wind, pass den Strahl ab, lock den Deckenblock und nimm den Schlussspalt."),
+            start = listOf(
+                Action.Fan('f', at = fanX to 12, dir = Dir.LEFT, reach = 10, speed = 2.0f, width = 3),
+                Action.Laser('L', from = laserX to 1, to = laserX to 14, on = 0.85f, off = 1.55f),
+                Action.Power('L', false),
+            ),
+            traps = listOf(
+                trap(Trigger.PastX(p1 - 1.5f), Action.Play(Card.COLLAPSE), Action.Fall('a')),
+                trap(Trigger.PastX(p1 + 1.5f), Action.Play(Card.SHORT_CIRCUIT), Action.Power('L', true), Action.Play(Card.THROTTLE), Action.FanSet('f', 2.8f)),
+                trap(Trigger.PastX(cX - 3.4f), Action.Play(Card.HEADBUTT), Action.Fall('c')),
+                trap(Trigger.PastX(p2 - 1.5f), Action.Fall('b')),
+            ),
+        ) {
+            border(); floor()
+            fill(laserX + 1..28, 1..6)
+            fill(p1..p1 + 1, 15..17, 'a')
+            fill(cX..cX + 1, 7..8, 'c')
+            fill(p2..p2 + 1, 15..17, 'b')
+            put(sx, 14, 'P')
+            put(dx, 14, 'D')
+        }
+
+        val steps = listOf(
+            TemplateStep.HopR(p1 - 1.1f, 0.44f),
+            TemplateStep.RightTo(laserX - 2.0f),
+            TemplateStep.WaitLaserClear('L'),
+            TemplateStep.RightTo(cX - 2.4f),
+            TemplateStep.WaitGroupLanded('c', minOy = 4f),
+            TemplateStep.HopR(cX - 1.8f, 0.42f),
+            TemplateStep.HopR(p2 - 1.3f, 0.36f),
+            TemplateStep.RightTo(dx + 1.1f),
+        )
+        return TemplateResult(level, worldNumber = 4, steps = steps, localLevel = 33)
+    }
+
+    /** World 4 Act 3 (ROOT_ZERO): clocked copper rail straight into a vertical bobbing saw and exit pit. */
+    fun ringZeroBlinkerSaw(rng: Random): TemplateResult {
+        val sx = rng.nextInt(2, 4)
+        val dx = 29
+        val p1 = rng.nextInt(5, 7)
+        val bX = p1 + 5
+        val sawX = bX + 7
+        val p2 = sawX + 5
+
+        val level = Level(
+            name = T("Zero Pendulum", "Null-Pendel"),
+            intro = T("Clocked rail straight into a vertical blade.", "Getakteter Steg direkt in eine Pendelklinge."),
+            hint = T("Clear the first hole, time the copper rail, dash under the rising saw, and leap the final pit.", "Nimm das erste Loch, pass die Kupferschiene ab, schlüpf unter der steigenden Säge durch und spring über die Schlussgrube."),
+            start = listOf(
+                Action.Circuit('r', on = true),
+                Action.Clock('r', on = 1.6f, off = 1.0f, phase = 1.6f),
+            ),
+            traps = listOf(
+                trap(Trigger.PastX(p1 - 1.5f), Action.Play(Card.COLLAPSE), Action.Fall('a')),
+                trap(Trigger.PastX(sawX - 4.2f), Action.Play(Card.DEVIL_SAW), Action.PathSaw(2.4f, (sawX + 0.5f) to 14.5f, (sawX + 0.5f) to 11.8f, delay = 1.1f, r = 0.55f)),
+                trap(Trigger.PastX(p2 - 1.6f), Action.Fall('q')),
+            ),
+        ) {
+            border(); floor()
+            fill(p1..p1 + 1, 15..17, 'a')
+            fill(bX..bX + 2, 15..17, '.')
+            fill(bX..bX + 2, 15..15, 'r')
+            fill(sawX - 1..sawX + 1, 1..13)
+            fill(p2..p2 + 1, 15..17, 'q')
+            put(sx, 14, 'P')
+            put(dx, 14, 'D')
+        }
+
+        val steps = listOf(
+            TemplateStep.HopR(p1 - 1.1f, 0.34f),
+            TemplateStep.RightTo(bX - 1.6f),
+            TemplateStep.WaitPowered('r'),
+            TemplateStep.RightTo(sawX - 2.2f),
+            TemplateStep.WaitSawAbove(12.2f),
+            TemplateStep.HopR(p2 - 1.3f, 0.36f),
+            TemplateStep.RightTo(dx + 1.1f),
+        )
+        return TemplateResult(level, worldNumber = 4, steps = steps, localLevel = 33)
+    }
 }
 
 /**
@@ -771,7 +868,7 @@ class EndlessRun(
             recentTemplates.addLast(idx)
             while (recentTemplates.size > TEMPLATE_COOLDOWN) recentTemplates.removeFirst()
             val tpl = EndlessTemplates.all[idx](rng)
-            baseEntry = PoolEntry("T-$idx", tpl.worldNumber, 0, tpl.level)
+            baseEntry = PoolEntry("T-$idx", tpl.worldNumber, tpl.localLevel, tpl.level)
             isTemplate = true
         } else {
             val candidates = campaignPool.filter { it.id !in recentIds }

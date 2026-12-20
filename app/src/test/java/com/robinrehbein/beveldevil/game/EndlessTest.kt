@@ -45,6 +45,7 @@ class EndlessTest {
                     w.saws.none { it.path != null && it.y >= 4.5f }
                 }
                 is TemplateStep.WaitPowered -> waitPowered(step.id)
+                is TemplateStep.WaitSawAbove -> waitFor { w -> w.saws.isNotEmpty() && w.saws.all { it.y <= step.maxY } }
             }
         }
     }
@@ -266,6 +267,28 @@ class EndlessTest {
                 .waitFor { it.fans[1].wind > 8.5f }.leftUntil { it.player.box.cx < 32f - 29.3f }
         }.expect(WorldState.WON)
 
+        // W4-1 (sudo: Fall, Headbutt)
+        Bot(World4.levels[0].mirrored(), 0).apply {
+            hopL(32f - 9.2f, 0.35f).landLeft().leftTo(32f - 13.5f)
+                .waitFor(2f) { it.group('h').oy > 4.5f && it.group('h').mode == GroupMode.IDLE }
+                .hopL(32f - 14.8f, 0.42f).landLeft().hopL(32f - 21.0f, 0.36f).left(2f)
+        }.expect(WorldState.WON)
+
+        // W4-33 (Ring Zero: Fan Dir.LEFT->Dir.RIGHT, Laser, Fall)
+        Bot(World4.levels[32].mirrored(), 0).apply {
+            hopL(32f - 10.3f, 0.44f).landLeft().leftTo(32f - 15.6f)
+                .waitFor(3f) { it.beams.any { f -> f.lit } }
+                .waitFor(3f) { it.beams.none { f -> f.lit } }.left(3.5f)
+        }.expect(WorldState.WON)
+
+        // W4-37 (Ceiling Door: preserves DoorTo.hanging across mirror)
+        val m37 = World4.levels[36].mirrored()
+        assertTrue((m37.start.single() as Action.DoorTo).hanging)
+        Bot(m37, 0).apply {
+            leftTo(32f - 6.5f).waitFor(2f) { it.player.grounded }.hopL(32f - 12.2f, 0.40f).landLeft()
+                .hopL(32f - 18.2f, 0.40f).left(3.5f)
+        }.expect(WorldState.WON)
+
         // FrameCrack + Chase + Blink + Tilt sanity via mirrored Demo & synthetic FrameCrack
         Bot(Demo.blink.mirrored(), 0).apply {
             leftTo(32f - 10.2f).waitFor { !it.group('a').visible }.waitFor { it.group('a').visible }.leftTo(32f - 29f)
@@ -328,10 +351,10 @@ class EndlessTest {
     }
 
     @Test
-    fun allSixTemplatesPassAcross240Seeds() {
+    fun allTemplatesPassAcrossSeeds() {
         val templates = EndlessTemplates.all
-        assertTrue("need >= 6 templates", templates.size >= 6)
-        val seedsPerTemplate = 40 // 6 * 40 = 240 total runs (>= 200)
+        assertTrue("need >= 14 templates", templates.size >= 14)
+        val seedsPerTemplate = 40 // 14 * 40 = 560 total runs
 
         val failures = ArrayList<String>()
         templates.forEachIndexed { tIdx, gen ->

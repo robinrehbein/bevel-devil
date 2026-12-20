@@ -10,7 +10,7 @@ A 192-level troll platformer for Android with a custom Hell-CRT pixel renderer �
 | **Level Select** | **Through the Door** | **Card Album** |
 | ![Level Select](docs/screenshots/02-select.png) | ![Victory Burst](docs/screenshots/21-win-burst.png) | ![Card Album](docs/screenshots/11-album.png) |
 
-- **192 levels across 4 worlds** — *Hell's Cellar*, *Hell Data Center* (portals, conveyor buses, firewall lasers), *Circuit Board* (copper traces, overheating chips, cooling fans), and *Root #* (kernel-space inverted palette, inter-act story beats, rematches, and the `sudo halt -p` finale), plus **Endless & Daily** modes with 12 procedural trap-room templates and mutators.
+- **192 levels across 4 worlds** — *Hell's Cellar*, *Hell Data Center* (portals, conveyor buses, firewall lasers), *Circuit Board* (copper traces, overheating chips, cooling fans), and *Root #* (kernel-space inverted palette, inter-act story beats, rematches, and the `sudo halt -p` finale), plus **Endless & Daily** modes with 14 procedural trap-room templates and mutators.
 - **Custom Hell-CRT pixel renderer** — 256×144 playfield rendered in code with dithered fire swirls, autotiled gold masonry, scanlines, and vignette (`TrapInvisibilityTest` enforces trap indistinguishability).
 - **Build & test** — `./gradlew assembleDebug` and `./gradlew testDebugUnitTest` (Robolectric screenshot tests + physics bot solving every level).
 - **License** — [MIT](LICENSE); pixel font [Silkscreen](https://github.com/googlefonts/silkscreen) under SIL OFL 1.1 (`licenses/`).
@@ -23,7 +23,7 @@ A 192-level troll platformer for Android with a custom Hell-CRT pixel renderer �
 - **48 Level** in Welt 2 „Höllen-Rechenzentrum“ (Schicht 2: Netzwerk und Server), wieder drei Akte à 16: **Handshake** (die besten Nerd-Witze von Hello World bis 404, erste Portale, der DNS-Trick), **Traffic** (Förderbänder als Datenbus und Laser als Firewall, erst einzeln, dann mit Portalen und Klassikern) und **Root** (Kombinationen, drei Meta-Twists in neuer Verkleidung: Replay-Angriff, Pause als Lösung, Lag-Spitze; ein Level mit Schütteln; Finale „shutdown -h now“, bei dem Mephi nach Schicht 3 flieht).
 - **48 Level** in Welt 3 „Platine“ (Schicht 3: Hardware, grünes Board in Akt 1 und 2, blaues in Akt 3), drei Akte à 16: **Stromkreise** (Kupferbahnen, Schaltknöpfe, Takte, Leiterbahnen unter Strom, Mephi kappt den Strom unter dir, Bit-Flip), **Überhitzung** (Herdplatten, Chips unter Last, Kühlkörper, übertakteter Boden, Schmelzplatten, dann mit den Stromkreisen kombiniert) und **Lüfter** (Aufwind, Seitenwind, Gegenwind im Takt, Schubumkehr, Kombinationen; Finale in drei Stufen: Selbsttest, Boot-Reihenfolge, BIOS-Setup). Meta-Twists: falsche Tür, verkehrter Monitor, Bildrollen.
 - **48 Level** in Welt 4 „Root #“ (Schicht 4: Kernel-Space, invertierte Crimson-Palette), drei Akte à 16: **Kernel Panic** (`kill -9 mephi`), **Root Shell** (`rm -rf /mephi`) und **Ring Zero** (`sudo halt -p` in zwei Räumen). Alle Mechaniken aus Welt 1–3 werden eskaliert, mit Revanchen, Bluffs und Story-Beats zwischen den Akten. Nach 4-48 folgt das echte Terminal-Ende.
-- **Endlos & Tageslauf:** Nach den 192 Kampagnen-Leveln schalten sich Endlos-Modus und täglicher Lauf frei — gespeist aus den Einzelraum-Leveln plus 12 prozeduralen Fallen-Templates und Mutatoren (Spiegel, Turbo, Geist, Bluff, Kopfüber).
+- **Endlos & Tageslauf:** Nach den 192 Kampagnen-Leveln schalten sich Endlos-Modus und täglicher Lauf frei — gespeist aus den Einzelraum-Leveln plus 14 prozeduralen Fallen-Templates und Mutatoren (Spiegel, Turbo, Geist, Bluff, Kopfüber).
 - **V2:** Revanche-Runden im selben Raum mit neuem Blatt, Bluff-Karten, die Karten Strg+Z und Verfolger, Tipps für Festgefahrene (siehe „Revanche-Runden“ unten) und kurze Story-Beats zwischen den Akten. Der Stand davor ist als `V1` getaggt.
 - **Mephi** im goldenen Rahmen mit fünf Stimmungen (lauert, lacht, schmollt, entsetzt). Er kommentiert jeden Tod und jede Falle, auf Deutsch oder Englisch je nach Gerätesprache.
 - **Teufelskarten:** Jede Falle wird als Karte ausgespielt, die aus Mephis Rahmen ins Bild fliegt. Gefundene Karten landen im Album, zusammen mit einem Zähler, wie oft sie dich erwischt haben.
@@ -80,7 +80,7 @@ app/src/main/java/com/robinrehbein/beveldevil/
 │   ├── World2*.kt   Die 48 Level von Welt 2 (Part1–Part3: Handshake, Traffic, Root) und Bau-Helfer (Racks, LEDs)
 │   ├── World3*.kt   Die 48 Level von Welt 3 (Part1–Part3: Stromkreise, Überhitzung, Lüfter) und Bau-Helfer (Brücken, Leiterbahnen)
 │   ├── World4*.kt   Die 48 Level von Welt 4 (Part1–Part3: Kernel Panic, Root Shell, Ring Zero)
-│   ├── Endless.kt   Endlos- & Tageslauf, Mutatoren und 12 prozedurale Fallen-Templates
+│   ├── Endless.kt   Endlos- & Tageslauf, Mutatoren und 14 prozedurale Fallen-Templates
 │   ├── Intro.kt     Boot-Log, Story-Seiten, Akt-Beats und finales Terminal-Ende
 │   ├── World.kt     Physik, Kollision, Fallen (ein Versuch)
 │   ├── Game.kt      Screens, Mephis Stimmung, Karten, Fortschritt
