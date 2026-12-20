@@ -124,4 +124,4 @@ Wenn du bewusst auch Kinder erreichen willst, die Altersgruppen „6 bis 8“ us
 | Speicherung | lokale SharedPreferences (Fortschritt, Einstellungen) |
 | Ausrichtung | Querformat (`sensorLandscape`) |
 | Sprachen | Deutsch und Englisch, nach Gerätesprache |
-| Inhalt | 144 Level in drei Welten (Höllenkeller, Höllen-Rechenzentrum, Platine) |
+| Inhalt | 192 Level in vier Welten (Höllenkeller, Höllen-Rechenzentrum, Platine, Root #) + Endlos- & Tageslauf |

@@ -78,7 +78,7 @@ data class TemplateResult(
 )
 
 /**
- * Six parameterized 32x18 Level-Devil-style procedural templates for Endless mode.
+ * Twelve parameterized 32x18 procedural trap-room templates for Endless mode.
  * Spawns and doors always stay at `row <= 14` outside touch-control regions, and every
  * template includes at least two real traps so naive runs never win and slop holds.
  */

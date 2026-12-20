@@ -20,7 +20,7 @@ object World4Part1 {
                 trap(PastX(13.0f), Play(Card.HEADBUTT), Fall('h'), say("The ceiling drops right after you land.", "Die Decke fällt direkt nach deiner Landung.")),
                 trap(PastX(21.5f), Fall('b'), say("Second pit. Same contract.", "Zweite Grube. Gleicher Vertrag.")),
             ),
-            hint = T("Hop the first pit, stop short to let the ceiling block drop, jump over it, and clear the second pit.", "Spring über die erste Grube, warte kurz auf den fallenden Deckenblock, spring drüber und über die zweite Grube."),
+            hint = T("Clear the opening gap, pause until the overhead slab crashes down, vault it, and leap the final chasm.", "Hüpf über die Lücke am Anfang, lass den Block von oben einschlagen, klettere drüber und spring über den letzten Abgrund."),
             rematch = listOf(
                 Round(
                     T("Same shell. Different permissions.", "Gleiche Shell. Andere Rechte."),
@@ -54,7 +54,7 @@ object World4Part1 {
                 trap(Zone(10.5f, 8f, 14f, 11.5f), Play(Card.STALKER), Chase('W', 5.0f, left = 10f, right = 0f), say("Write lock sliding in from the right.", "Schreibsperre rutscht von rechts rein.")),
                 trap(PastX(21f), Play(Card.SPIKE_SEED), Show('s'), say("Execute bit set ahead of you.", "Execute-Bit direkt vor dir gesetzt.")),
             ),
-            hint = T("Climb the left stairs, hop over the sliding spike block as it rushes left, then jump immediately past the hidden spike.", "Klettere links die Stufen hoch, spring über den heranrutschenden Stachelblock und hüpf drüben über den versteckten Stachel."),
+            hint = T("Climb the left stairs, hop over the sliding spike block as it rushes left, then jump immediately past the hidden spike.", "Nimm links die Treppe, hüpf über die heranrasende Stachelwand und spring direkt danach über den verborgenen Dorn."),
         ) {
             border(); floor()
             fill(6..8, 13..14)
@@ -72,7 +72,7 @@ object World4Part1 {
                 trap(PastX(9.0f), Play(Card.HEADBUTT), Fall('h'), say("Low clearance. Now zero clearance.", "Niedrige Decke. Jetzt gar keine mehr.")),
                 trap(Touch('c'), Play(Card.CRUMBLE), Fall('c'), say("Temporary bridge unlinked.", "Temporäre Brücke ausgehängt."), delay = 0.50f),
             ),
-            hint = T("Stop at the tunnel entrance to let the ceiling block slam down, hop onto and over it, then sprint across the crumbling bridge.", "Halt am Tunneleingang kurz an, bis der Deckenblock fällt, spring drüber und renn ohne Halt über die bröckelnde Brücke."),
+            hint = T("Wait at the tunnel mouth until the heavy slab slams down, climb past it, and dash across the collapsing planks.", "Warte vor dem Tunnel, bis der schwere Block aufsetzt, steig hinüber und flitz über den nachgebenden Steg."),
         ) {
             border(); floor()
             fill(8..19, 1..9)
@@ -108,7 +108,7 @@ object World4Part1 {
             traps = listOf(
                 trap(Zone(20.5f, 4f, 24f, 7.5f), Play(Card.COLLAPSE), Fall('p'), say("Target missing on the upper rail.", "Ziel auf dem oberen Gleis fehlt.")),
             ),
-            hint = T("Take the floor portal onto the upper rail, jump over the decoy portal that loops you back, and hop the opening pit.", "Nimm das Bodenportal nach oben, spring über das Rückschleifen-Portal und über die letzte Grube."),
+            hint = T("Take the floor portal onto the upper rail, jump over the decoy portal that loops you back, and hop the opening pit.", "Betritt das Portal unten, überspring die Rückschleife oben und setz über den offenen Spalt vor dem Ziel."),
             rematch = listOf(
                 Round(
                     T("Symlink repointed. Check the landing.", "Symlink umgebogen. Achte auf die Landung."),
@@ -165,14 +165,14 @@ object World4Part1 {
             ),
             traps = listOf(
                 trap(After(0.35f), Power('f', true)),
-                trap(Pressed('1'), Play(Card.SHORT_CIRCUIT), Power('f', false), say("Port 443 open for three seconds. Run.", "Port 443 drei Sekunden offen. Lauf.")),
+                trap(Pressed('1'), Play(Card.SHORT_CIRCUIT), Power('f', false), say("Port 443 briefly unblocked. Hurry.", "Port 443 kurz offen. Beeilung.")),
                 trap(Pressed('1'), Power('f', true), delay = 3.5f),
                 trap(Pressed('1', 2), Power('f', false)),
                 trap(Pressed('1', 2), Power('f', true), delay = 3.5f),
                 trap(Pressed('1', 3), Power('f', false)),
                 trap(Pressed('1', 3), Power('f', true), delay = 3.5f),
             ),
-            hint = T("Jump left onto the shelf behind you to drop the first laser, sprint through, and time the second laser gate.", "Spring links auf den Sims hinter dir für den ersten Laser, sprinte durch und pass den zweiten Laser ab."),
+            hint = T("Hop backward onto the high left ledge to disable laser one, sprint past it, and wait out the second beam.", "Hüpf rückwärts auf den Sims zum Ausschalten des ersten Strahls, lauf durch und pass den zweiten Takt ab."),
         ) {
             border(); floor()
             fill(1..4, 13..13)
@@ -369,7 +369,7 @@ object World4Part1 {
                 trap(AtDoor, FakeWin(FakeEnd.CLEAR, null, DoorTo(26, 8, 18f), say("Congratulations! Just kidding. Real exit upstairs.", "Glückwunsch! Nur Spaß. Echter Ausgang oben."))),
                 trap(Zone(15.5f, 4f, 22f, 9.5f), Play(Card.SPIKE_SEED), Show('s'), say("And one last pin on the upper floor.", "Und noch ein Stachel im Obergeschoss.")),
             ),
-            hint = T("The first door is a fake clear screen: once it spits you out, climb the stairs on the left and hop the hidden spike upstairs.", "Die erste Tür ist ein gefälschter Ziel-Screen: Klettere danach links die Stufen hoch und spring oben über den Stachel."),
+            hint = T("The first door is a fake clear screen: once it spits you out, climb the stairs on the left and hop the hidden spike upstairs.", "Das erste Tor tarnt sich als Zielbildschirm: danach westwärts hochklettern und oben dem versteckten Dorn ausweichen."),
         ) {
             border(); floor()
             fill(8..10, 13..13)
@@ -390,7 +390,7 @@ object World4Part1 {
                 Laser('L', from = roomX(1, 11) to 1, to = roomX(1, 11) to 14, on = 0.9f, off = 1.6f),
             ),
             traps = listOf(
-                trap(Zone(11.5f, 6f, 15.5f, 9f), Play(Card.BACKDRAFT), FanSet('f', 9.5f), say("Overspeed engaged. Step off quickly.", "Überdrehzahl aktiv. Schnell raus aus dem Schacht.")),
+                trap(Zone(11.5f, 6f, 15.5f, 9f), Play(Card.BACKDRAFT), FanSet('f', 9.5f), say("RPM limit removed. Enjoy the ceiling.", "Drehzahllimit aus. Grüß die Decke.")),
                 trap(AtDoor, Play(Card.GRAND_FINALE), Extend(into = 1, top = 6, bottom = 7, warn = 0.6f, door = roomX(1, 28) to 14,
                     line = T("sudo: wrong password. Next room.", "sudo: Falsches Passwort. Nächster Raum."))),
                 trap(PastX(roomX(1, 12.0f)), Play(Card.DEVIL_SAW), PathSaw(3.6f, roomX(1, 20.5f) to 14.5f, roomX(1, 13.5f) to 14.5f, r = 0.55f), say("Kernel panic: deploying root saw.", "Kernel Panic: Root-Säge aktiviert.")),

@@ -18,7 +18,7 @@ object World4Part2 {
                 trap(PastX(5.5f), Play(Card.UPSIDE_DOWN), Gravity(true), say("Up first. Don't get comfortable on the ceiling.", "Erst nach oben. Mach es dir dort nicht bequem.")),
                 trap(PastX(15.5f), Gravity(false)),
             ),
-            hint = T("Flip to the ceiling over the floor spikes, hop the ceiling spike, drop onto the center island, and jump the exit pit.", "Dreh dich über die Bodenstacheln an die Decke, spring über den Deckenstachel, lande auf der Insel und spring über die Grube."),
+            hint = T("Invert gravity to clear the spike floor, vault the hanging needle above, land mid-room, and leap the final chasm.", "Kehr die Schwerkraft um, hüpf oben über den einzelnen Dorn, lande mittig und setz über den letzten Abgrund."),
         ) {
             border(); floor()
             fill(8..16, 14..14, '^')
@@ -39,7 +39,7 @@ object World4Part2 {
                 trap(Zone(14.0f, 5f, 18.0f, 9.5f), Play(Card.COLLAPSE), Fall('a'), say("Middle plank unlinked in background.", "Mittelplanke im Hintergrund abgetrennt.")),
                 trap(Touch('c'), Play(Card.CRUMBLE), Fall('c'), say("Exit shelf expires on touch.", "Ausgangssteg verfällt bei Berührung."), delay = 0.34f),
             ),
-            hint = T("Take the floor portal onto the upper deck, jump the collapsing gap, hop over the loop-back portal, and sprint across the crumbling exit.", "Nimm das Bodenportal aufs obere Deck, spring über die Lücke und das Rückschleifen-Portal und renn über die bröckelnde Planke."),
+            hint = T("Warp upstairs, jump the opening void, skip the return portal, and race off the fragile ledge before it drops.", "Warpe aufs Oberdeck, überspring das Loch und die Rückschleife und renn flott über das brüchige Brett."),
         ) {
             border(); floor()
             fill(11..15, 9..14)
@@ -63,7 +63,7 @@ object World4Part2 {
             ),
             traps = listOf(
                 trap(After(0.35f), Power('L', true)),
-                trap(Pressed('1'), Play(Card.SHORT_CIRCUIT), Power('L', false), say("Cron window open. Three seconds to clear.", "Cron-Fenster offen. Drei Sekunden zum Durchsprinten.")),
+                trap(Pressed('1'), Play(Card.SHORT_CIRCUIT), Power('L', false), say("Cron window open. Three seconds, no extensions.", "Cron-Fenster offen. Drei Sekunden, keine Verlängerung.")),
                 trap(Pressed('1'), Power('L', true), delay = 3.4f),
                 trap(Pressed('1', 2), Power('L', false)),
                 trap(Pressed('1', 2), Power('L', true), delay = 3.4f),
@@ -92,7 +92,7 @@ object World4Part2 {
                         trap(Pressed('1', 5), Power('L', false)),
                         trap(Pressed('1', 5), Power('L', true), delay = 3.6f),
                         trap(PastX(14.5f), Play(Card.BACKDRAFT), Belt('b', -4.2f)),
-                        trap(PastX(22.5f), Play(Card.STALKER), Chase('W', 4.4f, left = 8f, right = 0f), say("Added a headwind and a sliding blocker.", "Gegenwind und rutschenden Block ergänzt.")),
+                        trap(PastX(22.5f), Play(Card.STALKER), Chase('W', 4.4f, left = 8f, right = 0f), say("Belt jammed backward. Plus a sliding blocker.", "Band auf Rückwärtsgang. Dazu ein rutschender Block.")),
                     ),
                 ) {
                     fill(14..20, 15..17, 'b')
@@ -119,7 +119,7 @@ object World4Part2 {
                 trap(PastX(15.5f), Play(Card.DEVIL_SAW), PathSaw(4.2f, 23f to 14.5f, 16.5f to 14.5f, r = 0.55f), say("Spinning blade dumped onto the runway.", "Kreissäge direkt auf die Bahn geworfen.")),
                 trap(PastX(22.5f), Play(Card.COLLAPSE), Fall('q')),
             ),
-            hint = T("Hop over the hot plates onto the heatsink, jump the opening pit, hop over the patrolling saw, and jump the exit pit.", "Spring über die heißen Platten auf den Kühlkörper, über die erste Grube, über die Säge und über die letzte Grube."),
+            hint = T("Skip the scorching tiles onto the cooler, clear the hole, vault the roving blade, and leap the last opening.", "Meide die glühenden Felder bis zum Kühler, nimm das Loch, hüpf über das Sägeblatt und über den Schlussspalt."),
         ) {
             border(); floor()
             fill(6..10, 15..17, 'h')
@@ -161,7 +161,7 @@ object World4Part2 {
                 trap(Zone(13.0f, 4f, 18.5f, 8.5f), Play(Card.DEVIL_SAW), PathSaw(4.4f, 21f to 7.5f, 14.5f to 7.5f, r = 0.55f), say("Upper pipe comes with rotary cutters.", "Das obere Rohr hat Kreissägen.")),
                 trap(Zone(17.5f, 4f, 22.5f, 8.5f), PathSaw(4.2f, 26f to 7.5f, 20f to 7.5f, r = 0.55f)),
             ),
-            hint = T("Ride the fan up, step right before the ceiling spikes, and hop cleanly over both patrolling saws on the upper deck.", "Fahr mit dem Lüfter hoch, tritt rechtzeitig nach rechts aus dem Schacht und überspring oben beide Sägen."),
+            hint = T("Take the updraft upward, bail rightward away from the ceiling needles, and clear both blades overhead.", "Lass dich vom Aufwind tragen, verlass den Schacht rechtzeitig und nimm oben beide rotierenden Klingen."),
         ) {
             border(); floor()
             fill(10..12, 1..1, 'v')
@@ -177,7 +177,7 @@ object World4Part2 {
                 trap(PastX(7.5f), Play(Card.TWISTED), Swap(true), say("Steering inverted and locked.", "Lenkung invertiert und gesperrt.")),
                 trap(PastX(24.0f), Swap(false)),
             ),
-            hint = T("Hold left to move right once controls invert, hop up onto the raised center bridge, and jump across the second pit.", "Halte links zum Rechtslaufen nach der Umkehr, spring auf die erhöhte Mittelbrücke und über die zweite Grube."),
+            hint = T("Press left to advance rightward after steering swaps, step onto the raised span, and clear the far gap.", "Drück nach links für Rechtslauf, erklimm die erhöhte Mittelplattform und überspring die zweite Lücke."),
             rematch = listOf(
                 Round(
                     T("Deadlock resolved. Ceiling wasn't.", "Deadlock gelöst. Die Decke nicht."),
@@ -247,7 +247,7 @@ object World4Part2 {
                 trap(PastX(18.5f), Gravity(false)),
                 trap(PastX(19.0f), Play(Card.DEVIL_SAW), PathSaw(3.8f, 26f to 20.5f, r = 0.55f), say("Floor blade waiting at your landing zone.", "Unten wartet schon die Klinge auf deine Landung.")),
             ),
-            hint = T("Flip onto the ceiling over the floor wall, hop the ceiling spike, drop back down, and jump over the saw guarding the door.", "Dreh dich über die Mauer an die Decke, spring über den Deckenstachel, falle runter und überspring die Säge vor der Tür."),
+            hint = T("Ride the ceiling past the inner wall, dodge the overhead spike, drop down, and leap the patrolling floor blade.", "Wandere kopfüber über die Mauer, hüpf um den Dorn an der Decke herum, lande und meide die Bodensäge."),
         ) {
             border(); floor()
             fill(11..15, 7..14)
@@ -306,7 +306,7 @@ object World4Part2 {
                 Pad('1', at = 2 to 12),
             ),
             traps = listOf(
-                trap(Pressed('1'), Play(Card.BIT_FLIP), BitFlip('w', 'a'), Clock('a', on = 4.2f, off = 60f), say("Paging started. Time both blinking bridges.", "Auslagerung aktiv. Pass beide Blink-Brücken ab.")),
+                trap(Pressed('1'), Play(Card.BIT_FLIP), BitFlip('w', 'a'), Clock('a', on = 4.2f, off = 60f), say("Paging enabled. Bridges on borrowed time.", "Auslagerung aktiv. Brücken auf Pump.")),
                 trap(Pressed('1', 2), Clock('a', on = 4.2f, off = 60f)),
                 trap(Pressed('1', 3), Clock('a', on = 4.2f, off = 60f)),
                 trap(Pressed('1', 4), Clock('a', on = 4.2f, off = 60f)),
@@ -355,11 +355,11 @@ object World4Part2 {
                 Fan('f', at = 15 to 15, dir = Dir.UP, reach = 10, speed = 7.5f, width = 3),
             ),
             traps = listOf(
-                trap(PastX(6.5f), Play(Card.OVERCLOCKED), HeatSpike('h', 0.4f), say("Floor heating up. Aim for the fan.", "Boden heizt auf. Kurs auf den Lüfter.")),
-                trap(Zone(14.5f, 5f, 18.5f, 8.5f), Play(Card.THROTTLE), FanSet('f', 9.5f), say("Updraft maxed. Step onto the ledge fast.", "Aufwind auf Maximum. Schnell auf den Sims.")),
+                trap(PastX(6.5f), Play(Card.OVERCLOCKED), HeatSpike('h', 0.4f), say("Floor hit operating temperature. Mind your soles.", "Boden auf Betriebstemperatur. Schade um die Sohlen.")),
+                trap(Zone(14.5f, 5f, 18.5f, 8.5f), Play(Card.THROTTLE), FanSet('f', 9.5f), say("Fan stuck at 100%. Hope you packed a helmet.", "Lüfter klemmt auf 100 %. Ich hoffe, du hast einen Helm.")),
                 trap(Zone(18.0f, 4f, 22.0f, 8.5f), Play(Card.DEVIL_SAW), PathSaw(4.4f, 24f to 7.5f, 18.5f to 7.5f, r = 0.55f)),
             ),
-            hint = T("Hop over the hot plates onto the heatsink, ride the fan up, and jump over the patrolling saw on the upper ledge.", "Spring über die heißen Platten auf den Kühlkörper, fahr mit dem Lüfter hoch und spring oben über die Säge."),
+            hint = T("Vault the sizzling plates to the heatsink, ascend the air shaft, and leap over the upper saw.", "Überspring die Gluthitze bis zur Kühlfläche, steig im Luftschacht auf und nimm oben die Kreissäge."),
             rematch = listOf(
                 Round(
                     T("Privilege revoked at the exit.", "Rechte am Ausgang entzogen."),
@@ -368,7 +368,7 @@ object World4Part2 {
                         trap(PastX(6.5f), Play(Card.OVERCLOCKED), HeatSpike('h', 0.4f)),
                         trap(Zone(14.5f, 5f, 18.5f, 8.5f), Play(Card.THROTTLE), FanSet('f', 9.5f)),
                         trap(Zone(18.0f, 4f, 22.0f, 8.5f), Play(Card.DEVIL_SAW), PathSaw(4.4f, 24f to 7.5f, 18.5f to 7.5f, r = 0.55f)),
-                        trap(Zone(21.5f, 4f, 25.0f, 8.5f), Play(Card.SPIKE_SEED), Show('s'), say("Exit clearance denied. Jump it.", "Ausgangsfreigabe verweigert. Drüberspringen.")),
+                        trap(Zone(21.5f, 4f, 25.0f, 8.5f), Play(Card.SPIKE_SEED), Show('s'), say("Exit clearance revoked. Watch your step.", "Ausgangsfreigabe entzogen. Pass auf deine Füße auf.")),
                     ),
                 ) {
                     put(26, 7, 's')
@@ -391,11 +391,11 @@ object World4Part2 {
                 Portal('A', from = 12 to 14, to = 15 to 6),
             ),
             traps = listOf(
-                trap(PastX(6.5f), Play(Card.TWISTED), Swap(true), say("Kernel param flipped. Hold left to reach the portal.", "Kernel-Wert gekippt. Links halten fürs Portal.")),
+                trap(PastX(6.5f), Play(Card.TWISTED), Swap(true), say("Kernel param flipped. Good luck steering.", "Kernel-Wert gekippt. Viel Spaß beim Lenken.")),
                 trap(Touch('c'), Play(Card.CRUMBLE), Fall('c'), say("Upper bridge isn't staying for long.", "Die obere Brücke bleibt nicht lang."), delay = 0.50f),
                 trap(Zone(25.5f, 4f, 29f, 7.5f), Swap(false)),
             ),
-            hint = T("Hold left to move right into the floor portal, then keep holding left to sprint across the crumbling upper bridge.", "Halte links, um nach rechts ins Portal zu laufen, und sprinte oben weiter über die bröckelnde Brücke."),
+            hint = T("Reversed keys take you into the warper; stay on the throttle over the crumbling catwalk upstairs.", "Mit gedrehter Lenkung ins Portal fahren und oben zügig über die nachgebende Brücke spurten."),
         ) {
             border(); floor()
             fill(14..18, 7..14)

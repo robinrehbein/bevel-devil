@@ -21,17 +21,8 @@ class PlayedCardsFireTest {
      * avoid, so only a mistake plays it. Level design, not engine; they stay listed here until the level is reworked.
      */
     private val expectedFailures = setOf(
-        // Night Shift, rematch: Airborne(3, 8.5) plays SINKING on whoever hops in the first stretch; the clean run walks it
-        "1-17-2",
-        // Carpentry: Touch('b') plays GHOST_BLOCK on whoever jumps into the hidden knot; the clean run never bonks it
-        "1-23-1",
         // Security Audit, rematch: Touch('a') plays SINKING on stone 1, which the clean run hops
         "2-41-2",
-        // Privilege Escalation: Landed(27, 30) plays CRUMBLE after 0.9 s, but the clean run is through the door first
-        // (World.sprung records a trap only once its actions have run)
-        "2-46-1",
-        // Relay Race, rematch: Touch('k') plays COLLAPSE on the heatsink, which the clean run hops
-        "3-21-2",
     )
 
     private fun plays(t: Trap) = t.actions.flatMap { it.flat() }.any { it is Action.Play }
