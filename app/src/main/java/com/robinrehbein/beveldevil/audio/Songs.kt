@@ -18,6 +18,7 @@ object Songs {
             Tune.WORLD2 -> world2()
             Tune.WORLD3 -> world3()
             Tune.WORLD4 -> world4()
+            Tune.RING_ZERO -> ringZero()
         }
     }
 
@@ -164,6 +165,60 @@ object Songs {
                 Channel(Wave.KICK, bars(2, "X . . . . . . . X . . . . . . .") + bars(22, "X . . x X . . . X . x . X . . ."), 0.85f),
                 Channel(Wave.SNARE, bars(2, Q) + bars(22, "- . . . x . . . - . . . x . x ."), 0.38f),
                 Channel(Wave.HAT, bars(24, "x x x . x x x . x x x . x x x X"), 0.26f),
+            ),
+        )
+    }
+
+    /** World 4 Act 3, Ring Zero: F# minor Phrygian boss finale with a dark reprise of Mephi's theme. 24 bars at 144 bpm. */
+    private fun ringZero(): Song {
+        val pA = "F#m F#m G F#m F#m Bm C# F#m"
+        val pB = "F#m F#m D C# F#m F#m Bm C#"
+        val pC = "F#m D G F#m Bm D C# C#"
+        val p = "$pA $pB $pC"
+        val arp = "0 2 3 2 1 2 4 3 0 2 5 4 3 2 1 -"
+        val leadA = listOf(
+            "F#4 . . . - . F#4 . A4 . . . G#4 . - .",
+            "F#4 . . . C#5 . . . B4 . A4 . G#4 . - .",
+            "G4 . . B4 . . D5 . . . B4 . G4 . - .",
+            "F#4 . . A4 . . C#5 . . . . . - . - .",
+            "F#5 . . . C#5 . . . A4 . . . F#4 . - .",
+            "B4 . . D5 . . F#5 . . . D5 . B4 . - .",
+            "C#5 . . F5 . . G#5 . . . F5 . C#5 . - .",
+            "F#5 . . . C#5 . A4 . F#4 . . . - . - .",
+        )
+        // Mephi's Title/World 1 motif transposed to F# minor for the Ring Zero showdown
+        val melodyB = listOf(
+            "F#4 . . A4 . . C#5 . . B4 A4 . G#4 . - .",
+            "F#4 . . - F#4 G#4 A4 . C#5 . . . . . - .",
+            "D5 . . C#5 . . B4 . A4 . . F#4 . . - .",
+            "F4 . G#4 . B4 . C#5 . F5 . . . D5 C#5 B4 G#4",
+            "C#5 . C#5 . C#5 B4 A4 . G#4 . F#4 . G#4 . A4 .",
+            "F#4 . . . - . F#4 A4 C#5 . B4 . A4 . G#4 .",
+            "B4 . D5 . F#5 . . . E5 . D5 . B4 . - .",
+            "C#5 . . F5 . . G#5 . . . F#5 . . F5 . -",
+        )
+        val leadC = listOf(
+            "F#5 . F#5 . E5 D5 C#5 . A4 . C#5 . F#5 . - .",
+            "A5 . . F#5 . . D5 . . . F#5 . A5 . - .",
+            "G5 . . D5 . . B4 . G5 . . F#5 . D5 . -",
+            "F#5 . . C#5 . . A4 . C#5 . . . F#5 . - .",
+            "B5 . . F#5 . . D5 . B4 . D5 . F#5 . - .",
+            "A5 . . F#5 . . D5 . F#5 . . . A5 . - .",
+            "G#5 . . F5 . . C#5 . G#5 . . F5 . C#5 . .",
+            "C#5 . F5 . G#5 . C#6 . B5 . G#5 . F5 . - .",
+        )
+        val bass = gen(p, "0 0 3 . 0 . 2 0 3 . 0 . 2 1 0 -", 2)
+        val quick = Adsr(0.001f, 0.035f, 0.35f, 0.02f)
+        return Song(
+            144, listOf(
+                Channel(Wave.TRI, bars(24, hold("F#2")), 0.24f, Adsr(0.3f, 0f, 1f, 0.3f), tremolo = 0.25f),
+                Channel(Wave.SAW, bass, 0.50f, Adsr(0.002f, 0.045f, 0.65f, 0.025f), lp = 0.42f),
+                Channel(Wave.PULSE, gen(p, arp, 4), 0.22f, quick, duty = 0.125f, pwm = 0.10f),
+                Channel(Wave.PULSE, bars(8, Q) + gen("$pB $pC", rot(arp, 3), 4), 0.10f, quick, duty = 0.125f),
+                Channel(Wave.PULSE, leadA + melodyB + leadC, 0.38f, Adsr(0.003f, 0.08f, 0.65f, 0.06f), duty = 0.25f, vibrato = 0.22f),
+                Channel(Wave.KICK, bars(2, "X . . . . . . . X . . . . . x .") + bars(22, "X . . x X . x . X . . x X . . ."), 0.85f),
+                Channel(Wave.SNARE, bars(2, Q) + bars(22, "- . . . X . . . - . . . X . x ."), 0.38f),
+                Channel(Wave.HAT, bars(8, "x . x . x . x . x . x . x . x X") + bars(16, "x x X . x x X . x x X . x x X x"), 0.24f),
             ),
         )
     }

@@ -5,58 +5,21 @@ import android.media.AudioFormat
 import android.media.AudioTrack
 import com.robinrehbein.beveldevil.game.Audio
 import com.robinrehbein.beveldevil.game.Sound
-import java.util.concurrent.ConcurrentHashMap
+import java.util.EnumMap
+import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.random.Random
 
-/** Chiptune sound effects synthesized on a background thread at startup, so the app ships no audio files and never blocks launch. */
-class Sfx(private val enabled: () -> Boolean) : Audio {
-    private val rate = 22050
-    private val tracks = ConcurrentHashMap<Sound, AudioTrack>()
-    @Volatile private var released = false
-
-    init {
-        Thread({
-            runCatching {
-                for (s in Sound.entries) {
-                    if (released) break
-                    val t = track(synth(s))
-                    if (released) runCatching { t.release() } else tracks[s] = t
-                }
-            }
-        }, "sfx-init").start()
-    }
-
-    override fun play(sound: Sound) {
-        if (released || !enabled()) return
-        val t = tracks[sound] ?: return
-        runCatching {
-            if (t.playState == AudioTrack.PLAYSTATE_PLAYING) t.stop()
-            t.reloadStaticData()
-            t.play()
-        }
-    }
-
-    fun release() {
-        released = true
-        tracks.values.forEach { runCatching { it.release() } }
-        tracks.clear()
-    }
-
-    private fun track(pcm: ShortArray): AudioTrack {
-        val t = AudioTrack.Builder()
-            .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
-            .setAudioFormat(AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_16BIT).setSampleRate(rate).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
-            .setBufferSizeInBytes(pcm.size * 2)
-            .setTransferMode(AudioTrack.MODE_STATIC)
-            .build()
-        t.write(pcm, 0, pcm.size)
-        return t
-    }
+/** Pure-Kotlin chiptune SFX synthesizer, kept separate from [AudioTrack] so unit tests can inspect waveforms directly. */
+internal object SfxSynth {
+    const val RATE = 22050
+    private const val SQUARE = 0
+    private const val TRI = 1
+    private const val NOISE = 2
 
     private class Voice(val from: Float, val to: Float, val start: Float, val len: Float, val wave: Int, val vol: Float)
 
-    private fun synth(s: Sound): ShortArray {
+    fun synth(s: Sound): ShortArray {
         val v = when (s) {
             Sound.JUMP -> listOf(Voice(320f, 720f, 0f, 0.11f, SQUARE, 0.35f))
             Sound.LAND -> listOf(Voice(160f, 70f, 0f, 0.05f, NOISE, 0.25f))
@@ -77,20 +40,20 @@ class Sfx(private val enabled: () -> Boolean) : Audio {
             Sound.BONUS -> listOf(587f, 784f, 1175f).mapIndexed { i, f -> Voice(f, f, i * 0.07f, 0.13f, SQUARE, 0.3f) }
         }
         val total = v.maxOf { it.start + it.len }
-        val out = FloatArray((total * rate).toInt() + 1)
+        val out = FloatArray((total * RATE).toInt() + 1)
         val rnd = Random(s.ordinal)
         for (voice in v) {
             var phase = 0.0
-            val n = (voice.len * rate).toInt()
-            val off = (voice.start * rate).toInt()
+            val n = (voice.len * RATE).toInt()
+            val off = (voice.start * RATE).toInt()
             var noise = 0f
             for (i in 0 until n) {
                 val k = i.toFloat() / n
                 val f = voice.from + (voice.to - voice.from) * k
-                phase += f / rate
+                phase += f / RATE
                 val x = when (voice.wave) {
                     SQUARE -> if (phase % 1.0 < 0.5) 1f else -1f
-                    TRI -> (4 * kotlin.math.abs(phase % 1.0 - 0.5) - 1).toFloat()
+                    TRI -> (4 * abs(phase % 1.0 - 0.5) - 1).toFloat()
                     else -> { if (i % 3 == 0) noise = rnd.nextFloat() * 2 - 1; noise }
                 }
                 val env = (1f - k) * (1f - exp(-i / 60f))
@@ -99,10 +62,84 @@ class Sfx(private val enabled: () -> Boolean) : Audio {
         }
         return ShortArray(out.size) { (out[it].coerceIn(-1f, 1f) * 32000).toInt().toShort() }
     }
+}
 
-    private companion object {
-        const val SQUARE = 0
-        const val TRI = 1
-        const val NOISE = 2
+/**
+ * Chiptune sound effects synthesized on a background thread at startup, so the app ships no audio files and never
+ * blocks launch. Frequent tactile cues use a 2-track round-robin pool with subtle pitch jitter so rapid repeats
+ * don't pop mid-waveform (21 tracks total, leaving comfortable headroom under Android's 32-track process limit).
+ */
+class Sfx(private val enabled: () -> Boolean) : Audio {
+    private class Pool(val tracks: Array<AudioTrack>) { var next = 0 }
+
+    private val lock = Any()
+    private val pools = EnumMap<Sound, Pool>(Sound::class.java)
+    private val jitterRnd = Random(31)
+    @Volatile private var released = false
+
+    init {
+        Thread({
+            runCatching {
+                for (s in Sound.entries) {
+                    if (released) break
+                    val pcm = SfxSynth.synth(s)
+                    val tracks = Array(poolSize(s)) { track(pcm) }
+                    synchronized(lock) {
+                        if (released) tracks.forEach { runCatching { it.release() } }
+                        else pools[s] = Pool(tracks)
+                    }
+                }
+            }
+        }, "sfx-init").start()
+    }
+
+    override fun play(sound: Sound) {
+        if (released || !enabled()) return
+        synchronized(lock) {
+            if (released) return
+            val pool = pools[sound] ?: return
+            val t = pool.tracks[pool.next]
+            pool.next = (pool.next + 1) % pool.tracks.size
+            runCatching {
+                if (t.playState == AudioTrack.PLAYSTATE_PLAYING) t.stop()
+                t.reloadStaticData()
+                val j = pitchJitter(sound)
+                if (j > 0f) {
+                    val factor = 1f + (jitterRnd.nextFloat() * 2f - 1f) * j
+                    t.setPlaybackRate((SfxSynth.RATE * factor).toInt())
+                }
+                t.play()
+            }
+        }
+    }
+
+    fun release() {
+        synchronized(lock) {
+            released = true
+            pools.values.forEach { pool -> pool.tracks.forEach { runCatching { it.release() } } }
+            pools.clear()
+        }
+    }
+
+    private fun track(pcm: ShortArray): AudioTrack {
+        val t = AudioTrack.Builder()
+            .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
+            .setAudioFormat(AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_16BIT).setSampleRate(SfxSynth.RATE).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
+            .setBufferSizeInBytes(pcm.size * 2)
+            .setTransferMode(AudioTrack.MODE_STATIC)
+            .build()
+        t.write(pcm, 0, pcm.size)
+        return t
+    }
+
+    companion object {
+        private fun isRapidTactile(s: Sound) = when (s) {
+            Sound.JUMP, Sound.LAND, Sound.CLICK, Sound.SWITCH, Sound.BONK -> true
+            else -> false
+        }
+
+        internal fun poolSize(s: Sound): Int = if (isRapidTactile(s)) 2 else 1
+
+        internal fun pitchJitter(s: Sound): Float = if (isRapidTactile(s)) 0.04f else 0f
     }
 }

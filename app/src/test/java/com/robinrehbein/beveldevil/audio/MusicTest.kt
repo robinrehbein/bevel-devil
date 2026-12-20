@@ -1,6 +1,10 @@
 package com.robinrehbein.beveldevil.audio
 
+import com.robinrehbein.beveldevil.game.Audio
+import com.robinrehbein.beveldevil.game.Game
+import com.robinrehbein.beveldevil.game.Sound
 import com.robinrehbein.beveldevil.game.Tune
+import com.robinrehbein.beveldevil.render.MemoryProgress
 import java.io.File
 import kotlin.math.abs
 import org.junit.Test
@@ -51,6 +55,35 @@ class MusicTest {
         assertEquals(69, Tracker.midi("A4"))
         assertEquals(61, Tracker.midi("C#4"))
         assertEquals(58, Tracker.midi("Bb3"))
+    }
+
+    @Test fun ringZeroTuneActivatesOnWorld4Act3() {
+        assertEquals(Tune.WORLD1, Tune.ofLevel(1, 1))
+        assertEquals(Tune.WORLD3, Tune.ofLevel(3, 48))
+        assertEquals(Tune.WORLD4, Tune.ofLevel(4, 1))
+        assertEquals(Tune.WORLD4, Tune.ofLevel(4, 32))
+        assertEquals(Tune.RING_ZERO, Tune.ofLevel(4, 33))
+        assertEquals(Tune.RING_ZERO, Tune.ofLevel(4, 48))
+    }
+
+    @Test fun gameRequestsRingZeroMusicInWorld4Act3() {
+        var lastTune: Tune? = null
+        val spy = object : Audio {
+            override fun play(sound: Sound) {}
+            override fun music(tune: Tune?, duck: Boolean) { lastTune = tune }
+        }
+        val game = Game(MemoryProgress().apply { unlocked = 192; music = true }, spy)
+        game.startLevel(175)
+        game.update(1f / 120f)
+        assertEquals(Tune.WORLD4, lastTune)
+
+        game.startLevel(176)
+        game.update(1f / 120f)
+        assertEquals(Tune.RING_ZERO, lastTune)
+
+        game.startLevel(191)
+        game.update(1f / 120f)
+        assertEquals(Tune.RING_ZERO, lastTune)
     }
 
     /** Exports the loops for listening: build/music. */

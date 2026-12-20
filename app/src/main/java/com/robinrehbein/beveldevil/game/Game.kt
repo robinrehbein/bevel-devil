@@ -516,8 +516,14 @@ class Game(private val progress: Progress, private val audio: Audio, private val
         restartFromPause()
     }
 
-    private fun worldTune(): Tune =
-        Tune.ofWorld(if (mode == GameMode.ENDLESS) endless?.current?.worldNumber ?: 1 else Worlds.of(levelIndex).number)
+    private fun worldTune(): Tune {
+        val run = endless
+        return if (mode == GameMode.ENDLESS && run != null) {
+            Tune.ofLevel(run.current.worldNumber, run.current.localLevel)
+        } else {
+            Tune.ofLevel(Worlds.of(levelIndex).number, Worlds.local(levelIndex))
+        }
+    }
 
     /** The loop for the current screen; levels keep their world's tune across deaths, restarts, act beats and the pause menu. */
     private fun tune(): Tune? = when (screen) {
