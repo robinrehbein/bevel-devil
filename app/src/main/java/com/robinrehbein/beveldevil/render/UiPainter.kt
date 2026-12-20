@@ -432,17 +432,6 @@ class UiPainter(px: Pixels) : Painter(px) {
         }
     }
 
-    private fun wrapFine(text: String, size: Float, maxW: Float): List<String> {
-        val out = ArrayList<String>()
-        var line = ""
-        for (word in text.split(' ')) {
-            val candidate = if (line.isEmpty()) word else "$line $word"
-            if (px.fineWidth(candidate, size) > maxW && line.isNotEmpty()) { out += line; line = word } else line = candidate
-        }
-        if (line.isNotEmpty()) out += line
-        return out
-    }
-
     private fun hyphenate(word: String, size: Float, maxW: Float): List<String> {
         val out = ArrayList<String>()
         var rest = word
@@ -516,7 +505,22 @@ class UiPainter(px: Pixels) : Painter(px) {
         // settle high and to the side of the player, then fade to a ghost: the trap below must stay readable
         val (side, lift) = game.cardSlot()
         val tx = l.fx + 128f + side * CardSlot.SIDE * TS
-        val ty = l.fy + 52f + lift * TS
+        var ty = l.fy + 52f + lift * TS
+        if (l.hud == HudMode.OVERLAY && lift == 0f) {
+            game.bubble?.let { msg ->
+                val bLines = wrap(msg, 5.5f, l.bubble.w - 10f)
+                val bw = bLines.maxOf { max(textWidth(it, 5.5f), px.fineWidth(it, 5.5f)) } + 12f
+                val bh = 6f + bLines.size * 7f
+                val bx0 = l.bubble.x - 5f - bw
+                val bx1 = l.bubble.x - 5f
+                val by1 = l.bubble.y + bh
+                val cardHalfW = 22f * CARD_SCALE
+                val cardHalfH = 30f * CARD_SCALE
+                if (tx + cardHalfW > bx0 && tx - cardHalfW < bx1 && ty - cardHalfH < by1 + 4f) {
+                    ty = min(l.fy + 92f, by1 + 4f + cardHalfH)
+                }
+            }
+        }
         val k = min(1f, f * 1.4f)
         val cx = (sx + (tx - sx) * k) * sc
         val cy = (sy + (ty - sy) * k - sin(k * PI.toFloat()) * 18f) * sc
@@ -623,10 +627,10 @@ class UiPainter(px: Pixels) : Painter(px) {
                 canvas.drawText(title, 0f, 10.6f * sc, text)
                 val rawFlavor = card.flavor.toString()
                 var fs = 3.1f
-                var flavorLines = wrap(rawFlavor, fs, 34f)
-                if (flavorLines.size > 2) {
+                var flavorLines = wrapFine(rawFlavor, fs, 34f)
+                if (flavorLines.size > 2 || flavorLines.any { px.fineWidth(it, fs) > 34f }) {
                     fs = 2.6f
-                    flavorLines = wrap(rawFlavor, fs, 34f)
+                    flavorLines = wrapFine(rawFlavor, fs, 34f)
                 }
                 val step = if (flavorLines.size > 2) 3.2f else 3.7f
                 val startY = if (flavorLines.size > 2) 14.3f else 15.0f

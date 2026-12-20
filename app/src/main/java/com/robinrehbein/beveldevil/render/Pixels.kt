@@ -135,6 +135,18 @@ class Pixels(context: Context) {
         return out
     }
 
+    /** Word-wrap using full-resolution [fineWidth] (avoids integer-px advance rounding at small sizes). */
+    fun wrapFine(text: String, size: Float, maxW: Float): List<String> {
+        val out = ArrayList<String>()
+        var line = ""
+        for (word in text.split(' ')) {
+            val candidate = if (line.isEmpty()) word else "$line $word"
+            if (fineWidth(candidate, size) > maxW && line.isNotEmpty()) { out += line; line = word } else line = candidate
+        }
+        if (line.isNotEmpty()) out += line
+        return out
+    }
+
     fun box(h: Hit, fillColor: Int, hi: Int, shadow: Boolean = true) = box(h.x.toFloat(), h.y.toFloat(), h.w.toFloat(), h.h.toFloat(), fillColor, hi, shadow)
 
     fun box(x: Float, y: Float, w: Float, h: Float, fillColor: Int, hi: Int, shadow: Boolean = true) {
@@ -165,6 +177,7 @@ abstract class Painter(protected val px: Pixels) {
         px.say(s, x, y, size, color, align, shadow)
     protected fun textWidth(s: String, size: Float) = px.textWidth(s, size)
     protected fun wrap(text: String, size: Float, maxW: Float) = px.wrap(text, size, maxW)
+    protected fun wrapFine(text: String, size: Float, maxW: Float) = px.wrapFine(text, size, maxW)
     protected fun box(h: Hit, fillColor: Int, hi: Int, shadow: Boolean = true) = px.box(h, fillColor, hi, shadow)
     protected fun box(x: Float, y: Float, w: Float, h: Float, fillColor: Int, hi: Int, shadow: Boolean = true) = px.box(x, y, w, h, fillColor, hi, shadow)
     protected fun button(h: Hit, label: String, primary: Boolean) = px.button(h, label, primary)
