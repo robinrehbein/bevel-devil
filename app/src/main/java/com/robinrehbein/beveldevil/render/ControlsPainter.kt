@@ -31,12 +31,16 @@ class ControlsPainter {
         val y0 = (c.y / s).roundToInt() * s - r + if (pressed) s else 0f
         val y1 = y0 + 2 * r
         val a = if (pressed) 240 else 135
-        if (pressed) for (k in 3 downTo 1) rect(canvas, x0 - k * 2 * s, y0 - k * 2 * s, x1 + k * 2 * s, y1 + k * 2 * s, GOLD_HI, 16 + (4 - k) * 6)
+        val flip = c.swapped && (dir == Dir.LEFT || dir == Dir.RIGHT)
+        val rim = if (flip) DEVIL_RED else GOLD
+        val rimHi = if (flip) RED_BTN_HI else GOLD_HI
+        val rimLo = if (flip) DEVIL_RED_LO else GOLD_LO
+        if (pressed) for (k in 3 downTo 1) rect(canvas, x0 - k * 2 * s, y0 - k * 2 * s, x1 + k * 2 * s, y1 + k * 2 * s, if (flip) DEVIL_RED else GOLD_HI, 16 + (4 - k) * 6)
         else rect(canvas, x0 + s, y0 + 2 * s, x1 + 2 * s, y1 + 2 * s, INK, 110)
         rect(canvas, x0 - s, y0 - s, x1 + s, y1 + s, INK, a)
-        rect(canvas, x0, y0, x1, y1, GOLD, a)
-        rect(canvas, x0, y0, x1, y0 + s, GOLD_HI, a); rect(canvas, x0, y0, x0 + s, y1, GOLD_HI, a)
-        rect(canvas, x0, y1 - s, x1, y1, GOLD_LO, a); rect(canvas, x1 - s, y0, x1, y1, GOLD_LO, a)
+        rect(canvas, x0, y0, x1, y1, rim, a)
+        rect(canvas, x0, y0, x1, y0 + s, rimHi, a); rect(canvas, x0, y0, x0 + s, y1, rimHi, a)
+        rect(canvas, x0, y1 - s, x1, y1, rimLo, a); rect(canvas, x1 - s, y0, x1, y1, rimLo, a)
         rect(canvas, x0 + 2 * s, y0 + 2 * s, x1 - 2 * s, y1 - 2 * s, INK, a)
         rect(canvas, x0 + 2 * s, y0 + 2 * s, x1 - 2 * s, y1 - 2 * s, if (pressed) PLUM_HI else PLUM, if (pressed) 245 else 150)
         rect(canvas, x0 + 2 * s, y0 + 2 * s, x1 - 2 * s, y0 + 3 * s, PLUM_HI, if (pressed) 0 else 200)
@@ -89,9 +93,10 @@ class ControlsPainter {
             rect(canvas, bx - rr - pad, by - h - pad, bx + rr + pad, by + h + pad, color, alpha)
             disc(canvas, bx - rr, by, h + pad, s, color, alpha); disc(canvas, bx + rr, by, h + pad, s, color, alpha)
         }
-        if (active) cap(3 * s, GOLD_HI, 24)
+        val rim = if (c.swapped) DEVIL_RED else GOLD
+        if (active) cap(3 * s, if (c.swapped) DEVIL_RED else GOLD_HI, 24)
         cap(2 * s, INK, (a * k + 40).toInt().coerceAtMost(200))
-        cap(s, GOLD, (a * k + 60).toInt().coerceAtMost(220))
+        cap(s, rim, (a * k + 60).toInt().coerceAtMost(220))
         cap(0f, if (active) PLUM else INK, if (active) 170 else 90)
         for (d in intArrayOf(-1, 1)) { // small direction chevrons
             val ax = bx + d * (rr + h * 0.35f)
@@ -100,7 +105,7 @@ class ControlsPainter {
         val kx = if (active) c.knobX else bx
         disc(canvas, kx + s, by + 2 * s, kr, s, INK, if (active) 120 else 50)
         disc(canvas, kx, by, kr + s, s, INK, if (active) 230 else 90)
-        disc(canvas, kx, by, kr, s, GOLD, if (active) 255 else 110)
+        disc(canvas, kx, by, kr, s, rim, if (active) 255 else 110)
         disc(canvas, kx, by, kr - 2 * s, s, if (active) PLUM_HI else PLUM, if (active) 255 else 120)
         disc(canvas, kx - s, by - s, kr * 0.35f, s, GOLD_HI, if (active) 230 else 0)
     }

@@ -13,7 +13,7 @@ object DevilQuips {
             listOf(
                 T("Three already? The cellar is warming up.", "Schon drei? Der Keller wird gerade warm."),
                 T("Hell has a welcome mat. You found the spikes.", "Die Hölle hat einen Fußabtreter. Du fandest die Spikes."),
-                T("Three deaths. I've seen sinners do worse.", "Drei Tode. Ich hab schon Sünder mit weniger gesehen."),
+                T("Three deaths. I've seen sinners do worse.", "Drei Tode. Da hab ich schon Schlimmeres gesehen."),
             ),
             listOf(
                 T("Six! Don't worry, I'll keep your spot warm.", "Sechs! Keine Sorge, dein Platz bleibt warm."),
@@ -34,7 +34,7 @@ object DevilQuips {
             ),
             listOf(
                 T("Six! Even the portals feel sorry now.", "Sechs! Sogar die Portale haben Mitleid."),
-                T("Six! Even the server LEDs blinked in pity.", "Sechs! Selbst die Server-LEDs blinken vor Mitleid."),
+                T("Six! That firewall has your MAC address memorized.", "Sechs! Die Firewall kennt deine MAC-Adresse auswendig."),
                 T("Ping: timeout. Pong: you, again.", "Ping: Timeout. Pong: du, schon wieder."),
             ),
             listOf(
@@ -67,7 +67,7 @@ object DevilQuips {
                 T("Three tries. Still no root shell for you.", "Drei Versuche. Immer noch keine Root-Shell."),
             ),
             listOf(
-                T("Six! Still trying to kill -9 me?", "Sechs! Immer noch dran an kill -9?"),
+                T("Six! Root privileges clearly not included.", "Sechs! Root-Rechte sind offenbar nicht inklusive."),
                 T("Six kernel oopses. Did you read the manpage?", "Sechs Kernel-Oops. Mal die Manpage gelesen?"),
                 T("Six times! Most packets give up in userspace.", "Sechsmal! Andere Pakete geben im Userspace auf."),
             ),

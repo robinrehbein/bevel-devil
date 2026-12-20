@@ -1,5 +1,6 @@
 package com.robinrehbein.beveldevil
 
+import android.os.Looper
 import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
@@ -21,6 +22,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.Shadows
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -35,14 +37,8 @@ class GameViewTest {
         return game to view
     }
 
-    private fun findNodeByLabel(provider: AccessibilityNodeProvider, label: String): Int? {
-        val host = provider.createAccessibilityNodeInfo(AccessibilityNodeProvider.HOST_VIEW_ID) ?: return null
-        for (i in 1..host.childCount + 4) {
-            val info = provider.createAccessibilityNodeInfo(i) ?: continue
-            if (info.text?.toString() == label || info.contentDescription?.toString() == label) return i
-        }
-        return null
-    }
+    private fun findNodeByLabel(view: GameView, label: String): Int? =
+        view.a11y.nodes().firstOrNull { it.label == label }?.id
 
     @Test
     fun accessibilityNodesExposeButtonsAndActivatePlay() {
@@ -53,7 +49,15 @@ class GameViewTest {
         assertNotNull(host)
         assertTrue("expected >= 6 title nodes, got ${host!!.childCount}", host.childCount >= 6)
 
-        val playId = findNodeByLabel(provider, Txt.play.toString())
+        // Focus Sound node, toggle it on the same screen, and verify findFocus preserves focus
+        val soundId = findNodeByLabel(view, Txt.soundOn.toString())
+        assertNotNull("SOUND ON node missing on TITLE", soundId)
+        assertTrue(provider.performAction(soundId!!, AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null))
+        assertNotNull(provider.findFocus(AccessibilityNodeInfo.FOCUS_ACCESSIBILITY))
+        assertTrue(provider.performAction(soundId, AccessibilityNodeInfo.ACTION_CLICK, null))
+        assertNotNull("focus should remain after same-screen toggle", provider.findFocus(AccessibilityNodeInfo.FOCUS_ACCESSIBILITY))
+
+        val playId = findNodeByLabel(view, Txt.play.toString())
         assertNotNull("PLAY node missing on TITLE", playId)
         assertTrue(provider.performAction(playId!!, AccessibilityNodeInfo.ACTION_CLICK, null))
         assertEquals(Screen.SELECT, game.screen)
@@ -62,7 +66,7 @@ class GameViewTest {
         assertTrue("expected unlocked tabs + tiles on SELECT, got ${selectHost.childCount}", selectHost.childCount >= 18)
 
         game.startLevel(0)
-        val pauseId = findNodeByLabel(provider, Txt.pause.toString())
+        val pauseId = findNodeByLabel(view, Txt.pause.toString())
         assertNotNull("PAUSE node missing on PLAY", pauseId)
         assertTrue(provider.performAction(pauseId!!, AccessibilityNodeInfo.ACTION_CLICK, null))
         assertEquals(Screen.PAUSE, game.screen)
@@ -105,5 +109,6 @@ class GameViewTest {
         view.onPauseApp()
         view.onResumeApp()
         view.onResumeApp()
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
     }
 }

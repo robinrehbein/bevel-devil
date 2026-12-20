@@ -11,6 +11,7 @@ import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import android.os.Build
+import android.os.Looper
 import android.os.SystemClock
 import android.view.Choreographer
 import android.view.HapticFeedbackConstants
@@ -107,7 +108,7 @@ class GameView(context: Context, private val game: Game) : SurfaceView(context),
         override fun onAccuracyChanged(sensor: Sensor, accuracy: Int) {}
     }
 
-    private val a11y = GameA11y(this, game, layout, lock) { action ->
+    internal val a11y = GameA11y(this, game, layout, lock) { action ->
         synchronized(lock) {
             when (action) {
                 is NodeAction.StageTap -> game.tap(action.x, action.y)
@@ -166,6 +167,7 @@ class GameView(context: Context, private val game: Game) : SurfaceView(context),
         applyInput()
         val rects = exclusionRects(d)
         if (Build.VERSION.SDK_INT >= 29) post { systemGestureExclusionRects = rects }
+        post { a11y.notifyContentChanged(resetFocus = false) }
     }
 
     private fun config() = (if (game.scheme == Scheme.STICK) 1 else 0) + game.buttonSize * 2 + (if (game.leftHanded) 8 else 0)
@@ -201,10 +203,15 @@ class GameView(context: Context, private val game: Game) : SurfaceView(context),
         post(::scheduleVsync)
     }
 
+    private fun removeVsync() {
+        if (Looper.myLooper() == Looper.getMainLooper()) Choreographer.getInstance().removeFrameCallback(vsync)
+        else post { Choreographer.getInstance().removeFrameCallback(vsync) }
+    }
+
     private fun stop() {
         running = false
         frameReady.release()
-        post { Choreographer.getInstance().removeFrameCallback(vsync) }
+        removeVsync()
         thread?.join(500)
         thread = null
         listen(false)
@@ -213,10 +220,8 @@ class GameView(context: Context, private val game: Game) : SurfaceView(context),
     fun onPauseApp() {
         appPaused = true
         screenOn = false
-        post {
-            Choreographer.getInstance().removeFrameCallback(vsync)
-            keepScreenOn = false
-        }
+        removeVsync()
+        post { keepScreenOn = false }
         synchronized(lock) {
             game.pause()
             touch.cancel()
@@ -320,7 +325,8 @@ class GameView(context: Context, private val game: Game) : SurfaceView(context),
             var cue: Haptic? = null
             var sensor: Boolean
             var wantKeepOn: Boolean
-            var screenChanged: Boolean
+            var a11yChanged: Boolean
+            var a11yReset: Boolean
             synchronized(lock) {
                 if (config() != cfg) relayout()
                 if (lastScreen == Screen.PLAY && game.screen != Screen.PLAY) { touch.cancel(); applyInput() }
@@ -330,15 +336,17 @@ class GameView(context: Context, private val game: Game) : SurfaceView(context),
                     acc -= step
                 }
                 if (lastScreen == Screen.PLAY && game.screen != Screen.PLAY) { touch.cancel(); applyInput() }
-                screenChanged = lastScreen != game.screen
                 lastScreen = game.screen
+                val poll = a11y.pollChange()
+                a11yChanged = poll.first
+                a11yReset = poll.second
                 cue = game.haptic
                 game.haptic = null
                 wantKeepOn = game.screen == Screen.PLAY || game.screen == Screen.INTRO || game.screen == Screen.END
             }
             val h = cue
             if (h != null && game.haptics) post { fireHaptic(h) }
-            if (screenChanged) post { a11y.notifyScreenChanged() }
+            if (a11yChanged) post { a11y.notifyContentChanged(resetFocus = a11yReset) }
             if (wantKeepOn != screenOn) { screenOn = wantKeepOn; post { keepScreenOn = wantKeepOn } }
             if (sensor != listening) post { listen(sensor && running) }
             if (surfaceW == 0 || surfaceH == 0) continue

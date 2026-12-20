@@ -181,7 +181,10 @@ class Renderer(context: Context) {
         if (game.screen == Screen.ALBUM && game.albumSelection >= 0) ui.bigCard(canvas, game, Card.entries[game.albumSelection], l)
         canvas.restore()
         crt(canvas, l)
-        if (game.screen == Screen.PLAY && !game.fakeShown) controls.draw(canvas, l.controls)
+        if (game.screen == Screen.PLAY && !game.fakeShown) {
+            l.controls.swapped = game.world?.swapped == true
+            controls.draw(canvas, l.controls)
+        }
     }
 
     /** The level with its meta twists: ghost, cracks, credit platforms, then the flipped or rolling picture. */

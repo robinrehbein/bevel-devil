@@ -443,7 +443,7 @@ class WorldPainter(px: Pixels) : Painter(px) {
         for (i in 0 until w.saws.size) w.saws[i].path?.let { pathDots(it) }
         for (i in 0 until w.saws.size) { val s = w.saws[i]; drawSaw(s.x * TS, s.y * TS, s.r * TS, s.angle) }
         when (w.state) {
-            WorldState.PLAYING -> drawPlayer(w)
+            WorldState.PLAYING -> { if (w.fake != null) winFx(w); drawPlayer(w) }
             WorldState.DEAD -> deathFx(w)
             WorldState.WON -> { winFx(w); drawPlayer(w) }
         }
@@ -697,6 +697,12 @@ class WorldPainter(px: Pixels) : Painter(px) {
                 rect(ex + 1, ey, 2, 2, WHITE); rect(ex + pw - 3, ey, 2, 2, WHITE)
                 rect(ex + 1 + look, ey + up, 1, 1, DOOR_DARK); rect(ex + pw - 3 + look, ey + up, 1, 1, DOOR_DARK)
             }
+        }
+        if (playing && w.swapped) {
+            val hy = if (flip) y + ph + 2 else y - 3
+            val ox1 = (cos(w.time * 9f) * 4f).roundToInt()
+            rect(cx.roundToInt() + ox1, hy, 1, 1, GOLD_HI)
+            rect(cx.roundToInt() - ox1, hy, 1, 1, DEVIL_RED)
         }
     }
 

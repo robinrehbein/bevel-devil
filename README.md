@@ -2,7 +2,7 @@
 
 A 192-level troll platformer for Android with a custom Hell-CRT pixel renderer — [robinrehbein.de/work/mephi](https://robinrehbein.de/work/mephi).
 
-**Bevel**, a tiny cube, just wants to reach the door — and **Mephi**, the croupier of hell, deals trap cards against him at every step. Across 192 levels in four worlds (Hell's Cellar, Hell Data Center, Circuit Board, and Root #), plus Endless & Daily modes, traps stay pixel-identical to regular ground until triggered, backed by a custom 256×144 integer-scaled pixel buffer, synthesized chiptune audio, rematch rounds, meta-twists, and an ~80 KB release APK.
+**Bevel**, a tiny cube, just wants to reach the door — and **Mephi**, the croupier of hell, deals trap cards against him at every step. Across 192 levels in four worlds (Hell's Cellar, Hell Data Center, Circuit Board, and Root #), plus Endless & Daily modes, traps stay pixel-identical to regular ground until triggered, backed by a custom 256×144 integer-scaled pixel buffer, synthesized chiptune music & SFX, rematch rounds, meta-twists, and a compact ~2.4 MB release APK (including Play Services & Billing).
 
 | Title | Level 1 Trap | Devil Card |
 |---|---|---|
@@ -31,7 +31,7 @@ A 192-level troll platformer for Android with a custom Hell-CRT pixel renderer �
 - **Mauerwerk statt Kacheln:** Berührende Blöcke verschmelzen per Autotiling zu Massen aus unregelmäßigen Goldsteinen, mit Bevel nur an freien Kanten. Fallen sind bis zum Auslösen pixelgleich mit normalem Boden (`TrapInvisibilityTest`).
 - **Leben im Bild:** aufsteigende Glut, eine Parallax-Skyline der Hölle, glühende Risse im Fels, Türlicht, blitzende Spikes, Staubwolken, zersplitternder Würfel, Sog in die Tür und Dither-/Iris-Blenden zwischen Screens.
 - Coyote-Time, Sprungpuffer, variable Sprunghöhe, Touch-Steuerung (Multitouch) sowie Tastatur und Gamepad.
-- Synthetisierte Sounds, keine Audiodateien. Der Fortschritt wird lokal gespeichert. Release-APK rund 80 KB.
+- Synthetisierte Chiptune-Musik (6 Loops) und Sounds, keine Audiodateien. Der Fortschritt wird lokal gespeichert. Kompakte Release-APK (~2,4 MB inkl. Play Services & Billing).
 
 ## Bauen
 
@@ -63,7 +63,7 @@ Die lokale Upload-Key-Datei und die Zugangsdaten liegen in `release/`, das von G
 ## Werbung und Kauf
 
 - **Interstitial** (Google AdMob) nur auf dem Clear-Screen, wenn man „WEITER“ tippt: nie in den ersten 5 Leveln, höchstens nach jedem 3. geschafften Level und höchstens alle 120 s (`AdRules` in `game/Monetization.kt`). Nie beim Spielen, nach einem Tod oder im Pause-Menü.
-- **Rewarded**: Nach 6 Toden im Level erscheint im Pause-Menü „SKIP: WERBUNG“. Wer die Werbung zu Ende schaut, schaltet das Level frei (ohne Bestwert). Nicht im Finale.
+- **Rewarded**: Nach 6 Toden im Level erscheint im Pause-Menü „SKIP: WERBUNG“ (schaltet das Level ohne Bestwert frei, nicht im Finale); im Endlos- & Tageslauf erscheint einmal pro Lauf „WEITER: WERBUNG“.
 - **Einmalkauf „NO ADS“** (Play-Produkt `remove_ads`, Button auf Titel und in den Einstellungen): keine Interstitials, Skip kostenlos, es werden gar keine Anzeigen mehr angefordert. Der Kaufstatus wird beim Start mit Google Play abgeglichen (auch Neuinstallation und Rückerstattung).
 - **Einwilligung** (Google UMP) vor der ersten Anzeige; in den Einstellungen erscheint „WERBE-WAHL“, wo das Gesetz es verlangt.
 - Code: `ads/AdsBilling.kt` (Android), `game/Monetization.kt` (Schnittstelle und Regeln, in Tests durch `NoAds`/Fakes ersetzt). AdMob-IDs kommen aus den Gradle-Properties `admobAppId`, `admobInterstitialId`, `admobRewardedId` (oder den Umgebungsvariablen `ADMOB_APP_ID` usw.); Debug-Builds und Builds ohne IDs zeigen nur Googles Testwerbung. Einrichtung in Play Console und AdMob: `docs/play/README.md`.
@@ -86,9 +86,10 @@ app/src/main/java/com/robinrehbein/beveldevil/
 │   ├── Game.kt      Screens, Mephis Stimmung, Karten, Fortschritt
 │   ├── Cards.kt     Die Teufelskarten
 │   └── Txt.kt       UI-Texte (DE/EN)
-├── render/          Renderer, prozedurales Mephi-Sprite, Karten-Icons; `Theme.kt`: Look pro Welt (Welt 1 Höllenkeller, Welt 2 Rechenzentrum mit Stahl-Racks, LED-Hintergrund in `DataCenter.kt`; neue Welt = ein `Theme`)
+├── render/          Renderer, prozedurales Mephi-Sprite, Karten-Icons; `Theme.kt`: Look pro Welt (Welt 1 Höllenkeller, Welt 2 Rechenzentrum mit Stahl-Racks in `DataCenter.kt`, Welt 3/4 Platine/Kernel in `Pcb.kt` & `HardwarePainter.kt`; neue Welt = ein `Theme`)
 ├── audio/           Chiptune-Synth & Tracker (Sfx.kt, Music.kt, Songs.kt, Tracker.kt)
-├── GameView.kt      Game-Loop (feste 120 Hz), Touch, Tastatur
+├── GameA11y.kt      TalkBack-Unterstützung (Framework-AccessibilityNodeProvider)
+├── GameView.kt      Game-Loop (feste 120 Hz, Choreographer-Pacing), Touch, Tastatur/Gamepad
 └── MainActivity.kt
 ```
 
@@ -176,8 +177,8 @@ rematch = listOf(
     Round(T("Again. Same table.", "Revanche. Gleicher Tisch."), traps = listOf(…), legend = mapOf(…)) { put(16, 14, 'C') },
 )
 
-// Bluff: Play() ist nur die Karte. Ohne passende Aktion passiert nichts, die echte Falle kommt woanders.
-trap(PastX(10f), Play(Card.COLLAPSE), Say(T("Kidding.", "Spaß.")))
+// Bluff: Bluff() zeigt die Karte als Finte, ohne dass die Falle auslöst; die echte Falle kommt woanders.
+trap(PastX(10f), Bluff(Card.COLLAPSE), Say(T("Kidding.", "Spaß.")))
 
 // Neue Karten: Strg+Z setzt Bevel zurück, der Verfolger gleitet ihm nach.
 trap(PastX(24f), Play(Card.UNDO), Undo(2f))

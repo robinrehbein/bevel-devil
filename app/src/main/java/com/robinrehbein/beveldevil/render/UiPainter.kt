@@ -611,15 +611,27 @@ class UiPainter(px: Pixels) : Painter(px) {
         val found = Card.entries.filter { game.cardFound(it) }
         if (found.size > 1) {
             val idx = found.indexOf(card) + 1
-            val cx = (l.sx + 132f + HOW_W / 2f) * sc
-            val cy = (l.sy + 118f) * sc
+            val px0 = (l.sx + 146f) * sc
+            val px1 = (l.sx + 230f) * sc
+            val py0 = (l.sy + 111f) * sc
+            val py1 = (l.sy + 125f) * sc
+            fill.color = INK
+            canvas.drawRoundRect(px0 - sc, py0 - sc, px1 + sc, py1 + sc, 3 * sc, 3 * sc, fill)
+            fill.color = PLUM
+            canvas.drawRoundRect(px0, py0, px1, py1, 2 * sc, 2 * sc, fill)
+            fill.color = GOLD
+            canvas.drawRect(px0 + 2 * sc, py0, px1 - 2 * sc, py0 + sc, fill)
+            fill.color = GOLD_LO2
+            canvas.drawRect(px0 + 2 * sc, py1 - sc, px1 - 2 * sc, py1, fill)
+            val cx = (px0 + px1) / 2f
+            val cy = (py0 + py1) / 2f + 1.6f * sc
+            text.textSize = 4.8f * sc
             text.textAlign = Paint.Align.CENTER
-            text.textSize = 4.5f * sc
-            text.color = INK
-            val label = "<  $idx/${found.size}  >"
-            canvas.drawText(label, cx + sc * 0.7f, cy + sc * 0.7f, text)
+            text.color = GOLD_HI
+            canvas.drawText("<", px0 + 11f * sc, cy, text)
+            canvas.drawText(">", px1 - 11f * sc, cy, text)
             text.color = CREAM
-            canvas.drawText(label, cx, cy, text)
+            canvas.drawText("$idx/${found.size}", cx, cy, text)
         }
     }
 
@@ -840,9 +852,10 @@ class UiPainter(px: Pixels) : Painter(px) {
             val n = Worlds.all.size
             Worlds.all.forEachIndexed { k, w -> worldTab(game, w, Ui.worldTab(k, n), t) }
             val sw = game.selWorld
-            val name = sw.name.toString().uppercase()
+            val act = sw.acts.getOrNull(game.selPage)?.toString()
+            val name = if (act != null) "${sw.name.toString().uppercase()} · ${act.uppercase()}" else sw.name.toString().uppercase()
             var size = 7f
-            while (size > 5f && textWidth(name, size) > 200f) size -= 0.5f
+            while (size > 4f && px.fineWidth(name, size) > 210f) size -= 0.5f
             say(name, 128f, 29f, size, GOLD_HI, Paint.Align.CENTER, GOLD_LO)
             for (slot in 0 until Ui.PAGE) {
                 val i = game.selLevel(slot)
@@ -926,7 +939,7 @@ class UiPainter(px: Pixels) : Painter(px) {
             val best = game.bestDeaths(i)
             if (best == null) say((if (game.skipped(i)) Txt.skippedMark else Txt.new).toString(), x + w / 2f, y + 25f, 4f, INK_TEXT, Paint.Align.CENTER, 0)
             else {
-                lc.drawBitmap(Icons.skull, x + 3f, y + 23f, null)
+                lc.drawBitmap(Icons.skullDark, x + 3f, y + 23f, null)
                 say(best.toString(), x + 16f, y + 25.5f, 4.5f, INK_TEXT, Paint.Align.CENTER, 0)
                 if (best == 0) {
                     // flawless 0-death clear: a tiny mint-and-white gem in the top-right corner

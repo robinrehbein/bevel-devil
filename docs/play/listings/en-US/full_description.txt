@@ -18,7 +18,7 @@ Every trap is a card that flies out of Mephi's golden frame. Fall for it and the
 Four worlds, one way down
 • Hell's Cellar: gold masonry, embers and the classics among traps
 • Hell Data Center: server racks, lasers as a firewall, conveyor belts as a data bus and portals with minds of their own
-• Circuit Board: copper rails and pressure pads, hot plates and heatsinks, fans with a mind of their own, and a BIOS finale
+• Circuit Board: copper rails and pressure pads, hot plates and heatsinks, unpredictable cooling fans, and a BIOS finale
 • Root #: kernel space shifting from crimson to obsidian-violet in Ring Zero, escalating every mechanic into the sudo halt -p finale
 
 Tilt and shake
@@ -29,7 +29,7 @@ Look and controls
 • Razor-sharp pixels at any aspect ratio, no letterboxing
 • Touch controls with buttons or a stick, adjustable button size, left-handed mode
 • Also playable with a keyboard or gamepad
-• Synthesized chiptune sound you can switch off, optional vibration
+• Synthesized chiptune music and sound effects you can toggle separately, optional vibration
 • English and German, following your device language
 
 Fair and light

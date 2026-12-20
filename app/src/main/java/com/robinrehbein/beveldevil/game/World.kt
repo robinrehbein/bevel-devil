@@ -749,7 +749,7 @@ class World(val level: Level, private val past: Trail? = null) {
                     events += Event.Flip
                 }
             }
-            is Action.Swap -> swapped = a.on
+            is Action.Swap -> if (swapped != a.on) { swapped = a.on; if (time > 0f) events += Event.Switch }
             is Action.Saw -> saws += Saw(a.x, a.y, a.vx, a.vy, a.r)
             is Action.Say -> events += Event.Say(a.otherwise?.takeIf { a.unless?.let(::triggered) == true } ?: a.text)
             is Action.Shake -> events += Event.Shake(a.amount)

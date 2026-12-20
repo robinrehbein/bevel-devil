@@ -47,7 +47,12 @@ internal class GameA11y(
     private val am = view.context.getSystemService(Context.ACCESSIBILITY_SERVICE) as? AccessibilityManager
     private var hoveredId = INVALID_ID
     private var focusedId = INVALID_ID
+    private var lastKey = 0L
+    private var lastScreen: Screen? = null
+    private var lastZoom = false
     private val loc = IntArray(2)
+
+    private fun vid(s: Screen, slot: Int) = (s.ordinal shl 8) or slot
 
     private fun stageRect(h: Hit, s: Screen): Rect {
         val ox = layout.stageX(s)
@@ -63,84 +68,148 @@ internal class GameA11y(
 
     private fun stageAction(h: Hit) = NodeAction.StageTap(h.x + h.w / 2f, h.y + h.h / 2f)
 
+    /** Lightweight structural key; changes when screen, modal, page, ad-gate flags, or layout transform change. */
+    internal fun stateKey(): Long = synchronized(lock) {
+        var k = game.screen.ordinal.toLong()
+        fun mix(v: Int) { k = k * 31L + v }
+        mix(if (game.albumSelection >= 0) 1 else 0)
+        mix(game.selWorld.number)
+        mix(game.selPage)
+        mix(game.albumPage)
+        mix(if (game.fakeShown) 1 else 0)
+        mix(if (game.endAge >= Intro.endDuration) 1 else 0)
+        mix(if (game.skipOffered) 1 else 0)
+        mix(if (game.skipReady) 1 else 0)
+        mix(if (game.endlessContinueOffered) 1 else 0)
+        mix(if (game.endlessContinueReady) 1 else 0)
+        mix(if (game.noAdsOffered) 1 else 0)
+        mix(if (game.adChoicesOffered) 1 else 0)
+        mix(layout.sc)
+        mix(layout.sx)
+        mix(layout.sy)
+        k
+    }
+
+    /** Returns (changed, resetFocus) when polled from [GameView]; advances tracked key/screen/zoom. */
+    internal fun pollChange(): Pair<Boolean, Boolean> = synchronized(lock) {
+        val key = stateKey()
+        val s = game.screen
+        val zoom = s == Screen.ALBUM && game.albumSelection >= 0
+        val changed = key != lastKey
+        val reset = s != lastScreen || zoom != lastZoom
+        if (changed) {
+            lastKey = key
+            lastScreen = s
+            lastZoom = zoom
+        }
+        changed to reset
+    }
+
     internal fun nodes(): List<A11yNode> = synchronized(lock) {
         val s = game.screen
         val out = ArrayList<A11yNode>()
-        var nextId = 1
-        fun addStage(h: Hit, label: String, selected: Boolean = false, enabled: Boolean = true, action: NodeAction = stageAction(h)) {
-            out += A11yNode(nextId++, label, stageRect(h, s), selected = selected, enabled = enabled, action = action)
+        fun addStage(slot: Int, h: Hit, label: String, selected: Boolean = false, enabled: Boolean = true, action: NodeAction = stageAction(h)) {
+            out += A11yNode(vid(s, slot), label, stageRect(h, s), selected = selected, enabled = enabled, action = action)
         }
         when (s) {
             Screen.TITLE -> {
                 val locked = T(" (locked)", " (gesperrt)").toString()
-                addStage(Ui.titlePlay, Txt.play.toString())
-                addStage(Ui.titleAlbum, Txt.album.toString())
-                addStage(Ui.titleEndless, Txt.endless.toString() + if (game.endlessUnlocked) "" else locked, enabled = game.endlessUnlocked)
-                addStage(Ui.titleDaily, Txt.daily.toString() + if (game.endlessUnlocked) "" else locked, enabled = game.endlessUnlocked)
-                addStage(Ui.titleStory, Txt.story.toString())
-                addStage(Ui.gear, Txt.settings.toString())
-                addStage(Ui.sound, (if (game.soundOn) Txt.soundOn else Txt.soundOff).toString())
-                if (game.noAdsOffered) addStage(Ui.noAdsTitle, Txt.noAds.toString())
+                addStage(1, Ui.titlePlay, Txt.play.toString())
+                addStage(2, Ui.titleAlbum, Txt.album.toString())
+                addStage(3, Ui.titleEndless, Txt.endless.toString() + if (game.endlessUnlocked) "" else locked, enabled = game.endlessUnlocked)
+                addStage(4, Ui.titleDaily, Txt.daily.toString() + if (game.endlessUnlocked) "" else locked, enabled = game.endlessUnlocked)
+                addStage(5, Ui.titleStory, Txt.story.toString())
+                addStage(6, Ui.gear, Txt.settings.toString())
+                addStage(7, Ui.sound, (if (game.soundOn) Txt.soundOn else Txt.soundOff).toString())
+                if (game.noAdsOffered) addStage(8, Ui.noAdsTitle, Txt.noAds.toString())
             }
             Screen.SELECT -> {
-                addStage(Ui.back, T("Back", "Zurück").toString())
-                addStage(Ui.selectAlbum, Txt.album.toString())
+                addStage(1, Ui.back, T("Back", "Zurück").toString())
+                addStage(2, Ui.selectAlbum, Txt.album.toString())
+                val pages = game.pages()
+                if (pages > 1) {
+                    addStage(3, Ui.pagePrev, T("Previous page", "Vorherige Seite").toString(), enabled = game.selPage > 0)
+                    addStage(4, Ui.pageNext, T("Next page", "Nächste Seite").toString(), enabled = game.selPage < pages - 1)
+                }
                 val n = Worlds.all.size
                 for (i in 0 until n) {
                     val w = Worlds.all[i]
                     val label = "${Txt.worldNo.toString().replace("%d", w.number.toString())} ${w.name}"
-                    addStage(Ui.worldTab(i, n), label, selected = w === game.selWorld, enabled = game.worldOpen(w))
-                }
-                if (game.pages() > 1) {
-                    addStage(Ui.pagePrev, T("Previous page", "Vorherige Seite").toString())
-                    addStage(Ui.pageNext, T("Next page", "Nächste Seite").toString())
+                    addStage(10 + i, Ui.worldTab(i, n), label, selected = w === game.selWorld, enabled = game.worldOpen(w))
                 }
                 for (slot in 0 until Ui.PAGE) {
                     val idx = game.selLevel(slot)
                     if (idx < 0) continue
                     val label = "${Worlds.label(idx)} ${Levels.all[idx].name}"
-                    addStage(Ui.levelTile(slot), label, enabled = idx < game.unlocked())
+                    addStage(20 + slot, Ui.levelTile(slot), label, enabled = idx < game.unlocked())
                 }
             }
             Screen.ALBUM -> {
                 val sel = game.albumSelection
                 if (sel >= 0) {
                     val card = Card.entries[sel]
-                    addStage(Ui.back, T("Close", "Schließen").toString())
-                    addStage(Hit(42, 24, 172, 82), "${card.title}: ${card.how}")
-                    addStage(Ui.albumCardPrev, T("Previous card", "Vorherige Karte").toString())
-                    addStage(Ui.albumCardNext, T("Next card", "Nächste Karte").toString())
+                    val foundCount = Card.entries.count { game.cardFound(it) }
+                    addStage(128, Ui.back, T("Close", "Schließen").toString())
+                    addStage(129, Hit(42, 24, 172, 82), "${card.title}: ${card.how}")
+                    if (foundCount > 1) {
+                        addStage(130, Ui.albumCardPrev, T("Previous card", "Vorherige Karte").toString())
+                        addStage(131, Ui.albumCardNext, T("Next card", "Nächste Karte").toString())
+                    }
                 } else {
-                    addStage(Ui.back, T("Back", "Zurück").toString())
-                    if (game.albumPages() > 1) {
-                        addStage(Ui.pagePrev, T("Previous page", "Vorherige Seite").toString())
-                        addStage(Ui.pageNext, T("Next page", "Nächste Seite").toString())
+                    addStage(1, Ui.back, T("Back", "Zurück").toString())
+                    val pages = game.albumPages()
+                    if (pages > 1) {
+                        addStage(2, Ui.pagePrev, T("Previous page", "Vorherige Seite").toString(), enabled = game.albumPage > 0)
+                        addStage(3, Ui.pageNext, T("Next page", "Nächste Seite").toString(), enabled = game.albumPage < pages - 1)
                     }
                     val first = game.albumPage * Ui.ALBUM_PAGE
                     for (i in first until minOf(Card.entries.size, first + Ui.ALBUM_PAGE)) {
                         val card = Card.entries[i]
-                        if (game.cardFound(card)) addStage(Ui.albumCard(i), card.title.toString())
+                        if (game.cardFound(card)) addStage(10 + i, Ui.albumCard(i), card.title.toString())
                     }
                 }
             }
             Screen.PAUSE -> {
                 val resumeHit = if (game.pauseSwapped) Ui.pauseLevels else Ui.pauseResume
                 val exitHit = if (game.pauseSwapped) Ui.pauseResume else Ui.pauseLevels
-                addStage(resumeHit, Txt.resume.toString())
-                addStage(Ui.pauseRestart, Txt.restart.toString())
-                addStage(exitHit, (if (game.mode == GameMode.ENDLESS) Txt.toTitle else Txt.levels).toString())
-                addStage(Ui.pauseSettings, Txt.settings.toString())
-                if (game.skipOffered) addStage(Ui.pauseSkip, Txt.skipLevel.toString())
+                addStage(1, resumeHit, Txt.resume.toString())
+                addStage(2, Ui.pauseRestart, Txt.restart.toString())
+                addStage(3, exitHit, (if (game.mode == GameMode.ENDLESS) Txt.toTitle else Txt.levels).toString())
+                addStage(4, Ui.pauseSettings, Txt.settings.toString())
+                if (game.skipOffered) {
+                    val skipLabel = when {
+                        !game.skipNeedsAd -> Txt.skipLevel
+                        game.skipReady -> Txt.skipAd
+                        else -> Txt.adLoading
+                    }
+                    addStage(5, Ui.pauseSkip, skipLabel.toString(), enabled = game.skipReady)
+                }
             }
-            Screen.CLEAR -> addStage(Ui.clearNext, Txt.next.toString())
-            Screen.END -> addStage(Ui.endTitle, (if (game.endAge >= Intro.endDuration) Txt.toTitle else Txt.tapContinue).toString())
+            Screen.CLEAR -> addStage(1, Ui.clearNext, Txt.next.toString())
+            Screen.END -> {
+                if (game.endAge < Intro.endDuration) {
+                    addStage(1, Hit(0, 0, Ui.W, Ui.H), Txt.tapContinue.toString())
+                } else {
+                    addStage(2, Ui.endTitle, Txt.toTitle.toString())
+                }
+            }
             Screen.ENDLESS_OVER -> {
-                if (game.endlessContinueOffered) addStage(Ui.endlessContinue, Txt.continueRun.toString())
-                addStage(Ui.endlessAgain, Txt.again.toString())
-                addStage(Ui.endlessTitle, Txt.toTitle.toString())
+                if (game.endlessContinueOffered) {
+                    val contLabel = when {
+                        !game.endlessContinueNeedsAd -> Txt.continueRun
+                        game.endlessContinueReady -> Txt.continueAd
+                        else -> Txt.adLoading
+                    }
+                    addStage(1, Ui.endlessContinue, contLabel.toString(), enabled = game.endlessContinueReady)
+                }
+                addStage(2, Ui.endlessAgain, Txt.again.toString())
+                addStage(3, Ui.endlessTitle, Txt.toTitle.toString())
             }
             Screen.SETTINGS -> {
-                addStage(Ui.back, T("Back", "Zurück").toString())
+                addStage(1, Ui.back, T("Back", "Zurück").toString())
+                addStage(2, Ui.privacy, T("Privacy", "Datenschutz").toString(), action = NodeAction.Privacy)
+                if (game.noAdsOffered) addStage(3, Ui.noAdsSettings, Txt.noAds.toString())
+                if (game.adChoicesOffered) addStage(4, Ui.adChoices, Txt.adChoices.toString())
                 val labels = listOf(Txt.controls, Txt.btnSize, Txt.haptics, Txt.sound, Txt.music, Txt.leftHanded, Txt.tilt)
                 val opts = listOf(
                     listOf(Txt.schemeButtons, Txt.schemeStick),
@@ -154,21 +223,18 @@ internal class GameA11y(
                 for (row in 0 until Ui.SET_ROWS) {
                     val count = opts[row].size
                     for (i in 0 until count) {
-                        addStage(Ui.setOpt(row, i, count), "${labels[row]}: ${opts[row][i]}", selected = game.optionOf(row) == i)
+                        addStage(16 + row * 4 + i, Ui.setOpt(row, i, count), "${labels[row]}: ${opts[row][i]}", selected = game.optionOf(row) == i)
                     }
                 }
-                addStage(Ui.privacy, T("Privacy", "Datenschutz").toString(), action = NodeAction.Privacy)
-                if (game.noAdsOffered) addStage(Ui.noAdsSettings, Txt.noAds.toString())
-                if (game.adChoicesOffered) addStage(Ui.adChoices, Txt.adChoices.toString())
             }
             Screen.INTRO -> {
-                addStage(Ui.introSkip, Txt.skip.toString())
-                addStage(Hit(0, 20, Ui.W, Ui.H - 20), Txt.tapContinue.toString())
+                addStage(1, Ui.introSkip, Txt.skip.toString())
+                addStage(2, Hit(0, 20, Ui.W, Ui.H - 20), Txt.tapContinue.toString())
             }
-            Screen.WORLD_INTRO -> addStage(Hit(0, 0, Ui.W, Ui.H), Txt.tapDescend.toString())
-            Screen.ACT_INTRO -> addStage(Hit(0, 0, Ui.W, Ui.H), Txt.tapContinue.toString())
+            Screen.WORLD_INTRO -> addStage(1, Hit(0, 0, Ui.W, Ui.H), Txt.tapDescend.toString(), enabled = game.worldAge > 0.4f)
+            Screen.ACT_INTRO -> addStage(1, Hit(0, 0, Ui.W, Ui.H), Txt.tapContinue.toString(), enabled = game.actAge > 0.4f)
             Screen.PLAY -> if (!game.fakeShown) {
-                out += A11yNode(nextId++, Txt.pause.toString(), logicalRect(layout.pause), action = NodeAction.HudPause)
+                out += A11yNode(vid(s, 1), Txt.pause.toString(), logicalRect(layout.pause), action = NodeAction.HudPause)
             }
         }
         out
@@ -208,18 +274,41 @@ internal class GameA11y(
         return info
     }
 
+    override fun findFocus(focus: Int): AccessibilityNodeInfo? =
+        if (focus == AccessibilityNodeInfo.FOCUS_ACCESSIBILITY && focusedId != INVALID_ID) {
+            createAccessibilityNodeInfo(focusedId)
+        } else null
+
     override fun performAction(virtualViewId: Int, action: Int, arguments: Bundle?): Boolean {
         if (virtualViewId == HOST_VIEW_ID) return view.performAccessibilityAction(action, arguments)
         val node = nodes().firstOrNull { it.id == virtualViewId } ?: return false
         return when (action) {
             AccessibilityNodeInfo.ACTION_CLICK -> {
+                val beforeScreen: Screen
+                val beforeZoom: Boolean
+                synchronized(lock) {
+                    beforeScreen = game.screen
+                    beforeZoom = beforeScreen == Screen.ALBUM && game.albumSelection >= 0
+                }
                 onAction(node.action)
-                notifyScreenChanged()
+                val afterScreen: Screen
+                val afterZoom: Boolean
+                synchronized(lock) {
+                    afterScreen = game.screen
+                    afterZoom = afterScreen == Screen.ALBUM && game.albumSelection >= 0
+                    lastKey = stateKey()
+                    lastScreen = afterScreen
+                    lastZoom = afterZoom
+                }
+                sendEvent(virtualViewId, AccessibilityEvent.TYPE_VIEW_CLICKED)
+                notifyContentChanged(resetFocus = afterScreen != beforeScreen || afterZoom != beforeZoom)
                 true
             }
             AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS -> {
                 if (focusedId == virtualViewId) return false
+                val prev = focusedId
                 focusedId = virtualViewId
+                if (prev != INVALID_ID) sendEvent(prev, AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUS_CLEARED)
                 sendEvent(virtualViewId, AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUSED)
                 true
             }
@@ -235,17 +324,15 @@ internal class GameA11y(
 
     fun dispatchHover(e: MotionEvent): Boolean {
         if (am?.isTouchExplorationEnabled != true) return false
+        if (e.actionMasked == MotionEvent.ACTION_HOVER_EXIT) {
+            val prev = hoveredId
+            hoveredId = INVALID_ID
+            if (prev != INVALID_ID) sendEvent(prev, AccessibilityEvent.TYPE_VIEW_HOVER_EXIT)
+            return prev != INVALID_ID
+        }
         val x = e.x.toInt()
         val y = e.y.toInt()
         val hit = nodes().firstOrNull { it.boundsPx.contains(x, y) }?.id ?: INVALID_ID
-        if (e.actionMasked == MotionEvent.ACTION_HOVER_EXIT) {
-            if (hoveredId != INVALID_ID) {
-                val prev = hoveredId
-                hoveredId = INVALID_ID
-                sendEvent(prev, AccessibilityEvent.TYPE_VIEW_HOVER_EXIT)
-            }
-            return true
-        }
         if (hit != hoveredId) {
             val prev = hoveredId
             hoveredId = hit
@@ -255,9 +342,11 @@ internal class GameA11y(
         return hit != INVALID_ID
     }
 
-    fun notifyScreenChanged() {
-        hoveredId = INVALID_ID
-        focusedId = INVALID_ID
+    fun notifyContentChanged(resetFocus: Boolean) {
+        if (resetFocus) {
+            hoveredId = INVALID_ID
+            focusedId = INVALID_ID
+        }
         if (am?.isEnabled == true) {
             view.sendAccessibilityEvent(AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED)
         }

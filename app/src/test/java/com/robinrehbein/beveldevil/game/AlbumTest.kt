@@ -101,6 +101,16 @@ class AlbumTest {
         g.tapOn(Ui.pageNext)
         assertEquals(-1, g.albumSelection)
         assertEquals(0, g.albumPage)
+
+        // With only 1 found card, tapping the hidden browse-bar area also closes the zoom cleanly
+        val single = album(Prog().apply { found += Card.COLLAPSE })
+        single.tapOn(Ui.albumCard(0))
+        assertEquals(0, single.albumSelection)
+        single.tapOn(Ui.albumCardNext)
+        assertEquals(-1, single.albumSelection)
+        single.tapOn(Ui.albumCard(0))
+        single.tapOn(Ui.albumCardPrev)
+        assertEquals(-1, single.albumSelection)
     }
 
     @Test

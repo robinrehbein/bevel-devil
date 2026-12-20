@@ -723,7 +723,11 @@ class Game(private val progress: Progress, private val audio: Audio, private val
                 setMood(Mood.SHOCK, 99f)
                 // through the door with a card not yet bragged about: Mephi, shocked, still has to point it out
                 val rare = rareFind
-                if (rare != null) brag(rare, 3f) else say(WIN_LINES[rng.nextInt(WIN_LINES.size)].toString(), 3f)
+                when {
+                    rare != null -> brag(rare, 3f)
+                    mode == GameMode.CAMPAIGN && deaths == 0 -> say(FLAWLESS_WIN_LINES[rng.nextInt(FLAWLESS_WIN_LINES.size)].toString(), 3f)
+                    else -> say(WIN_LINES[rng.nextInt(WIN_LINES.size)].toString(), 3f)
+                }
                 deadTimer = 0f
             }
         }
@@ -874,10 +878,21 @@ class Game(private val progress: Progress, private val audio: Audio, private val
     /** Mephi's quip for the death just counted when it is the 3rd, 6th or 10th in this level; never in the finale. */
     private fun quip(): String? {
         if (mode == GameMode.ENDLESS) {
-            val idx = Worlds.get(endless?.current?.worldNumber ?: 1).firstLevel
-            val line = DevilQuips.pick(idx, deaths, lastQuip) ?: return null
-            lastQuip = line
-            return line
+            val run = endless ?: return null
+            if (run.lives == 2) {
+                var i = rng.nextInt(ENDLESS_LAST_LIFE.size)
+                repeat(ENDLESS_LAST_LIFE.size) {
+                    val candidate = ENDLESS_LAST_LIFE[i].toString()
+                    if (candidate != lastQuip) { lastQuip = candidate; return candidate }
+                    i = (i + 1) % ENDLESS_LAST_LIFE.size
+                }
+            }
+            if (deaths == 3) {
+                val line = T("Floor %d is holding strong.", "Etage %d hält stand.").toString().replace("%d", run.current.floor.toString())
+                lastQuip = line
+                return line
+            }
+            return null
         }
         if (sandbox == null && levelIndex == Levels.all.lastIndex) return null
         val line = DevilQuips.pick(levelIndex, deaths, lastQuip) ?: return null
@@ -1229,9 +1244,10 @@ class Game(private val progress: Progress, private val audio: Audio, private val
             Screen.CLEAR -> if (p in Ui.clearNext || time - clearAt > CLEAR_ANYWHERE) { click(); advance() }
             Screen.ALBUM -> {
                 if (selectedAlbum >= 0) {
+                    val canBrowse = Card.entries.count { progress.cardFound(it) } > 1
                     when {
-                        p in Ui.albumCardPrev -> albumPage(-1)
-                        p in Ui.albumCardNext -> albumPage(1)
+                        canBrowse && p in Ui.albumCardPrev -> albumPage(-1)
+                        canBrowse && p in Ui.albumCardNext -> albumPage(1)
                         else -> { selectedAlbum = -1; click() }
                     }
                     return
@@ -1397,7 +1413,7 @@ class Game(private val progress: Progress, private val audio: Audio, private val
             T("That's not a bug. That's a feature.", "Das ist kein Bug. Das ist ein Feature."),
             T("Ticket closed. Reason: user error.", "Ticket geschlossen. Grund: Benutzerfehler."),
             T("Uptime: 3 seconds. Impressive.", "Laufzeit: 3 Sekunden. Beeindruckend."),
-            T("Undo? Not in this system.", "Rückgängig? Gibt's hier nicht."),
+            T("Undo? Only when I press it.", "Rückgängig? Nur wenn ich drücke."),
             T("Permission denied.", "Zugriff verweigert."),
             T("Did you save? Oh. Right.", "Hast du gespeichert? Ach nein."),
         )
@@ -1410,6 +1426,18 @@ class Game(private val progress: Progress, private val audio: Audio, private val
         val LEGENDARY_LINES = listOf(
             T("%s. Legendary. Feel honored.", "%s. Legendär. Fühl dich geehrt."),
             T("Legendary pull: %s. Mint, unlike you.", "Legendär: %s. Druckfrisch, anders als du."),
+        )
+        /** Mephi stunned when the player clears a campaign level with 0 deaths. */
+        val FLAWLESS_WIN_LINES = listOf(
+            T("Zero deaths? Check the hitboxes.", "Null Tode? Prüf mal die Hitboxen."),
+            T("Flawless? Definitely a glitch.", "Fehlerlos? Sicher ein Glitch."),
+            T("Not even one? I'm filing a bug.", "Kein einziger? Ich meld einen Bug."),
+            T("Clean run. Don't let it go to your cube.", "Sauberer Lauf. Bild dir bloß nichts ein."),
+        )
+        val ENDLESS_LAST_LIFE = listOf(
+            T("Last life. No pressure. Actually, plenty.", "Letztes Leben. Kein Druck. Naja, schon."),
+            T("One heart left. My favorite part.", "Noch ein Herz. Mein Lieblingsteil."),
+            T("Down to one life. Make it dramatic.", "Runter auf ein Leben. Mach's spannend."),
         )
         val WIN_LINES = listOf(
             T("Access granted. Ugh.", "Zugriff gewährt. Widerwillig."),

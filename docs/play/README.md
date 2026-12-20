@@ -38,7 +38,7 @@ Reihenfolge wie im Dashboard unter „App-Einrichtung“ und „Store-Präsenz�
 ### 1. App-Einrichtung (Richtlinien-Formulare)
 
 - [ ] **Datenschutzerklärung:** steht in `PRIVACY.md` im Repo-Root (DE + EN). Muss öffentlich erreichbar sein, z. B. über GitHub Pages oder die eigene Website; die URL unter Play Console > App-Inhalte > Datenschutzerklärung eintragen.
-- [ ] **Werbung:** „Ja, meine App enthält Werbung“ (Google AdMob: Interstitial zwischen Leveln, Rewarded-Werbung für den Level-Skip, siehe `ads/AdsBilling.kt`).
+- [ ] **Werbung:** „Ja, meine App enthält Werbung“ (Google AdMob: Interstitial zwischen Leveln, Rewarded-Werbung für Level-Skip und einmaliges Endlos-Continue, siehe `ads/AdsBilling.kt`).
 - [ ] **App-Zugriff:** „Alle Funktionen ohne Zugriffsbeschränkung verfügbar“ (kein Login, keine Konten).
 - [ ] **Zielgruppe und Inhalt:** siehe Abschnitt unten.
 - [ ] **Datensicherheit:** siehe Abschnitt unten.

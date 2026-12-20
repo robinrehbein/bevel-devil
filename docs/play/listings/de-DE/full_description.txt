@@ -18,7 +18,7 @@ Jede Falle ist eine Karte, die aus Mephis goldenem Rahmen ins Bild fliegt. Wer d
 Vier Welten, ein Weg nach unten
 • Höllenkeller: Gold-Mauerwerk, Glut und die Klassiker unter den Fallen
 • Höllen-Rechenzentrum: Server-Racks, Laser als Firewall, Förderbänder als Datenbus und Portale mit eigenem Kopf
-• Platine: Kupferbahnen und Schaltknöpfe, Herdplatten und Kühlkörper, Lüfter mit eigenem Kopf und ein BIOS-Finale
+• Platine: Kupferbahnen und Schaltknöpfe, Herdplatten und Kühlkörper, launische Lüfter und ein BIOS-Finale
 • Root #: Kernel-Space von Karmesinrot bis Obsidian-Violett im Ring Null, eskaliert jede Mechanik bis zum Finale sudo halt -p
 
 Neigen und Schütteln
@@ -29,7 +29,7 @@ Look und Steuerung
 • Gestochen scharfe Pixel bei jedem Seitenverhältnis, ohne Balken
 • Touch-Steuerung mit Tasten oder Stick, Tastengröße einstellbar, Linkshänder-Modus
 • Auch mit Tastatur oder Gamepad spielbar
-• Synthetisierter Chiptune-Sound, abschaltbar, Vibration optional
+• Synthetisierte Chiptune-Musik und Soundeffekte (getrennt abschaltbar), Vibration optional
 • Deutsch und Englisch, je nach Gerätesprache
 
 Fair und leicht

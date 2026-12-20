@@ -259,7 +259,7 @@ class PolishTest {
 
     @Test
     fun actIntroBeatsCoverAllWorldsAndFlowCleanly() {
-        for (w in 1..3) {
+        for (w in 1..4) {
             for (act in listOf(2, 3)) {
                 val beat = Intro.actBeat(w, act)
                 assertNotNull("World $w Act $act should have a story beat", beat)

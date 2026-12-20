@@ -80,7 +80,7 @@ class DevilQuipsTest {
 
     @Test
     fun deterministicAndNeverTheSameTwiceInARow() {
-        for (lvl in listOf(0, 5, Worlds.all[1].firstLevel, Worlds.all[2].firstLevel)) {
+        for (lvl in listOf(0, 5, Worlds.all[1].firstLevel, Worlds.all[2].firstLevel, Worlds.all[3].firstLevel)) {
             assertEquals(DevilQuips.pick(lvl, 3), DevilQuips.pick(lvl, 3))
             for (d in DevilQuips.milestones) {
                 val a = DevilQuips.pick(lvl, d)!!
@@ -94,7 +94,9 @@ class DevilQuipsTest {
     fun quipsFollowTheWorld() {
         Lang.german = false
         val w3 = Worlds.all[2].firstLevel
+        val w4 = Worlds.all[3].firstLevel
         assertTrue(DevilQuips.pools[2].flatten().any { it.en == DevilQuips.pick(w3, 3) })
+        assertTrue(DevilQuips.pools[3].flatten().any { it.en == DevilQuips.pick(w4, 3) })
         assertTrue(DevilQuips.pools[0].flatten().any { it.en == DevilQuips.pick(0, 3) })
     }
 

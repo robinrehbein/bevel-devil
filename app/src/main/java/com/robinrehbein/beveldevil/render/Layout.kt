@@ -30,6 +30,8 @@ class ControlLayout {
     /** Tilt levels without the sensor: on-screen tilt and shake buttons, and the latched tilt (-1, 0, 1). */
     var motionButtons = false
     var tiltLatch = 0
+    /** True while [World.swapped] flips left/right controls, so directional rims tint red. */
+    var swapped = false
 }
 
 /** Where the HUD goes: over the playfield, in the side columns (wide phones) or in a band above it (tablets). */
