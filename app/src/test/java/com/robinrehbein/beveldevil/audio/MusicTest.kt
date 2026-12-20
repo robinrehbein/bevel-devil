@@ -2,6 +2,7 @@ package com.robinrehbein.beveldevil.audio
 
 import com.robinrehbein.beveldevil.game.Audio
 import com.robinrehbein.beveldevil.game.Game
+import com.robinrehbein.beveldevil.game.Intro
 import com.robinrehbein.beveldevil.game.Sound
 import com.robinrehbein.beveldevil.game.Tune
 import com.robinrehbein.beveldevil.render.MemoryProgress
@@ -82,6 +83,11 @@ class MusicTest {
         assertEquals(Tune.RING_ZERO, lastTune)
 
         game.startLevel(191)
+        game.update(1f / 120f)
+        assertEquals(Tune.RING_ZERO, lastTune)
+
+        game.startLevel(175)
+        game.showActIntro(Intro.actBeat(4, 3)!!, 176)
         game.update(1f / 120f)
         assertEquals(Tune.RING_ZERO, lastTune)
     }

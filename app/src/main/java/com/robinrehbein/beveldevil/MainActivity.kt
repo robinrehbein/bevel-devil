@@ -1,6 +1,7 @@
 package com.robinrehbein.beveldevil
 
 import android.app.Activity
+import android.media.AudioManager
 import android.os.Build
 import android.os.Bundle
 import android.view.WindowInsets
@@ -21,6 +22,7 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        volumeControlStream = AudioManager.STREAM_MUSIC
         val progress = PrefsProgress(this)
         sfx = Sfx { progress.sound }
         music = Music(this) { progress.music }
@@ -80,6 +82,7 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        view.onResumeApp()
         music.resume()
     }
 

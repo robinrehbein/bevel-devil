@@ -211,7 +211,7 @@ object Songs {
         val quick = Adsr(0.001f, 0.035f, 0.35f, 0.02f)
         return Song(
             144, listOf(
-                Channel(Wave.TRI, bars(24, hold("F#2")), 0.24f, Adsr(0.3f, 0f, 1f, 0.3f), tremolo = 0.25f),
+                Channel(Wave.TRI, gen(p, "0 . . . . . . . . . . . . . . .", 2), 0.24f, Adsr(0.3f, 0f, 1f, 0.3f), tremolo = 0.25f),
                 Channel(Wave.SAW, bass, 0.50f, Adsr(0.002f, 0.045f, 0.65f, 0.025f), lp = 0.42f),
                 Channel(Wave.PULSE, gen(p, arp, 4), 0.22f, quick, duty = 0.125f, pwm = 0.10f),
                 Channel(Wave.PULSE, bars(8, Q) + gen("$pB $pC", rot(arp, 3), 4), 0.10f, quick, duty = 0.125f),

@@ -18,6 +18,8 @@ class SfxTest {
             assertTrue("$s too quiet: $peak", peak > 3000)
             assertTrue("$s start click ${pcm.first()}", abs(pcm.first().toInt()) < 1500)
             assertTrue("$s end click ${pcm.last()}", abs(pcm.last().toInt()) < 1500)
+            assertTrue("$s start step", abs(pcm[1].toInt() - pcm[0].toInt()) < 2500)
+            assertTrue("$s end step", abs(pcm[pcm.size - 1].toInt() - pcm[pcm.size - 2].toInt()) < 2500)
             assertArrayEquals("$s deterministic", pcm, SfxSynth.synth(s))
         }
     }

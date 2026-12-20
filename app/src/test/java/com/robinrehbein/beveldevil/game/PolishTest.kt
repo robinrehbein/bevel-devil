@@ -283,4 +283,65 @@ class PolishTest {
         assertTrue(g.back())
         assertEquals(Screen.SELECT, g.screen)
     }
+
+    @Test
+    fun worldStepHapticsAndClearConfirmGuard() {
+        val prog = TestProgress().apply { unlocked = 192 }
+        val g = Game(prog, RecordingAudio())
+        // TAP on menu confirm
+        g.confirm() // TITLE -> SELECT
+        assertEquals(Screen.SELECT, g.screen)
+        assertEquals(Haptic.TAP, g.haptic)
+        g.haptic = null
+
+        // selectWorldStep cycles across unlocked worlds
+        assertEquals(4, g.selWorld.number)
+        g.selectWorldStep(-1)
+        assertEquals(3, g.selWorld.number)
+        assertEquals(Haptic.TAP, g.haptic)
+        g.selectWorldStep(1)
+        assertEquals(4, g.selWorld.number)
+        g.haptic = null
+
+        // REJECT on locked Endless tap
+        val locked = Game(TestProgress(), RecordingAudio())
+        locked.tap(Ui.titleEndless.x + 2f, Ui.titleEndless.y + 2f)
+        assertEquals(Haptic.REJECT, locked.haptic)
+
+        // CARD on trap play, REJECT on death
+        val trapRoom = Level(
+            name = T("Trap", "Falle"), intro = T("", ""),
+            traps = listOf(trap(Trigger.PastX(4f), Action.Play(Card.COLLAPSE), Action.Fall('a'))),
+        ) {
+            border(); floor(); fill(8..10, 15..17, 'a'); put(2, 14, 'P'); put(29, 14, 'D')
+        }
+        g.startCustom(trapRoom)
+        g.haptic = null
+        g.input.right = true
+        while (g.card == null) g.update(Bot.DT)
+        assertEquals(Haptic.CARD, g.haptic)
+        g.haptic = null
+        var guard = 0
+        while (g.world!!.state != WorldState.DEAD && guard < 400) { g.update(Bot.DT); guard++ }
+        assertEquals(Haptic.REJECT, g.haptic)
+
+        // WIN on level clear + confirm() CLEAR debounce guard
+        val shortRoom = Level(name = T("Win", "Sieg"), intro = T("", "")) {
+            border(); floor(); put(2, 14, 'P'); put(5, 14, 'D')
+        }
+        g.startCustom(shortRoom)
+        g.haptic = null
+        g.input.right = true
+        guard = 0
+        while (g.screen != Screen.CLEAR && guard < 400) { g.update(Bot.DT); guard++ }
+        g.input.right = false
+        assertEquals(Screen.CLEAR, g.screen)
+        assertEquals(Haptic.WIN, g.haptic)
+        // Too soon after entering CLEAR -> confirm() must not skip it
+        g.confirm()
+        assertEquals(Screen.CLEAR, g.screen)
+        repeat((0.8f / Bot.DT).toInt()) { g.update(Bot.DT) }
+        g.confirm()
+        assertEquals(Screen.PLAY, g.screen)
+    }
 }

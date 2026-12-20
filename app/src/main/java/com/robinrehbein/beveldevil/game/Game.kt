@@ -77,6 +77,9 @@ enum class Screen { TITLE, SELECT, PLAY, PAUSE, CLEAR, ALBUM, END, SETTINGS, INT
 
 enum class Mood { GRIN, LAUGH, SULK, SHOCK }
 
+/** Tactile feedback categories consumed by the Android view layer (higher ordinal = stronger priority). */
+enum class Haptic { TAP, CARD, WIN, REJECT }
+
 /** A tappable rectangle in the 256×144 logical screen. */
 data class Hit(val x: Int, val y: Int, val w: Int, val h: Int) {
     operator fun contains(p: Pair<Float, Float>) = p.first >= x && p.first < x + w && p.second >= y && p.second < y + h
@@ -294,7 +297,19 @@ class Game(private val progress: Progress, private val audio: Audio, private val
     var heat = 0f
         private set
     val particles = ArrayList<Particle>()
-    var hapticPulse = false
+    /** Strongest pending haptic cue since the last frame; cleared by the view once played. */
+    var haptic: Haptic? = null
+
+    private fun pulse(h: Haptic) {
+        val cur = haptic
+        if (cur == null || h.ordinal > cur.ordinal) haptic = h
+    }
+
+    private fun clearBubble() {
+        bubble = null
+        hudBubbleAvoid = null
+        bubbleReported = false
+    }
     private var deadTimer = 0f
     private var prevFacing = 1
     private var selectedAlbum = -1
@@ -451,6 +466,16 @@ class Game(private val progress: Progress, private val audio: Audio, private val
         selPage = (hi - w.firstLevel) / Ui.PAGE
     }
 
+    /** Steps the selected world tab by [d] (-1 or +1) among unlocked worlds, for keyboard/gamepad L1/R1 navigation. */
+    fun selectWorldStep(d: Int) {
+        if (screen != Screen.SELECT) return
+        val open = Worlds.all.filter(::worldOpen)
+        val i = open.indexOf(selWorld)
+        if (i < 0) return
+        val target = open[(i + d).coerceIn(0, open.lastIndex)]
+        if (target !== selWorld) { selectWorld(target); click() }
+    }
+
     /** Opens the level select on the world of global level [i]. */
     private fun openSelect(i: Int) {
         selectWorld(Worlds.of(i))
@@ -470,7 +495,7 @@ class Game(private val progress: Progress, private val audio: Audio, private val
             Screen.TITLE -> openSelect(progress.unlocked - 1)
             Screen.SELECT -> selectConfirm()
             Screen.PAUSE -> { world?.resumed(); go(Screen.PLAY) }
-            Screen.CLEAR -> { click(); advance() }
+            Screen.CLEAR -> if (time - clearAt > CLEAR_ANYWHERE) { click(); advance() }
             Screen.END -> if (endAge < Intro.endDuration) endAge = Intro.endDuration else go(Screen.TITLE)
             Screen.ENDLESS_OVER -> when {
                 endlessContinueOffered && endlessContinueReady -> continueEndless()
@@ -521,7 +546,8 @@ class Game(private val progress: Progress, private val audio: Audio, private val
         return if (mode == GameMode.ENDLESS && run != null) {
             Tune.ofLevel(run.current.worldNumber, run.current.localLevel)
         } else {
-            Tune.ofLevel(Worlds.of(levelIndex).number, Worlds.local(levelIndex))
+            val idx = if (screen == Screen.ACT_INTRO) actLevel else levelIndex
+            Tune.ofLevel(Worlds.of(idx).number, Worlds.local(idx))
         }
     }
 
@@ -548,11 +574,7 @@ class Game(private val progress: Progress, private val audio: Audio, private val
         actAge += dt
         endAge += dt
         bubbleAge += dt
-        if (bubble != null && bubbleAge > bubbleLife) {
-            bubble = null
-            hudBubbleAvoid = null
-            bubbleReported = false
-        }
+        if (bubble != null && bubbleAge > bubbleLife) clearBubble()
         if (moodTimer > 0f) {
             moodTimer -= dt
             if (moodTimer <= 0f) mood = Mood.GRIN
@@ -619,12 +641,12 @@ class Game(private val progress: Progress, private val audio: Audio, private val
         for (e in w.events) when (e) {
             Event.Jump -> { audio.play(Sound.JUMP); dust(w, 3, 2.5f) }
             Event.Land -> { audio.play(Sound.LAND); dust(w, 5, 4f) }
-            Event.Bonk -> { audio.play(Sound.BONK); shake = maxOf(shake, 0.4f) }
-            Event.Flip -> { audio.play(Sound.FLIP); flipBurst(w) }
-            Event.Crash -> audio.play(Sound.CRASH)
+            Event.Bonk -> { audio.play(Sound.BONK); pulse(Haptic.CARD); shake = maxOf(shake, 0.4f) }
+            Event.Flip -> { audio.play(Sound.FLIP); pulse(Haptic.CARD); flipBurst(w) }
+            Event.Crash -> { audio.play(Sound.CRASH); pulse(Haptic.CARD) }
             Event.Hop -> { audio.play(Sound.WARP); warpBurst(w) }
             Event.Rewind -> { audio.play(Sound.REWIND); spark(w, 0xFFFFD98A.toInt(), 8); glitch = maxOf(glitch, GLITCH_TIME * 1.5f) }
-            Event.Switch -> { audio.play(Sound.SWITCH); spark(w, 0xFFFFD98A.toInt(), 5, atFeet = true) }
+            Event.Switch -> { audio.play(Sound.SWITCH); pulse(Haptic.TAP); spark(w, 0xFFFFD98A.toInt(), 5, atFeet = true) }
             Event.Sizzle -> { audio.play(Sound.SIZZLE); spark(w, 0xFFFF6A3C.toInt(), 6, atFeet = true) }
             Event.Hum -> audio.play(Sound.HUM)
             Event.Extended -> {
@@ -655,6 +677,7 @@ class Game(private val progress: Progress, private val audio: Audio, private val
                 glitch = GLITCH_TIME
                 if (!e.bluff) find(e.card)
                 audio.play(Sound.CARD)
+                pulse(Haptic.CARD)
                 setMood(Mood.LAUGH, 1.2f)
                 survivalCheck = 2.2f
             }
@@ -677,7 +700,7 @@ class Game(private val progress: Progress, private val audio: Audio, private val
                 val quip = if (rare != null || (bubbleIsTrap && bubble != null)) null else quip()
                 // a card just found for the album is worth more than any taunt (the death laugh is already playing)
                 if (rare != null) showOff(rare, laugh = false) else if (quip != null) say(quip, QUIP_LIFE) else say(taunt(), 1.8f)
-                hapticPulse = true
+                haptic = Haptic.REJECT
                 deadTimer = 0f
             }
             Event.FakeWon -> {
@@ -696,6 +719,7 @@ class Game(private val progress: Progress, private val audio: Audio, private val
             }
             Event.Won -> {
                 audio.play(Sound.WIN)
+                pulse(Haptic.WIN)
                 setMood(Mood.SHOCK, 99f)
                 // through the door with a card not yet bragged about: Mephi, shocked, still has to point it out
                 val rare = rareFind
@@ -864,7 +888,7 @@ class Game(private val progress: Progress, private val audio: Audio, private val
     private fun say(text: String, life: Float) {
         bubbleIsTrap = false
         // an empty line is Mephi saying nothing: no bubble (the layout can't wrap "")
-        if (text.isBlank()) { bubble = null; hudBubbleAvoid = null; bubbleReported = false; return }
+        if (text.isBlank()) { clearBubble(); return }
         bubble = text
         bubbleAge = 0f
         bubbleLife = life + text.length / 28f
@@ -965,7 +989,7 @@ class Game(private val progress: Progress, private val audio: Audio, private val
         countDeath()
         particles.clear()
         setMood(Mood.GRIN, 0f)
-        bubble = null
+        clearBubble()
         val run = endless
         if (mode == GameMode.ENDLESS && run != null) {
             if (run.onDeath()) {
@@ -1059,7 +1083,7 @@ class Game(private val progress: Progress, private val audio: Audio, private val
         if (!run.applyContinue()) return
         particles.clear()
         setMood(Mood.GRIN, 0f)
-        bubble = null
+        clearBubble()
         releaseInput()
         restartAttempt()
         go(Screen.PLAY)
@@ -1171,8 +1195,8 @@ class Game(private val progress: Progress, private val audio: Audio, private val
                 p in Ui.noAdsTitle && noAdsOffered -> ads.purchaseRemoveAds()
                 p in Ui.titleStory -> { click(); startIntro() }
                 p in Ui.titleAlbum -> go(Screen.ALBUM)
-                p in Ui.titleEndless -> if (endlessUnlocked) { click(); startEndless() } else { audio.play(Sound.BONK); shake = maxOf(shake, 0.25f); titleLockAge = 0f }
-                p in Ui.titleDaily -> if (endlessUnlocked) { click(); startEndless(seed = EndlessRun.dailySeed(), daily = true) } else { audio.play(Sound.BONK); shake = maxOf(shake, 0.25f); titleLockAge = 0f }
+                p in Ui.titleEndless -> if (endlessUnlocked) { click(); startEndless() } else { audio.play(Sound.BONK); pulse(Haptic.REJECT); shake = maxOf(shake, 0.25f); titleLockAge = 0f }
+                p in Ui.titleDaily -> if (endlessUnlocked) { click(); startEndless(seed = EndlessRun.dailySeed(), daily = true) } else { audio.play(Sound.BONK); pulse(Haptic.REJECT); shake = maxOf(shake, 0.25f); titleLockAge = 0f }
                 else -> openSelect(progress.unlocked - 1)
             }
             Screen.SELECT -> tapSelect(p)
@@ -1244,7 +1268,7 @@ class Game(private val progress: Progress, private val audio: Audio, private val
                 if (tab != null) {
                     val w = Worlds.all[tab]
                     if (worldOpen(w)) { if (w !== selWorld) { selectWorld(w); click() } }
-                    else { audio.play(Sound.BONK); shake = maxOf(shake, 0.2f) }
+                    else { audio.play(Sound.BONK); pulse(Haptic.REJECT); shake = maxOf(shake, 0.2f) }
                     return
                 }
                 val dot = (0 until pages).firstOrNull { p in Ui.pageDot(it, pages) }
@@ -1252,7 +1276,7 @@ class Game(private val progress: Progress, private val audio: Audio, private val
                 val i = (0 until Ui.PAGE).firstOrNull { p in Ui.levelTile(it) }?.let { selLevel(it) } ?: -1
                 if (i >= 0) {
                     if (i < progress.unlocked) { click(); startLevel(i) }
-                    else { audio.play(Sound.BONK); shake = maxOf(shake, 0.2f) }
+                    else { audio.play(Sound.BONK); pulse(Haptic.REJECT); shake = maxOf(shake, 0.2f) }
                 }
             }
         }
@@ -1267,7 +1291,7 @@ class Game(private val progress: Progress, private val audio: Audio, private val
         when (row) {
             0 -> progress.stickScheme = i == 1
             1 -> progress.buttonSize = i
-            2 -> { progress.haptics = i == 0; if (i == 0) hapticPulse = true }
+            2 -> { progress.haptics = i == 0; if (i == 0) pulse(Haptic.TAP) }
             3 -> progress.sound = i == 0
             4 -> progress.music = i == 0
             5 -> progress.leftHanded = i == 0
@@ -1286,7 +1310,7 @@ class Game(private val progress: Progress, private val audio: Audio, private val
         else -> if (progress.tiltSensor) 0 else 1
     }
 
-    private fun click() = audio.play(Sound.CLICK)
+    private fun click() { audio.play(Sound.CLICK); pulse(Haptic.TAP) }
 
     private fun albumTo(page: Int) {
         val p = page.coerceIn(0, albumPages() - 1)

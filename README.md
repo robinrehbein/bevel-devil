@@ -87,7 +87,7 @@ app/src/main/java/com/robinrehbein/beveldevil/
 │   ├── Cards.kt     Die Teufelskarten
 │   └── Txt.kt       UI-Texte (DE/EN)
 ├── render/          Renderer, prozedurales Mephi-Sprite, Karten-Icons; `Theme.kt`: Look pro Welt (Welt 1 Höllenkeller, Welt 2 Rechenzentrum mit Stahl-Racks, LED-Hintergrund in `DataCenter.kt`; neue Welt = ein `Theme`)
-├── audio/Sfx.kt     Chiptune-Synth
+├── audio/           Chiptune-Synth & Tracker (Sfx.kt, Music.kt, Songs.kt, Tracker.kt)
 ├── GameView.kt      Game-Loop (feste 120 Hz), Touch, Tastatur
 └── MainActivity.kt
 ```

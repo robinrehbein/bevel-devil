@@ -98,7 +98,7 @@ object World4Part3 {
                 trap(PastX(13.0f), Play(Card.THROTTLE), FanSet('f', 6.4f), say("Tailwind cranked up. Brakes sold separately.", "Rückenwind hochgedreht. Bremsen gibt's extra.")),
                 trap(PastX(20.0f), Play(Card.COLLAPSE), Fall('q')),
             ),
-            hint = T("Jump the hot plates onto the cooler, ride the gust over the floor spikes, and clear the last pit.", "Überspring die heißen Platten zum Kühler, nutz den Rückenwind über die Bodenspitzen und setz über das Schlussloch."),
+            hint = T("Jump the hot plates onto the cooler, ride the gust over the floor spikes, and clear the last pit.", "Überspring die heißen Platten zum Kühler, nutz den Rückenwind über die Bodenspitzen und setz über den letzten Spalt."),
         ) {
             border(); floor()
             fill(7..11, 15..17, 'h')

@@ -84,5 +84,30 @@ class CardTextFitTest {
             assertTrue("split SCH in $schalt", !stem.endsWith("S") && !stem.endsWith("SC"))
         }
         schalt.forEach { assertTrue("chunk '$it' width=${px.fineWidth(it, 3.5f)} > 24f", px.fineWidth(it, 3.5f) <= 24f) }
+
+        for (w in listOf("BILDSCHIRM", "KURZSCHLUSS")) {
+            val parts = ui.hyphenate(w, 3.5f, 24f)
+            for (i in 0 until parts.lastIndex) {
+                val left = parts[i].removeSuffix("-")
+                val right = parts[i + 1]
+                assertTrue("split S-CH in $w -> $parts", !(left.endsWith("S") && right.startsWith("CH")))
+                assertTrue("split SC-H in $w -> $parts", !(left.endsWith("SC") && right.startsWith("H")))
+            }
+            parts.forEach { assertTrue("chunk '$it' width=${px.fineWidth(it, 3.5f)} > 24f", px.fineWidth(it, 3.5f) <= 24f) }
+        }
+
+        for ((w, head) in listOf("ROOT-ZUGRIFF" to "ROOT-", "BIT-WECHSEL" to "BIT-")) {
+            val parts = ui.hyphenate(w, 3.5f, 24f)
+            assertTrue("expected first chunk '$head' for $w, got $parts", parts.first() == head)
+            assertTrue("double hyphen or lone '-' in $w -> $parts", parts.none { it == "-" || it.contains("--") })
+            parts.forEach { assertTrue("chunk '$it' width=${px.fineWidth(it, 3.5f)} > 24f", px.fineWidth(it, 3.5f) <= 24f) }
+        }
+
+        val bodenDot = ui.hyphenate("BODENMUSTER.", 3.5f, 24f)
+        assertTrue("expected BODEN- / MUSTER., got $bodenDot", bodenDot == listOf("BODEN-", "MUSTER."))
+        bodenDot.forEach { assertTrue("chunk '$it' width=${px.fineWidth(it, 3.5f)} > 24f", px.fineWidth(it, 3.5f) <= 24f) }
+
+        val waitDots = ui.hyphenate("WAIT...", 3.5f, 20f)
+        assertTrue("bad punctuation hyphen in $waitDots", waitDots.none { it.endsWith(".-") })
     }
 }

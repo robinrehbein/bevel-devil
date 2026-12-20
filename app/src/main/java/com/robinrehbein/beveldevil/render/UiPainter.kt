@@ -470,15 +470,26 @@ class UiPainter(px: Pixels) : Painter(px) {
         var rest = word
         val digraphs = setOf("ch", "ck", "ph", "th", "qu", "st", "sp")
         fun isVowel(c: Char) = c.lowercaseChar() in "aeiouyäöü"
+        fun isConsonant(c: Char) = c.isLetter() && !isVowel(c)
         fun inseparable(i: Int): Boolean {
+            if (i <= 0 || i >= rest.length) return false
             if (i >= 2 && rest.substring(i - 2, i + 1).lowercase() == "sch") return true
+            if (i + 2 <= rest.length && rest.substring(i - 1, i + 2).lowercase() == "sch") return true
             return rest.substring(i - 1, i + 1).lowercase() in digraphs
         }
         while (px.fineWidth(rest, size) > maxW && rest.length > 2) {
             var n = rest.length - 1
             while (n > 1 && px.fineWidth(rest.take(n) + "-", size) > maxW) n--
-            val limit = min(n, rest.length - 2)
-            val existing = (1..limit).lastOrNull { rest[it - 1] == '-' }
+            // If rest[n] is already a hyphen, break right after it with no extra '-' (width already checked for n + '-')
+            if (n >= 1 && n + 1 < rest.length && rest[n] == '-') {
+                out += rest.take(n + 1)
+                rest = rest.drop(n + 1)
+                continue
+            }
+            val trail = rest.takeLastWhile { !it.isLetter() }.length
+            val letterLimit = min(n, rest.length - trail - 2).coerceAtLeast(1)
+            // Existing hyphen inside 2..letterLimit (never split a leading '-' alone)
+            val existing = if (letterLimit >= 2) (2..letterLimit).lastOrNull { rest[it - 1] == '-' } else null
             if (existing != null) {
                 out += rest.take(existing)
                 rest = rest.drop(existing)
@@ -487,17 +498,18 @@ class UiPainter(px: Pixels) : Painter(px) {
             val lo = max(2, n - 4)
             var ccCut = -1
             var cvCut = -1
-            for (i in limit downTo lo) {
+            for (i in letterLimit downTo lo) {
                 if (inseparable(i)) continue
-                if (ccCut < 0 && !isVowel(rest[i - 1]) && !isVowel(rest[i])) ccCut = i
-                if (cvCut < 0 && isVowel(rest[i - 1]) && !isVowel(rest[i]) && i + 1 < rest.length && isVowel(rest[i + 1])) cvCut = i
+                if (ccCut < 0 && isConsonant(rest[i - 1]) && isConsonant(rest[i])) ccCut = i
+                if (cvCut < 0 && isVowel(rest[i - 1]) && isConsonant(rest[i]) && i + 1 < rest.length && isVowel(rest[i + 1])) cvCut = i
             }
-            val cut = when {
+            var cut = when {
                 ccCut >= 0 -> ccCut
                 cvCut >= 0 -> cvCut
-                n == rest.length - 1 && n > 2 -> n - 1
+                n >= rest.length - trail - 1 && n > 2 -> (rest.length - trail - 2).coerceIn(2, n)
                 else -> n
             }
+            while (cut > 2 && (inseparable(cut) || !rest[cut - 1].isLetter())) cut--
             out += rest.take(cut) + "-"
             rest = rest.drop(cut)
         }
@@ -1066,8 +1078,8 @@ class UiPainter(px: Pixels) : Painter(px) {
                 val dy = ((Ui.pauseLevels.y - Ui.pauseResume.y) * e).roundToInt()
                 val dx = (sin(e * PI.toFloat()) * 46f).roundToInt()
                 val r = Ui.pauseResume
-                button(Hit(r.x - dx, r.y + dy, r.w, r.h), exitLabel, false)
-                button(Hit(r.x + dx, Ui.pauseLevels.y - dy, r.w, r.h), Txt.resume.toString(), true)
+                button(Hit(r.x - dx, r.y + dy, r.w, r.h), Txt.resume.toString(), true)
+                button(Hit(r.x + dx, Ui.pauseLevels.y - dy, r.w, r.h), exitLabel, false)
                 button(Ui.pauseRestart, Txt.restart.toString(), false)
             } else {
                 button(Ui.pauseResume, Txt.resume.toString(), true)

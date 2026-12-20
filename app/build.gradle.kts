@@ -25,7 +25,7 @@ android {
         minSdk = 26
         targetSdk = 36
         versionCode = providers.gradleProperty("releaseVersionCode").orNull?.toInt() ?: 8
-        versionName = providers.gradleProperty("releaseVersionName").orNull ?: "2.1.0"
+        versionName = providers.gradleProperty("releaseVersionName").orNull ?: "2.2.0"
     }
 
     signingConfigs {

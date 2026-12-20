@@ -79,15 +79,20 @@ class Sfx(private val enabled: () -> Boolean) : Audio {
 
     init {
         Thread({
-            runCatching {
-                for (s in Sound.entries) {
+            for (s in Sound.entries) {
+                if (released) break
+                val pcm = SfxSynth.synth(s)
+                val built = ArrayList<AudioTrack>(poolSize(s))
+                for (k in 0 until poolSize(s)) {
                     if (released) break
-                    val pcm = SfxSynth.synth(s)
-                    val tracks = Array(poolSize(s)) { track(pcm) }
-                    synchronized(lock) {
-                        if (released) tracks.forEach { runCatching { it.release() } }
-                        else pools[s] = Pool(tracks)
-                    }
+                    val t = runCatching { track(pcm) }.getOrNull() ?: break
+                    if (t.state == AudioTrack.STATE_INITIALIZED) built += t
+                    else runCatching { t.release() }
+                }
+                if (built.isEmpty()) continue
+                synchronized(lock) {
+                    if (released) built.forEach { runCatching { it.release() } }
+                    else pools[s] = Pool(built.toTypedArray())
                 }
             }
         }, "sfx-init").start()
