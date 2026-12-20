@@ -82,7 +82,7 @@ class StoreAssetsTest {
         },
         Scene("02", T("Looks harmless. It is not.", "Sieht harmlos aus. Ist es nicht.")) { f ->
             f.game.startLevel(7)
-            f.play(0.3f)
+            f.play(1.0f)
             f.runTo(7.0f)
             f.jump()
             f.game.input.right = true
@@ -109,8 +109,14 @@ class StoreAssetsTest {
         },
         Scene("06", T("Mephi cheats. Always.", "Mephi schummelt. Immer.")) { f ->
             f.game.startLevel(37)
-            f.runTo(6.3f)
-            f.play(0.3f)
+            f.game.input.left = true
+            f.play(5f) { f.world().saws.any { it.x < f.world().player.box.cx && f.world().player.box.cx - it.x <= 4.5f } }
+            f.jump()
+            f.play(0.5f)
+            f.game.input.jump = false; f.game.input.jumpPressed = false
+            f.play(4f) { f.world().player.grounded && f.world().viewTurn() >= 0.5f }
+            f.game.input.left = false
+            f.play(0.35f)
         },
         Scene("07", T("192 levels, four layers of hell.", "192 Level, vier Schichten Hölle."), { prog(192).apply { for (i in 0 until 192) saveBest(i, (i * 7) % 19) } }) { f ->
             f.play(0.5f)
@@ -118,11 +124,24 @@ class StoreAssetsTest {
             f.play(0.8f)
         },
         Scene("08", T("Tilt the world. Literally.", "Neig die Welt. Wörtlich.")) { f ->
+            fun hop(hold: Float = 0.45f) {
+                f.game.input.right = true
+                f.jump()
+                f.play(hold)
+                f.game.input.jump = false; f.game.input.jumpPressed = false
+                f.play(2f) { f.world().player.grounded }
+            }
             f.game.startLevel(38)
-            f.play(0.3f)
-            f.runTo(6.5f)
-            f.game.input.tilt = 0.8f
-            f.play(1.4f)
+            f.runTo(3.5f)
+            f.play(2f) { f.world().group('s').oy >= 12.9f }
+            f.runTo(4.0f)
+            hop(0.5f)
+            repeat(4) { hop(0.45f) }
+            f.runTo(17.0f)
+            f.play(3f) { f.world().group('h').visible }
+            f.runTo(23.0f)
+            f.game.input.tilt = 1f
+            f.play(2f) { f.world().group('a').ox >= 1.8f }
         },
     )
 

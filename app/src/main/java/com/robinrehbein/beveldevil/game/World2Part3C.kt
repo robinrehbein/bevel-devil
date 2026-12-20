@@ -47,7 +47,7 @@ object World2Part3C {
         Level(
             name = T("sudo !!", "sudo !!"),
             intro = T("The last command is still warm.", "Der letzte Befehl ist noch warm."),
-            hint = T("Hop both holes on the ground, climb off the top step before the ceiling hits, and upstairs wait for the falling block so you can jump over it.", "Spring unten über beide Löcher, verlass die oberste Stufe vor dem Deckenblock und warte oben kurz, bis der Block gefallen ist, um drüberzuhüpfen."),
+            hint = T("Hop both holes on the ground, climb off the top step before the ceiling hits, and upstairs wait for the falling block so you can jump over it.", "Überspring unten beide Gruben, verlass die oberste Stufe vor dem Deckenblock und warte oben kurz, bis der Block gefallen ist, um drüberzuhüpfen."),
             traps = listOf(
                 trap(PastX(4.5f), Play(Card.CRUMBLE), Fall('a'), say("Command: make hole. Done.", "Befehl: Loch machen. Erledigt.")),
                 trap(PastX(11.0f), Fall('b'), say("sudo !!  Again. Louder.", "sudo !!  Nochmal. Lauter.")),

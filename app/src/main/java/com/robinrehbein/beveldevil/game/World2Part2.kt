@@ -428,7 +428,7 @@ object World2Part2 {
             traps = listOf(
                 trap(Zone(3.4f, 12f, 4.9f, 15f), Reroute('1', 11 to 14), say("Split tunnel: your exit has moved.", "Split Tunnel: Dein Ausgang ist umgezogen.")),
                 trap(Zone(10.4f, 12f, 12.2f, 15f), Play(Card.BIOS), Power('M', true), say("IPS: tunnel detected. New rule installed.", "IPS: Tunnel erkannt. Neue Regel installiert.")),
-                trap(PastX(18.5f), Laser('N', 22 to 10, 22 to 14, on = 0.35f, off = 2.0f, delay = 0.2f), say("Rule 2. Same rhythm, other hole.", "Regel 2. Gleicher Takt, anderes Loch.")),
+                trap(PastX(18.5f), Laser('N', 22 to 10, 22 to 14, on = 0.35f, off = 2.0f, delay = 0.2f), say("Rule 2. Same cadence, new lane.", "Regel 2. Gleiche Frequenz, neue Spur.")),
                 trap(PastX(22.6f), Laser('P', 26 to 10, 26 to 14, on = 0.35f, off = 2.0f, delay = 0.1f), say("Rule 3. I have a lot of rules.", "Regel 3. Ich habe viele Regeln.")),
                 trap(Zone(24f, 6f, 29f, 9f), Laser('O', 21 to 1, 21 to 8, on = 0.4f, off = 2.0f, delay = 0.65f), say("Rule 4. This one is a rule I made up just now.", "Regel 4. Diese Regel habe ich mir gerade ausgedacht.")),
                 trap(Zone(15.5f, 6f, 19.5f, 9.2f), Laser('T', 15 to 8, 19 to 8, delay = 0.3f), say("Rule 5: no loitering in front of the door.", "Regel 5: Kein Herumlungern vor der Tür.")),

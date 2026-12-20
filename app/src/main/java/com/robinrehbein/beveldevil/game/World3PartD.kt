@@ -235,7 +235,7 @@ object World3PartD {
                     traps = listOf(
                         trap(Landed(2.6f, 5f), Play(Card.SINKING), Move('g', 0f, 2f, 0.9f), say("Round two: the first step failed too.", "Runde zwei: Die erste Stufe ist auch durchgefallen.")),
                         trap(Zone(15.5f, 7f, 17.5f, 9.2f), Move('Q', -15f, 0f, 5f), say("Same test pin. Same direction. Different test.", "Gleicher Prüfstift. Gleiche Richtung. Anderer Test.")),
-                        trap(Landed(25f, 30f), Move('R', -16f, 0f, 5f), say("The pin behind you does not wait for spikes to sink.", "Der Stift hinter dir wartet nicht, bis Stacheln versinken."), delay = 0.6f),
+                        trap(Landed(25f, 30f), Move('R', -16f, 0f, 5f), say("The pin at your back won't pause for sinking spikes.", "Der Stift im Rücken wartet nicht, bis Stacheln versinken."), delay = 0.6f),
                         trap(Zone(20.6f, 13.6f, 22.8f, 15.2f), HeatSpike('u', 1f), say("New test layer: the floor in front. Burn-in means burn-in.", "Neue Testebene: der Boden davor. Einbrennen heißt einbrennen.")),
                     ),
                 ) {

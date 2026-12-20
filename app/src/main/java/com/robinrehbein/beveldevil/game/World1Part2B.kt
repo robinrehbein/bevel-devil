@@ -21,7 +21,7 @@ object World1Part2B {
         Level(
             name = T("Night Shift", "Nachtschicht"),
             intro = T("Management is saving money now. On everything.", "Die Hausverwaltung spart neuerdings. An allem."),
-            hint = T("Jump the first cut early, keep moving off the landing, and don't step onto the far roof terrace. The door sits up on the left.", "Spring früh über den ersten Schnitt, bleib auf der Landung nicht stehen, und betritt ganz hinten die Dachterrasse nicht. Die Tür steht oben links."),
+            hint = T("Jump the first cut early, keep moving off the landing, and stay off the far roof terrace. The door sits up on the left.", "Spring früh über den ersten Schnitt, bleib auf der Landung nicht stehen, und betritt ganz hinten die Dachterrasse nicht. Die Tür steht oben links."),
             traps = listOf(
                 trap(PastX(4f), Play(Card.CRUMBLE), Fall('a'), Move('c', 0f, 6f, 14f), Say(T("Budget cut: floor, tiles 7 to 9.", "Kürzung: Boden, Kacheln 7 bis 9."))),
                 trap(Landed(10f, 13f), Fall('b'), Say(T("Landing fee: cancelled.", "Landegebühr: gestrichen.")), delay = 0.5f),
@@ -58,7 +58,7 @@ object World1Part2B {
         Level(
             name = T("On the Hour", "Stundenschlag"),
             intro = T("Be right back. Just getting coffee.", "Bin gleich zurück. Nur kurz Kaffee holen."),
-            hint = T("Hop both saws upstairs, jump the gap on the ground floor, and wait for the third saw to drop before the door.", "Spring oben über beide Sägen, unten über die Lücke und warte vor der Tür, bis das dritte Blatt gefallen ist."),
+            hint = T("Hop both saws upstairs, jump the gap on the ground floor, and wait for the third saw to drop before the door.", "Überspring oben beide Sägen, unten die Lücke und warte vor der Tür, bis das dritte Blatt gefallen ist."),
             traps = listOf(
                 trap(PastX(5f), Play(Card.DEVIL_SAW), Saw(33f, 7.4f, -7f, 0f, 0.62f), Say(T("Ding. One o'clock.", "Ding. Ein Uhr."))),
                 trap(Airborne(19.9f, 24f), Saw(33f, 7.4f, -8f, 0f, 0.62f), Say(T("Ding. Two o'clock. Punctual people leave early.", "Ding. Zwei Uhr. Pünktliche gehen früher."))),

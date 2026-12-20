@@ -605,19 +605,37 @@ class UiPainter(px: Pixels) : Painter(px) {
             text.textAlign = Paint.Align.CENTER
             text.color = CARD_CREAM; text.alpha = alpha; text.textSize = 4.2f * sc
             canvas.drawText(if (compact) Txt.trap.toString() else card.rarity.label.toString().uppercase(), 0f, -ch / 2 + 10.6f * sc, text)
-            dst.set(-11 * sc, -15 * sc, 11 * sc, 7 * sc)
-            canvas.drawBitmap(Icons.card(card), null, dst, blit)
-            val title = card.title.toString().uppercase()
-            var ts = 5f
-            while (ts > 3.2f && px.fineWidth(title, ts) > 36f) ts -= 0.3f
-            text.color = INK; text.alpha = alpha; text.textSize = ts * sc
-            canvas.drawText(title, 0f, 13.5f * sc, text)
-            text.textSize = 3.2f * sc
-            if (!compact) {
-                wrap(card.flavor.toString(), 3.2f, 36f).forEachIndexed { i, l -> canvas.drawText(l, 0f, (18f + i * 3.8f) * sc, text) }
+            if (compact) {
+                dst.set(-11 * sc, -15 * sc, 11 * sc, 7 * sc)
+                canvas.drawBitmap(Icons.card(card), null, dst, blit)
+                val title = card.title.toString().uppercase()
+                var ts = 5f
+                while (ts > 3.2f && px.fineWidth(title, ts) > 36f) ts -= 0.3f
+                text.color = INK; text.alpha = alpha; text.textSize = ts * sc
+                canvas.drawText(title, 0f, 13.5f * sc, text)
+            } else {
+                dst.set(-10 * sc, -15.5f * sc, 10 * sc, 4.5f * sc)
+                canvas.drawBitmap(Icons.card(card), null, dst, blit)
+                val title = card.title.toString().uppercase()
+                var ts = 5f
+                while (ts > 3.2f && px.fineWidth(title, ts) > 36f) ts -= 0.3f
+                text.color = INK; text.alpha = alpha; text.textSize = ts * sc
+                canvas.drawText(title, 0f, 10.6f * sc, text)
+                val rawFlavor = card.flavor.toString()
+                var fs = 3.1f
+                var flavorLines = wrap(rawFlavor, fs, 36f)
+                if (flavorLines.size > 2) {
+                    fs = 2.6f
+                    flavorLines = wrap(rawFlavor, fs, 36f)
+                }
+                val step = if (flavorLines.size > 2) 3.2f else 3.7f
+                val startY = if (flavorLines.size > 2) 14.3f else 15.0f
+                text.textSize = fs * sc
+                flavorLines.forEachIndexed { i, l -> canvas.drawText(l, 0f, (startY + i * step) * sc, text) }
             }
+            text.textSize = 3.2f * sc
             text.alpha = (alpha * 0.7f).toInt()
-            canvas.drawText(Txt.caught.toString().replace("%d", deaths.toString()), 0f, ch / 2 - (if (compact) 4.5f else 3.6f) * sc, text)
+            canvas.drawText(Txt.caught.toString().replace("%d", deaths.toString()), 0f, ch / 2 - 4.8f * sc, text)
         } else {
             r(-cw / 2, -ch / 2, cw, ch, CARD_BACK, 4 * sc)
             fill.style = Paint.Style.STROKE; fill.strokeWidth = 2 * sc

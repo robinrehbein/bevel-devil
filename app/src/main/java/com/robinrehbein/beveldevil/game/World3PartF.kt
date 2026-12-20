@@ -76,7 +76,7 @@ object World3PartF {
                 trap(Zone(2f, 7.3f, 5f, 12.5f), FanSet('D', -7f), say("The drain breathes in. So do the spikes up there.", "Der Abfluss atmet ein. Die Stacheln da oben auch.")),
                 trap(Zone(2f, 7.3f, 5f, 12.5f), FanSet('D', 3f), delay = 2.2f),
             ),
-            hint = T("Stand in the vent and let it carry you. Up top, the hood shuts ahead of you: wait for it, then hop it. Do not trust the slow way down: step out of the draft.", "Stell dich in den Schacht und lass dich tragen. Oben schließt die Haube vor dir: Warte, dann spring drüber. Trau dem langsamen Weg nach unten nicht: Tritt aus dem Luftstrom."),
+            hint = T("Stand in the vent and let it carry you. Up top, the hood shuts ahead of you: wait for it, then hop it. Do not trust the slow descent: leave the draft.", "Stell dich in den Schacht und lass dich tragen. Oben schließt die Haube vor dir: Warte, dann spring drüber. Trau dem langsamen Abstieg nicht: Verlass den Luftstrom."),
             rematch = listOf(
                 Round(
                     T("Same vent. It listens now.", "Gleicher Schacht. Er hört jetzt zu."),

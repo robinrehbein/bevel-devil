@@ -42,4 +42,24 @@ class CardTextFitTest {
             }
         }
     }
+
+    @Test
+    fun allCardFlavorsFitAboveDeathCount() {
+        val px = Pixels(RuntimeEnvironment.getApplication())
+        for (c in Card.entries) {
+            for (raw in listOf(c.flavor.en, c.flavor.de)) {
+                var fs = 3.1f
+                var lines = px.wrap(raw, fs, 36f)
+                if (lines.size > 2) {
+                    fs = 2.6f
+                    lines = px.wrap(raw, fs, 36f)
+                }
+                val step = if (lines.size > 2) 3.2f else 3.7f
+                val startY = if (lines.size > 2) 14.3f else 15.0f
+                val lastBaseline = startY + (lines.size - 1) * step
+                assertTrue("${c.name} '$raw' wrapped to ${lines.size} lines", lines.size <= 3)
+                assertTrue("${c.name} '$raw' lastBaseline=$lastBaseline > 21.5f", lastBaseline <= 21.5f)
+            }
+        }
+    }
 }

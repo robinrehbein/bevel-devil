@@ -194,7 +194,7 @@ object World3PartE {
             traps = listOf(
                 trap(Touch('k'), Play(Card.SHORT_CIRCUIT), Power('f', true), say("Fan restarted. Surprised? Me too.", "Lüfter neu gestartet. Überrascht? Ich auch.")),
                 trap(PastX(12.5f), Power('X', true), say("Floor cable live. Silence has a price.", "Bodenkabel unter Strom. Stille hat ihren Preis.")),
-                trap(Zone(20f, 9.6f, 24f, 14.5f), FanSet('f', 7.5f), say("Passenger detected. Full power. All the way up.", "Fahrgast erkannt. Volle Leistung. Ganz nach oben.")),
+                trap(Zone(20f, 9.6f, 24f, 14.5f), FanSet('f', 7.5f), say("Passenger detected. Full thrust straight to the roof.", "Fahrgast erkannt. Volle Leistung bis unters Dach.")),
                 trap(Landed(24.2f, 30f), Power('Y', true), say("Welcome to the top. The cable heard you land.", "Willkommen oben. Das Kabel hat dich landen hören."), delay = 0.2f),
             ),
             hint = T("Touch the copper on the left first: it brings the fan back. Time the blinking floor, and step off the draft at the top before it pins you to the ceiling.", "Berühr zuerst das Kupfer links: Es holt den Lüfter zurück. Pass den blinkenden Boden ab, und tritt oben aus dem Luftstrom, bevor er dich an die Decke drückt."),
@@ -221,7 +221,7 @@ object World3PartE {
             traps = listOf(
                 trap(PastX(8.3f), Play(Card.HEADBUTT), Fall('h'), say("Walking on the roof? The ceiling takes that personally.", "Auf dem Dach spazieren? Das nimmt die Decke persönlich."), delay = 0.1f),
                 trap(Zone(13f, 7f, 17f, 9f), FanSet('d', 6f), say("Downdraft, now with a turbo.", "Fallwind, jetzt mit Turbo.")),
-                trap(PastX(18f), Fall('e'), say("Ground floor. The ceiling comes down to say hello. In front of you.", "Erdgeschoss. Die Decke kommt runter und sagt Hallo. Vor dir.")),
+                trap(PastX(18f), Fall('e'), say("Ground floor. Roof panel dropping ahead to say hello.", "Erdgeschoss. Die Deckenplatte fällt vor dir runter und sagt Hallo.")),
             ),
             hint = T("Ceilings here come down in front of you. Stop short, let them land, then hop them.", "Decken kommen hier vor dir herunter. Bleib davor stehen, lass sie landen, dann spring drüber."),
         ) {
