@@ -58,14 +58,19 @@ class AlbumTest {
         val g = album(p)
         g.tapOn(Ui.albumCard(0))
         assertEquals(0, g.albumSelection)
+        // close the zoomed card before turning the page via the grid arrow
+        g.back()
+        assertEquals(-1, g.albumSelection)
         // the card of the next page is not on this one
         g.tapOn(Ui.pageNext)
         assertEquals(1, g.albumPage)
         assertEquals(-1, g.albumSelection)
         g.tapOn(Ui.albumCard(12))
         assertEquals(12, g.albumSelection)
+        g.back()
         g.tapOn(Ui.albumCard(17))
         assertEquals(17, g.albumSelection)
+        g.back()
         // no third page, and back goes to the first
         g.tapOn(Ui.pageNext)
         assertEquals(1, g.albumPage)
@@ -76,6 +81,26 @@ class AlbumTest {
         // page one slot 0 is card 0, not card 12
         g.tapOn(Ui.albumCard(12 + 0))
         assertEquals(0, g.albumSelection)
+    }
+
+    @Test
+    fun zoomedCardOverlayBlocksHiddenGridAndPageArrows() {
+        val p = Prog().apply { found += Card.entries }
+        val g = album(p)
+        g.tapOn(Ui.albumCard(0))
+        assertEquals(0, g.albumSelection)
+        // browse bar next arrow steps cleanly to card 1
+        g.tapOn(Ui.albumCardNext)
+        assertEquals(1, g.albumSelection)
+        // tapping a hidden grid card behind the scrim closes the zoom without opening card 2
+        g.tapOn(Ui.albumCard(2))
+        assertEquals(-1, g.albumSelection)
+        // re-open card 0 and tap the hidden page-next arrow behind the scrim: closes zoom, does not flip page
+        g.tapOn(Ui.albumCard(0))
+        assertEquals(0, g.albumSelection)
+        g.tapOn(Ui.pageNext)
+        assertEquals(-1, g.albumSelection)
+        assertEquals(0, g.albumPage)
     }
 
     @Test

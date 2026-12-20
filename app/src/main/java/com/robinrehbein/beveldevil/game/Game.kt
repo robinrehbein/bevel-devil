@@ -1228,15 +1228,24 @@ class Game(private val progress: Progress, private val audio: Audio, private val
             // after a beat, a tap anywhere moves on (a jump still mashed from the win must not skip the screen)
             Screen.CLEAR -> if (p in Ui.clearNext || time - clearAt > CLEAR_ANYWHERE) { click(); advance() }
             Screen.ALBUM -> {
+                if (selectedAlbum >= 0) {
+                    when {
+                        p in Ui.albumCardPrev -> albumPage(-1)
+                        p in Ui.albumCardNext -> albumPage(1)
+                        else -> { selectedAlbum = -1; click() }
+                    }
+                    return
+                }
                 val first = albumPage * Ui.ALBUM_PAGE
                 when {
-                    p in Ui.back -> if (selectedAlbum >= 0) { selectedAlbum = -1; click() } else go(Screen.TITLE)
+                    p in Ui.back -> go(Screen.TITLE)
                     p in Ui.pagePrev && albumPages() > 1 -> albumTo(albumPage - 1)
                     p in Ui.pageNext && albumPages() > 1 -> albumTo(albumPage + 1)
-                    selectedAlbum >= 0 && p in Ui.albumCardPrev -> albumPage(-1)
-                    selectedAlbum >= 0 && p in Ui.albumCardNext -> albumPage(1)
-                    else -> selectedAlbum = (first until minOf(Card.entries.size, first + Ui.ALBUM_PAGE))
-                        .firstOrNull { p in Ui.albumCard(it) && progress.cardFound(Card.entries[it]) } ?: -1
+                    else -> {
+                        val hit = (first until minOf(Card.entries.size, first + Ui.ALBUM_PAGE))
+                            .firstOrNull { p in Ui.albumCard(it) && progress.cardFound(Card.entries[it]) }
+                        if (hit != null) { selectedAlbum = hit; click() }
+                    }
                 }
             }
             Screen.END -> when {

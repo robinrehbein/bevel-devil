@@ -20,6 +20,7 @@ import android.view.MotionEvent
 import android.view.SurfaceHolder
 import android.view.SurfaceView
 import android.view.WindowInsets
+import android.view.accessibility.AccessibilityNodeProvider
 import com.robinrehbein.beveldevil.game.Game
 import com.robinrehbein.beveldevil.game.Haptic
 import com.robinrehbein.beveldevil.game.Hit
@@ -106,11 +107,30 @@ class GameView(context: Context, private val game: Game) : SurfaceView(context),
         override fun onAccuracyChanged(sensor: Sensor, accuracy: Int) {}
     }
 
+    private val a11y = GameA11y(this, game, layout, lock) { action ->
+        synchronized(lock) {
+            when (action) {
+                is NodeAction.StageTap -> game.tap(action.x, action.y)
+                NodeAction.HudPause -> {
+                    game.tap(Ui.hudPause.x + 1f, Ui.hudPause.y + 1f)
+                    if (game.screen != Screen.PLAY) touch.cancel()
+                }
+                NodeAction.Privacy -> post(::openPrivacy)
+            }
+            applyInput()
+        }
+    }
+
     init {
         holder.addCallback(this)
         isFocusable = true
         isFocusableInTouchMode = true
+        importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_YES
     }
+
+    override fun getAccessibilityNodeProvider(): AccessibilityNodeProvider = a11y
+
+    override fun dispatchHoverEvent(event: MotionEvent): Boolean = a11y.dispatchHover(event) || super.dispatchHoverEvent(event)
 
     override fun surfaceCreated(holder: SurfaceHolder) = start()
     override fun surfaceDestroyed(holder: SurfaceHolder) = stop()
@@ -169,11 +189,16 @@ class GameView(context: Context, private val game: Game) : SurfaceView(context),
         return list
     }
 
+    private fun scheduleVsync() {
+        Choreographer.getInstance().removeFrameCallback(vsync)
+        if (running && !appPaused) Choreographer.getInstance().postFrameCallback(vsync)
+    }
+
     private fun start() {
         if (running) return
         running = true
         thread = Thread(::loop, "game").also { it.start() }
-        post { if (running && !appPaused) Choreographer.getInstance().postFrameCallback(vsync) }
+        post(::scheduleVsync)
     }
 
     private fun stop() {
@@ -203,7 +228,7 @@ class GameView(context: Context, private val game: Game) : SurfaceView(context),
 
     fun onResumeApp() {
         appPaused = false
-        post { if (running && !appPaused) Choreographer.getInstance().postFrameCallback(vsync) }
+        post(::scheduleVsync)
         frameReady.release()
     }
 
@@ -295,6 +320,7 @@ class GameView(context: Context, private val game: Game) : SurfaceView(context),
             var cue: Haptic? = null
             var sensor: Boolean
             var wantKeepOn: Boolean
+            var screenChanged: Boolean
             synchronized(lock) {
                 if (config() != cfg) relayout()
                 if (lastScreen == Screen.PLAY && game.screen != Screen.PLAY) { touch.cancel(); applyInput() }
@@ -304,12 +330,15 @@ class GameView(context: Context, private val game: Game) : SurfaceView(context),
                     acc -= step
                 }
                 if (lastScreen == Screen.PLAY && game.screen != Screen.PLAY) { touch.cancel(); applyInput() }
+                screenChanged = lastScreen != game.screen
                 lastScreen = game.screen
                 cue = game.haptic
                 game.haptic = null
                 wantKeepOn = game.screen == Screen.PLAY || game.screen == Screen.INTRO || game.screen == Screen.END
             }
-            if (cue != null && game.haptics) cue?.let { h -> post { fireHaptic(h) } }
+            val h = cue
+            if (h != null && game.haptics) post { fireHaptic(h) }
+            if (screenChanged) post { a11y.notifyScreenChanged() }
             if (wantKeepOn != screenOn) { screenOn = wantKeepOn; post { keepScreenOn = wantKeepOn } }
             if (sensor != listening) post { listen(sensor && running) }
             if (surfaceW == 0 || surfaceH == 0) continue
@@ -328,6 +357,18 @@ class GameView(context: Context, private val game: Game) : SurfaceView(context),
 
     // ---------- touch ----------
 
+    private fun openPrivacy() {
+        try {
+            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://robinrehbein.github.io/bevel-devil/privacy.html")))
+        } catch (_: ActivityNotFoundException) {
+            // Devices without a browser can still read the bundled policy.
+            android.app.AlertDialog.Builder(context)
+                .setTitle("Mephi the Daemon — Privacy / Datenschutz")
+                .setMessage(context.assets.open("privacy.txt").bufferedReader().use { it.readText() })
+                .setPositiveButton(android.R.string.ok, null).show()
+        }
+    }
+
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(e: MotionEvent): Boolean {
         synchronized(lock) {
@@ -341,21 +382,12 @@ class GameView(context: Context, private val game: Game) : SurfaceView(context),
                         if (swipeId < 0) { swipeId = id; swipeX = lx; swipeY = ly }
                     } else if (game.screen != Screen.PLAY) {
                         val point = (lx - layout.stageX(game.screen)) to (ly - layout.stageY(game.screen))
-                        if (game.screen == Screen.SETTINGS && point in Ui.privacy) {
-                            try {
-                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://robinrehbein.github.io/bevel-devil/privacy.html")))
-                            } catch (_: ActivityNotFoundException) {
-                                // Devices without a browser can still read the bundled policy.
-                                android.app.AlertDialog.Builder(context)
-                                    .setTitle("Mephi the Daemon — Privacy / Datenschutz")
-                                    .setMessage(context.assets.open("privacy.txt").bufferedReader().use { it.readText() })
-                                    .setPositiveButton(android.R.string.ok, null).show()
-                            }
-                        } else game.tap(point.first, point.second)
-                    } else if (layout.pause.let { lx >= it.x - 4 && lx < it.x + it.w + 4 && ly >= it.y - 4 && ly < it.y + it.h + 4 }) {
+                        if (game.screen == Screen.SETTINGS && point in Ui.privacy) openPrivacy()
+                        else game.tap(point.first, point.second)
+                    } else if (!game.fakeShown && layout.pause.let { lx >= it.x - 4 && lx < it.x + it.w + 4 && ly >= it.y - 4 && ly < it.y + it.h + 4 }) {
                         game.tap(Ui.hudPause.x + 1f, Ui.hudPause.y + 1f)
                         if (game.screen != Screen.PLAY) touch.cancel()
-                    } else if (!motionTap(lx, ly)) {
+                    } else if (!game.fakeShown && !motionTap(lx, ly)) {
                         touch.down(id, e.getX(i), e.getY(i))
                     }
                 }
