@@ -74,11 +74,11 @@ object World2Part3D {
                     T("Audit failed. Re-audit. Same stones.", "Audit durchgefallen. Nachprüfung. Gleiche Steine."),
                     hint = T("The first stone drops at once now: jump it from the edge, then cross the sinking second one without stopping. Climb and jump upstairs as before.", "Der erste Stein fällt diesmal sofort: Spring von der Kante drüber, lauf über den langsam sinkenden zweiten durch und nimm Treppe und Dach wie zuvor."),
                     traps = listOf(
-                        trap(Touch('a'), Play(Card.CRUMBLE), Fall('a'), say("Stone 1: revoked in advance.", "Stein 1: vorab widerrufen."), delay = 0.05f),
+                        trap(Touch('a'), Fall('a'), say("Stone 1: revoked in advance.", "Stein 1: vorab widerrufen."), delay = 0.05f),
                         trap(Touch('b'), Move('b', 0f, 12f, 2.5f), say("Stone 2: trusted. Slowly less so.", "Stein 2: vertrauenswürdig. Langsam immer weniger."), delay = 0.4f),
                         trap(Touch('c'), Hide('c'), say("Stone 3: still not trusted. Just later.", "Stein 3: weiterhin nicht vertrauenswürdig. Nur später."), delay = 0.37f),
                         trap(Landed(25f, 28f), Hide('s'), say("Step 4: audit trail missing. So is the step.", "Stufe 4: Prüfpfad fehlt. Die Stufe auch."), delay = 0.3f),
-                        trap(Zone(22.8f, 8f, 26.5f, 10.6f), Fall('p'), say("Plank 5: re-scoped.", "Planke 5: neu zugeschnitten.")),
+                        trap(Zone(22.8f, 8f, 26.5f, 10.6f), Play(Card.CRUMBLE), Fall('p'), say("Plank 5: re-scoped.", "Planke 5: neu zugeschnitten.")),
                         trap(Touch('t'), Hide('q'), say("Plank 6: the audit was the exploit.", "Planke 6: Das Audit war der Exploit."), delay = 0.2f),
                         trap(Zone(25f, 14.2f, 28f, 15.2f), Move('r', 0f, -1f, 4f), say("Step 4: re-issued. Same step, new serial number.", "Stufe 4: neu ausgestellt. Gleiche Stufe, neue Seriennummer."), delay = 0.3f),
                         trap(Zone(25f, 14.2f, 28f, 15.2f), Fall('f'), Fall('r'), say("Floor: certificate revoked. Everything on it, too.", "Boden: Zertifikat widerrufen. Alles darauf auch."), delay = 1.6f),

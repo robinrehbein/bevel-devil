@@ -623,10 +623,10 @@ class UiPainter(px: Pixels) : Painter(px) {
                 canvas.drawText(title, 0f, 10.6f * sc, text)
                 val rawFlavor = card.flavor.toString()
                 var fs = 3.1f
-                var flavorLines = wrap(rawFlavor, fs, 36f)
+                var flavorLines = wrap(rawFlavor, fs, 34f)
                 if (flavorLines.size > 2) {
                     fs = 2.6f
-                    flavorLines = wrap(rawFlavor, fs, 36f)
+                    flavorLines = wrap(rawFlavor, fs, 34f)
                 }
                 val step = if (flavorLines.size > 2) 3.2f else 3.7f
                 val startY = if (flavorLines.size > 2) 14.3f else 15.0f

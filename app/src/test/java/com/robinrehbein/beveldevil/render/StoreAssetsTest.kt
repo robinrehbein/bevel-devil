@@ -141,7 +141,7 @@ class StoreAssetsTest {
             f.play(3f) { f.world().group('h').visible }
             f.runTo(23.0f)
             f.game.input.tilt = 1f
-            f.play(2f) { f.world().group('a').ox >= 1.8f }
+            f.play(2f) { f.world().group('a').ox >= 1.35f }
         },
     )
 

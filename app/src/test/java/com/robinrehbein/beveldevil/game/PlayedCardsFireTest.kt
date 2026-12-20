@@ -20,10 +20,7 @@ class PlayedCardsFireTest {
      * Known content failures, "world-level-round" (round 1-based): the card sits on a trap the clean run is meant to
      * avoid, so only a mistake plays it. Level design, not engine; they stay listed here until the level is reworked.
      */
-    private val expectedFailures = setOf(
-        // Security Audit, rematch: Touch('a') plays SINKING on stone 1, which the clean run hops
-        "2-41-2",
-    )
+    private val expectedFailures = emptySet<String>()
 
     private fun plays(t: Trap) = t.actions.flatMap { it.flat() }.any { it is Action.Play }
 
