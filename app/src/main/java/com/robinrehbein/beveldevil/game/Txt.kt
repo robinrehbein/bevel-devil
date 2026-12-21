@@ -83,4 +83,9 @@ object Txt {
         T("Your uptime record has been archived.", "Deine Laufzeit wurde archiviert."),
         T("Connection reset by peer. By me.", "Verbindung getrennt. Von mir."),
     )
+    val endlessRecordQuips = listOf(
+        T("New record? The RNG is clearly broken.", "Neuer Rekord? Der Zufallsgenerator spinnt wohl."),
+        T("A personal best? I'm patching that floor.", "Persönlicher Rekord? Die Etage patche ich raus."),
+        T("Enjoy the record. Next seed won't be polite.", "Genieß den Rekord. Der nächste Seed wird unhöflich."),
+    )
 }

@@ -702,4 +702,75 @@ class EndlessTest {
         g.stepFor(1.0f)
         assertTrue("Ghost spawns from preserved trail", g.world!!.ghost != null)
     }
+
+    @Test
+    fun endlessInstantHeartDropNoDoubleDeathDailySafetyTruePbAndBluffDelay() {
+        // 1. Instant heart drop on Event.Died + no double-death when pause-restarting while DEAD
+        val prog = EndlessMemoryProgress().apply {
+            unlocked = Levels.all.size
+            saveBest(Levels.all.lastIndex, 0)
+        }
+        val g = Game(prog, endlessSilent, EndlessFakeAds())
+        g.startEndless(seed = 10L)
+        assertEquals(EndlessRun.START_LIVES, g.endless!!.lives)
+        val w0 = g.world!!
+        w0.player.box.y = w0.rows + 6f
+        var ticks = 0
+        while (w0.state != WorldState.DEAD && ticks++ < 120) g.update(Bot.DT)
+        assertEquals(WorldState.DEAD, w0.state)
+        assertEquals("life drops immediately on death frame, before respawn timer", EndlessRun.START_LIVES - 1, g.endless!!.lives)
+        val deathsAfterDie = g.deaths
+        g.tap(Ui.hudPause.x + 1f, Ui.hudPause.y + 1f)
+        g.tap(Ui.pauseRestart.x + 1f, Ui.pauseRestart.y + 1f)
+        assertEquals("pause-restart while DEAD must not double-decrement lives", EndlessRun.START_LIVES - 1, g.endless!!.lives)
+        assertEquals("pause-restart while DEAD must not double-count deaths", deathsAfterDie, g.deaths)
+
+        // 2. Bonus life (+1 LIFE) pulses Haptic.WIN and clears skippedLevel/clearNewBest on startEndless
+        g.startEndless(seed = 20L)
+        assertFalse(g.skippedLevel)
+        assertFalse(g.clearNewBest)
+        repeat(EndlessRun.BONUS_EVERY) {
+            g.haptic = null
+            g.winCurrentFloor()
+        }
+        assertEquals(Haptic.WIN, g.haptic)
+
+        // 3. True PB: beating prior best sets endlessNewBest = true; tying sets false
+        assertTrue(g.endlessNewBest)
+        g.startEndless(seed = 21L)
+        repeat(EndlessRun.BONUS_EVERY) { g.winCurrentFloor() }
+        assertFalse("tying previous best must not flag endlessNewBest", g.endlessNewBest)
+
+        // 4. Grandfathered player dying on Floor 1 of a new day keeps dailyBestStreak & endlessUnlocked
+        val gfProg = EndlessMemoryProgress().apply {
+            unlocked = 1
+            dailyBestDate = "2020-01-01"
+            dailyBestStreak = 4
+        }
+        val gf = Game(gfProg, endlessSilent, EndlessFakeAds())
+        assertTrue(gf.endlessUnlocked)
+        gf.startEndless(seed = 30L, daily = true)
+        repeat(EndlessRun.START_LIVES) { gf.killCurrentWorld() }
+        assertEquals(Screen.ENDLESS_OVER, gf.screen)
+        assertEquals(4, gfProg.dailyBestStreak)
+        assertEquals("2020-01-01", gfProg.dailyBestDate)
+        assertTrue(gf.endlessUnlocked)
+
+        // 5. EndlessMutator.BLUFF trigger waits >= 1.4s so the floor banner clears cleanly first
+        var bluffSeed = 1L
+        var bluffDelay = -1f
+        while (bluffDelay < 0f && bluffSeed < 500L) {
+            val probe = EndlessRun(bluffSeed++)
+            for (f in 1..12) {
+                if (probe.current.mutator == EndlessMutator.BLUFF) {
+                    val t = probe.current.level.traps.firstOrNull { tr ->
+                        tr.actions.any { it is Action.Bluff } && tr.trigger is Trigger.After
+                    }?.trigger as? Trigger.After
+                    if (t != null) { bluffDelay = t.seconds; break }
+                }
+                probe.onClear()
+            }
+        }
+        assertTrue("expected to find BLUFF mutator trap delay, got $bluffDelay", bluffDelay >= 1.4f)
+    }
 }

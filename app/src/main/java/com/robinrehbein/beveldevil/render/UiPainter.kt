@@ -767,14 +767,25 @@ class UiPainter(px: Pixels) : Painter(px) {
     private inline fun stage(l: Layout, s: Screen, block: () -> Unit) = px.at(l.stageX(s), l.stageY(s), block)
 
     private var backdrop: Bitmap? = null
+    private var cachedDayKey = ""
+    private var cachedDayCheckMs = 0L
+    private fun todayKey(): String {
+        val now = System.currentTimeMillis()
+        if (cachedDayKey.isEmpty() || now - cachedDayCheckMs > 30_000L) {
+            cachedDayKey = EndlessRun.dailyDateKey()
+            cachedDayCheckMs = now
+        }
+        return cachedDayKey
+    }
     private val mephiLogo by lazy { Logo(px, "MEPHI", GOLD, GOLD_MID, GOLD_HI, GOLD_LO2, GOLD_LO, 0xFF5A2A10.toInt()) }
     private val daemonLogo by lazy { Logo(px, "DAEMON", DEVIL_RED, 0xFFFF5E74.toInt(), 0xFFFF9DAA.toInt(), 0xFFA8203A.toInt(), DEVIL_RED_LO, 0xFF420814.toInt()) }
 
     fun title(game: Game, l: Layout) {
         val t = game.time
-        val bd = backdrop?.takeIf { it.width == l.lw + 2 * WorldPainter.PARALLAX }
-            ?: Fx.backdrop(l.lw + 2 * WorldPainter.PARALLAX, Ui.H, 136).also { backdrop = it }
-        lc.drawBitmap(bd, (-WorldPainter.PARALLAX + sin(t * 0.21f) * 12f).roundToInt().toFloat(), l.sy.toFloat(), null)
+        val bdW = l.lw + 2 * WorldPainter.PARALLAX
+        val bd = backdrop?.takeIf { it.width == bdW && it.height == l.lh }
+            ?: Fx.backdrop(bdW, l.lh, l.sy + 136).also { backdrop = it }
+        lc.drawBitmap(bd, (-WorldPainter.PARALLAX + sin(t * 0.21f) * 12f).roundToInt().toFloat(), 0f, null)
         floorStrip(l)
         stage(l, Screen.TITLE) {
             val lockHint = !game.endlessUnlocked && game.titleLockAge < TITLE_LOCK_HINT
@@ -802,7 +813,7 @@ class UiPainter(px: Pixels) : Painter(px) {
             } else lockedButton(Ui.titleEndless, Txt.endless.toString())
             button(Ui.titleAlbum, "${Txt.album} ${Card.entries.count { game.cardFound(it) }}/${Card.entries.size}", false)
             if (game.endlessUnlocked) {
-                val todayBest = if (game.dailyBestDate == EndlessRun.dailyDateKey()) game.dailyBestStreak else 0
+                val todayBest = if (game.dailyBestDate == todayKey()) game.dailyBestStreak else 0
                 val dLabel = if (todayBest > 0) "${Txt.daily} · $todayBest" else Txt.daily.toString()
                 button(Ui.titleDaily, dLabel, false)
             } else lockedButton(Ui.titleDaily, Txt.daily.toString())
@@ -1115,10 +1126,10 @@ class UiPainter(px: Pixels) : Painter(px) {
             plaque(28f, 10f, 200f, 124f)
             say(Txt.endlessOver.toString(), 128f, 22f, 9f, DEVIL_RED, Paint.Align.CENTER, INK)
             if (run.isDaily) {
-                say("${Txt.daily} · ${EndlessRun.dailyDateKey()}", 128f, 32f, 4.5f, GOLD_HI, Paint.Align.CENTER)
+                say("${Txt.daily} · ${run.dateKey}", 128f, 32f, 4.5f, GOLD_HI, Paint.Align.CENTER)
             }
             val best = if (run.isDaily) maxOf(run.cleared, game.dailyBestStreak) else maxOf(run.cleared, game.endlessBestStreak)
-            val newBest = run.cleared > 0 && run.cleared >= best
+            val newBest = game.endlessNewBest
             val streakPart = "${Txt.streak} ${run.cleared}"
             val bestPart = "${Txt.bestStreak} $best"
             if (newBest) {
@@ -1130,8 +1141,8 @@ class UiPainter(px: Pixels) : Painter(px) {
             } else {
                 say("$streakPart   $bestPart", 128f, 43f, 5.5f, CREAM, Paint.Align.CENTER)
             }
-            devilFrame(42f, 52f, 34f, Mood.LAUGH, game.time)
-            val quips = Txt.endlessQuips
+            devilFrame(42f, 52f, 34f, if (newBest) Mood.SULK else Mood.LAUGH, game.time)
+            val quips = if (newBest) Txt.endlessRecordQuips else Txt.endlessQuips
             val quip = quips[Math.floorMod(run.seed.toInt() + run.cleared, quips.size)].toString()
             bubble(quip, 10f, 78f, 55f, 136f, tailLeft = true)
             if (game.endlessContinueOffered) {
@@ -1155,22 +1166,28 @@ class UiPainter(px: Pixels) : Painter(px) {
     fun clear(game: Game, l: Layout) {
         dim(l)
         stage(l, Screen.CLEAR) {
-            if (game.skippedLevel) say(Txt.skippedTitle.toString(), 128f, 22f, 12f, GOLD_HI, Paint.Align.CENTER, GOLD_LO)
-            else say(Txt.cleared.toString(), 128f, 22f, 16f, MINT, Paint.Align.CENTER, MINT_LO)
-            // a skip sets no record, so only a real best from an earlier win is shown
-            val best = game.clearBest
-            val leftPart = "${game.levelLabel}   ${Txt.deaths} ${game.deaths}"
-            val bestPart = best?.let { "${Txt.best} $it" }
-            if (bestPart != null && !game.skippedLevel && (game.deaths == 0 || game.clearNewBest)) {
-                val gap = "   "
-                val totalW = px.fineWidth("$leftPart$gap$bestPart", 5.5f)
-                val sx = 128f - totalW / 2f
-                say(leftPart, sx, 40f, 5.5f, CREAM, Paint.Align.LEFT)
-                val hi = if (game.deaths == 0) MINT else GOLD_HI
-                val sh = if (game.deaths == 0) MINT_LO else GOLD_LO
-                say(bestPart, sx + px.fineWidth("$leftPart$gap", 5.5f), 40f, 5.5f, hi, Paint.Align.LEFT, sh)
+            val run = game.endless
+            if (game.mode == GameMode.ENDLESS && run != null) {
+                say(Txt.cleared.toString(), 128f, 22f, 16f, MINT, Paint.Align.CENTER, MINT_LO)
+                say("${Txt.floor} ${run.current.floor}   ${Txt.streak} ${run.cleared + 1}", 128f, 40f, 5.5f, CREAM, Paint.Align.CENTER)
             } else {
-                say(leftPart + (bestPart?.let { "   $it" } ?: ""), 128f, 40f, 5.5f, CREAM, Paint.Align.CENTER)
+                if (game.skippedLevel) say(Txt.skippedTitle.toString(), 128f, 22f, 12f, GOLD_HI, Paint.Align.CENTER, GOLD_LO)
+                else say(Txt.cleared.toString(), 128f, 22f, 16f, MINT, Paint.Align.CENTER, MINT_LO)
+                // a skip sets no record, so only a real best from an earlier win is shown
+                val best = game.clearBest
+                val leftPart = "${game.levelLabel}   ${Txt.deaths} ${game.deaths}"
+                val bestPart = best?.let { "${Txt.best} $it" }
+                if (bestPart != null && !game.skippedLevel && (game.deaths == 0 || game.clearNewBest)) {
+                    val gap = "   "
+                    val totalW = px.fineWidth("$leftPart$gap$bestPart", 5.5f)
+                    val sx = 128f - totalW / 2f
+                    say(leftPart, sx, 40f, 5.5f, CREAM, Paint.Align.LEFT)
+                    val hi = if (game.deaths == 0) MINT else GOLD_HI
+                    val sh = if (game.deaths == 0) MINT_LO else GOLD_LO
+                    say(bestPart, sx + px.fineWidth("$leftPart$gap", 5.5f), 40f, 5.5f, hi, Paint.Align.LEFT, sh)
+                } else {
+                    say(leftPart + (bestPart?.let { "   $it" } ?: ""), 128f, 40f, 5.5f, CREAM, Paint.Align.CENTER)
+                }
             }
             // a win shocks Mephi; a skip is his win
             devilFrame(70f, 52f, 44f, if (game.skippedLevel) Mood.GRIN else Mood.SHOCK, game.time)

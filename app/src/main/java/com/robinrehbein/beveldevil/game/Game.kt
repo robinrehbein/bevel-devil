@@ -386,6 +386,9 @@ class Game(private val progress: Progress, private val audio: Audio, private val
     val endlessUnlocked get() =
         progress.endlessBestStreak > 0 || progress.dailyBestStreak > 0 ||
             (progress.unlocked >= Levels.all.size && progress.bestDeaths(Levels.all.lastIndex) != null)
+    private var endlessStartBest = 0
+    /** True when the current Endless/Daily run strictly beat the player's prior best streak. */
+    val endlessNewBest get() = endless?.let { it.cleared > 0 && it.cleared > endlessStartBest } == true
 
     /** Intro page and seconds on it. */
     var introPage = 0
@@ -620,7 +623,7 @@ class Game(private val progress: Progress, private val audio: Audio, private val
                 if (deadTimer > RESPAWN) {
                     val run = endless
                     if (mode == GameMode.ENDLESS && run != null) {
-                        if (run.onDeath()) restartAttempt()
+                        if (!run.dead) restartAttempt()
                         else {
                             saveEndlessBest(run)
                             releaseInput()
@@ -692,6 +695,7 @@ class Game(private val progress: Progress, private val audio: Audio, private val
                 // fell for it: the bluff shows at once, Mephi's laugh says the rest
                 if (card != null && cardBluff && cardAge < BLUFF_FLIP) { cardAge = BLUFF_FLIP; progress.findCard(Card.BLUFF) }
                 countDeath()
+                if (mode == GameMode.ENDLESS) endless?.onDeath()
                 // the card Mephi played last, not the hazard that hit: the album says "died after", not "killed by"
                 w.lastCard?.let { progress.addCardDeath(it) }
                 survivalCheck = -1f
@@ -904,7 +908,7 @@ class Game(private val progress: Progress, private val audio: Audio, private val
     private fun quip(): String? {
         if (mode == GameMode.ENDLESS) {
             val run = endless ?: return null
-            if (run.lives == 2) {
+            if (run.lives == 1) {
                 var i = rng.nextInt(ENDLESS_LAST_LIFE.size)
                 repeat(ENDLESS_LAST_LIFE.size) {
                     val candidate = ENDLESS_LAST_LIFE[i].toString()
@@ -989,6 +993,12 @@ class Game(private val progress: Progress, private val audio: Audio, private val
         sandbox = null
         val run = EndlessRun(seed, daily, allowMotion = false)
         endless = run
+        skippedLevel = false
+        clearNewBest = false
+        rareFind = null
+        endlessStartBest = if (daily) {
+            if (progress.dailyBestDate == run.dateKey) progress.dailyBestStreak else 0
+        } else progress.endlessBestStreak
         zapAt = -1f
         particles.clear()
         round = 0
@@ -1030,13 +1040,15 @@ class Game(private val progress: Progress, private val audio: Audio, private val
 
     /** The pause menu's RESTART: a fresh attempt like after a death, counted as one, but instant and without resuming traps. */
     private fun restartFromPause() {
-        countDeath()
+        val alreadyDead = world?.state == WorldState.DEAD
+        if (!alreadyDead) countDeath()
         particles.clear()
         setMood(Mood.GRIN, 0f)
         clearBubble()
         val run = endless
         if (mode == GameMode.ENDLESS && run != null) {
-            if (run.onDeath()) {
+            if (!alreadyDead) run.onDeath()
+            if (!run.dead) {
                 restartAttempt()
                 go(Screen.PLAY)
             } else {
@@ -1085,8 +1097,9 @@ class Game(private val progress: Progress, private val audio: Audio, private val
     private fun finishEndlessFloor(run: EndlessRun) {
         val bonus = run.onClear()
         saveEndlessBest(run)
-        if (bonus) { endlessBonusLifeAge = 0f; audio.play(Sound.BONUS) }
+        if (bonus) { endlessBonusLifeAge = 0f; audio.play(Sound.BONUS); pulse(Haptic.WIN) }
         endlessMutatorAge = 0f
+        rareFind = null
         hinted = false
         round = 0
         roundDeaths = 0
@@ -1103,12 +1116,9 @@ class Game(private val progress: Progress, private val audio: Audio, private val
 
     private fun saveEndlessBest(run: EndlessRun) {
         if (run.cleared > progress.endlessBestStreak) progress.endlessBestStreak = run.cleared
-        if (run.isDaily) {
-            val today = EndlessRun.dailyDateKey()
-            if (progress.dailyBestDate != today || run.cleared > progress.dailyBestStreak) {
-                progress.dailyBestDate = today
-                progress.dailyBestStreak = run.cleared
-            }
+        if (run.isDaily && run.cleared > 0 && (progress.dailyBestDate != run.dateKey || run.cleared > progress.dailyBestStreak)) {
+            progress.dailyBestDate = run.dateKey
+            progress.dailyBestStreak = run.cleared
         }
     }
 

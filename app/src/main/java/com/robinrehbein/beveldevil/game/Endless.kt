@@ -803,6 +803,8 @@ class EndlessRun(
     val isDaily: Boolean = false,
     val allowMotion: Boolean = false,
 ) {
+    /** Starting ISO date key for Daily runs (captured once so midnight rollovers keep the run's date). */
+    val dateKey: String = if (isDaily) dailyDateKey() else ""
     private data class PoolEntry(
         val id: String,
         val worldNumber: Int,
@@ -943,7 +945,7 @@ class EndlessRun(
         EndlessMutator.BLUFF -> {
             val cards = listOf(Card.COLLAPSE, Card.SPIKE_SEED, Card.SHY_DOOR, Card.HEADBUTT, Card.DEVIL_SAW, Card.CRUMBLE)
             val card = cards[rng.nextInt(cards.size)]
-            withExtraTrap(level, Trap(Trigger.After(0.55f), listOf(Action.Bluff(card))))
+            withExtraTrap(level, Trap(Trigger.After(1.45f), listOf(Action.Bluff(card))))
         }
         EndlessMutator.FLIP -> withExtraTrap(
             level,
