@@ -886,17 +886,36 @@ class UiPainter(px: Pixels) : Painter(px) {
             var ss = 4f
             while (ss > 3f && px.fineWidth(sLabel, ss) > Ui.sound.w - 4f) ss -= 0.5f
             say(sLabel, Ui.sound.x + Ui.sound.w / 2f, Ui.sound.y + 6.3f, ss, CREAM, Paint.Align.CENTER)
-            // Bevel strolls along the floor, bobbing and blinking
-            val bx = (40f + ((t * 20f) % 170f)).roundToInt().toFloat()
-            val by = 129f - (if (sin(t * 16f) > 0.2f) 1 else 0)
-            rect(bx + 2, by + 2, 6f, 7f, SHADOW)
-            rect(bx - 1, by, 8f, 7f, HERO_OUT); rect(bx, by - 1, 6f, 9f, HERO_OUT)
-            rect(bx, by, 6f, 7f, MINT); rect(bx, by, 6f, 1f, MINT_HI); rect(bx, by, 1f, 7f, MINT_HI)
-            rect(bx, by + 6, 6f, 1f, MINT_LO); rect(bx + 5, by + 1, 1f, 6f, MINT_LO); rect(bx, by, 1f, 1f, WHITE)
-            if ((t + 0.4f) % 2.9f < 0.12f) { rect(bx + 1, by + 3, 2f, 1f, HERO_OUT); rect(bx + 3, by + 3, 2f, 1f, HERO_OUT) }
-            else {
-                rect(bx + 1, by + 2, 2f, 2f, WHITE); rect(bx + 3, by + 2, 2f, 2f, WHITE)
-                rect(bx + 2, by + 3, 1f, 1f, DOOR_DARK); rect(bx + 4, by + 3, 1f, 1f, DOOR_DARK)
+            // Bevel patrols back and forth with brief edge look-arounds and an occasional cheerful hop
+            val span = 200f
+            val pause = 10f
+            val leg = span + 2f * pause
+            val phase = (t * 18f + 40f) % (2f * leg)
+            val goingRight = phase < leg
+            val raw = if (goingRight) phase - pause else 2f * leg - phase - pause
+            val idling = raw < 0f || raw > span
+            val bx = (24f + raw.coerceIn(0f, span)).roundToInt().toFloat()
+            val hopCycle = t % 4.6f
+            val airborne = !idling && hopCycle in 2.6f..3.02f
+            val squashed = !idling && hopCycle in 3.02f..3.12f
+            val hopF = if (airborne) (hopCycle - 2.6f) / 0.42f else 0f
+            val hopY = if (airborne) (4f * hopF * (1f - hopF) * 7f).roundToInt() else 0
+            val bob = if (!idling && !airborne && sin(t * 16f) > 0.2f) 1 else 0
+            val pw = when { airborne -> 5f; squashed -> 7f; else -> 6f }
+            val ph = when { airborne -> 8f; squashed -> 6f; else -> 7f }
+            val drawX = (bx + (6f - pw) / 2f).roundToInt().toFloat()
+            val by = (136f - ph - hopY - bob).roundToInt().toFloat()
+            rect(drawX + 2, by + 2, pw, ph, SHADOW)
+            rect(drawX - 1, by, pw + 2, ph, HERO_OUT); rect(drawX, by - 1, pw, ph + 2, HERO_OUT)
+            rect(drawX, by, pw, ph, MINT); rect(drawX, by, pw, 1f, MINT_HI); rect(drawX, by, 1f, ph, MINT_HI)
+            rect(drawX, by + ph - 1, pw, 1f, MINT_LO); rect(drawX + pw - 1, by + 1, 1f, ph - 1, MINT_LO); rect(drawX, by, 1f, 1f, WHITE)
+            if ((t + 0.4f) % 2.9f < 0.12f) {
+                rect(drawX + 1, by + 3, 2f, 1f, HERO_OUT); rect(drawX + pw - 3, by + 3, 2f, 1f, HERO_OUT)
+            } else {
+                val look = if (idling) ((t * 2.5f).toInt() and 1) else if (goingRight) 1 else 0
+                val up = if (airborne && hopF < 0.5f) 0 else 1
+                rect(drawX + 1, by + 2, 2f, 2f, WHITE); rect(drawX + pw - 3, by + 2, 2f, 2f, WHITE)
+                rect(drawX + 1 + look, by + 2 + up, 1f, 1f, DOOR_DARK); rect(drawX + pw - 3 + look, by + 2 + up, 1f, 1f, DOOR_DARK)
             }
         }
     }

@@ -334,6 +334,8 @@ class Game(private val progress: Progress, private val audio: Audio, private val
     /** The bubble shows a level's own [Event.Say] line, which a quip must not cover. */
     private var bubbleIsTrap = false
     private var zapAt = -1f
+    private var revealSfxAt = -1f
+    private var hitstop = 0f
     /** Set by [releaseInput] so [GameView] cancels lit touch buttons across floor/round transitions on Screen.PLAY. */
     internal var inputReset = false
     /** A rare or legendary card just found for the first time: Mephi shows it off once the bubble is free. */
@@ -603,7 +605,7 @@ class Game(private val progress: Progress, private val audio: Audio, private val
             if (cardBluff && before < BLUFF_FLIP && cardAge >= BLUFF_FLIP) bluffRevealed()
             if (cardAge > CARD_LIFE + (if (cardBluff) BLUFF_FLIP else 0f)) card = null
         }
-        updateParticles(dt)
+        if (hitstop > 0f) hitstop = (hitstop - dt).coerceAtLeast(0f) else updateParticles(dt)
         if (screen != Screen.PLAY) return
 
         val w = world ?: return
@@ -655,6 +657,7 @@ class Game(private val progress: Progress, private val audio: Audio, private val
     }
 
     private fun handleEvents(w: World) {
+        val playedCard = w.events.any { it is Event.Played }
         for (e in w.events) when (e) {
             Event.Jump -> { audio.play(Sound.JUMP); dust(w, 3, 2.5f) }
             Event.Land -> { audio.play(Sound.LAND); dust(w, 5, 4f) }
@@ -675,6 +678,13 @@ class Game(private val progress: Progress, private val audio: Audio, private val
             }
             is Event.Breach -> rubble(e)
             is Event.Crumble -> debris(e)
+            is Event.Reveal -> {
+                revealSparks(e)
+                if (!playedCard && time - revealSfxAt >= 0.12f) {
+                    revealSfxAt = time
+                    audio.play(Sound.SWITCH)
+                }
+            }
             is Event.Target -> if (card != null) {
                 // a later trap went off under the card still in the air: it moves out of the way, if it covers it
                 val a = e.area.shift(-w.camX, 0f)
@@ -721,6 +731,7 @@ class Game(private val progress: Progress, private val audio: Audio, private val
                 // a card just found for the album is worth more than any taunt (the death laugh is already playing)
                 if (rare != null) showOff(rare, laugh = false) else if (quip != null) say(quip, QUIP_LIFE) else say(taunt(), 1.8f)
                 haptic = Haptic.REJECT
+                hitstop = DEATH_HITSTOP
                 deadTimer = 0f
             }
             Event.FakeWon -> {
@@ -826,14 +837,38 @@ class Game(private val progress: Progress, private val audio: Audio, private val
         }
     }
 
-    /** Puffs at the player's feet (their head, when gravity is flipped). */
+    /** Localized pop sparks when hidden spikes or ghost blocks appear mid-attempt ([Action.Show]). */
+    private fun revealSparks(r: Event.Reveal) {
+        val pal = masonryPalette()
+        val per = (REVEAL_MAX / r.tiles.size).coerceIn(1, 3)
+        var emitted = 0
+        for ((x, y) in r.tiles) {
+            if (emitted >= REVEAL_MAX) break
+            repeat(per) { k ->
+                if (emitted >= REVEAL_MAX) return
+                val a = fx.nextFloat() * 6.283f
+                val s = if (r.spike) 5f + fx.nextFloat() * 6f else 2.5f + fx.nextFloat() * 3.5f
+                if (r.spike) {
+                    val col = when ((k + emitted) % 3) { 0 -> 0xFFFFF4EA.toInt(); 1 -> 0xFFFF6A5A.toInt(); else -> 0xFFFFFFFF.toInt() }
+                    particles += Particle(x + 0.5f, y + 0.65f, cos(a) * s, -abs(sin(a)) * s - 2f, 0.22f + fx.nextFloat() * 0.12f, col, size = 1)
+                } else {
+                    val col = if ((k + emitted) % 2 == 0) pal[0] else pal[3]
+                    particles += Particle(x + 0.5f, y + 0.5f, cos(a) * s, sin(a) * s - 1f, 0.24f + fx.nextFloat() * 0.14f, col, size = if (k % 2 == 0) 2 else 1, dust = k % 2 == 0)
+                }
+                emitted++
+            }
+        }
+    }
+
+    /** Puffs at the player's feet (their head, when gravity is flipped), colored to match the active world. */
     private fun dust(w: World, n: Int, spread: Float) {
         val b = w.player.box
         val feet = if (w.gravity < 0) b.y else b.b
+        val col = masonryPalette()[3]
         repeat(n) {
             val side = if (it % 2 == 0) 1f else -1f
             val s = spread * (0.4f + fx.nextFloat() * 0.6f)
-            particles += Particle(b.cx + side * (0.3f + fx.nextFloat() * 0.2f), feet - 0.1f * w.gravity, side * s, -w.gravity * (0.4f + fx.nextFloat() * 0.8f), 0.3f + fx.nextFloat() * 0.2f, 0xFFEADCCB.toInt(), size = 4, dust = true)
+            particles += Particle(b.cx + side * (0.3f + fx.nextFloat() * 0.2f), feet - 0.1f * w.gravity, side * s, -w.gravity * (0.4f + fx.nextFloat() * 0.8f), 0.3f + fx.nextFloat() * 0.2f, col, size = 4, dust = true)
         }
     }
 
@@ -965,6 +1000,8 @@ class Game(private val progress: Progress, private val audio: Audio, private val
         skippedLevel = false
         clearNewBest = false
         zapAt = -1f
+        revealSfxAt = -1f
+        hitstop = 0f
         particles.clear()
         // a rematch round reached before (app closed, back to the level select) is where the level picks up again
         val (cpRound, cpDeaths) = if (sandbox == null) progress.checkpoint(i) else 0 to 0
@@ -977,6 +1014,7 @@ class Game(private val progress: Progress, private val audio: Audio, private val
         roundDeaths = 0
         world = World(stage)
         deadTimer = 0f
+        hitstop = 0f
         card = null
         survivalCheck = -1f
         releaseInput()
@@ -1009,6 +1047,8 @@ class Game(private val progress: Progress, private val audio: Audio, private val
             if (progress.dailyBestDate == run.dateKey) progress.dailyBestStreak else 0
         } else progress.endlessBestStreak
         zapAt = -1f
+        revealSfxAt = -1f
+        hitstop = 0f
         particles.clear()
         round = 0
         deaths = 0
@@ -1019,6 +1059,7 @@ class Game(private val progress: Progress, private val audio: Audio, private val
         endlessBonusLifeAge = 99f
         world = World(run.current.level)
         deadTimer = 0f
+        hitstop = 0f
         card = null
         survivalCheck = -1f
         releaseInput()
@@ -1031,6 +1072,7 @@ class Game(private val progress: Progress, private val audio: Audio, private val
         world = World(stage, world?.trail)
         rareFind = null
         deadTimer = 0f
+        hitstop = 0f
         card = null
         survivalCheck = -1f
         input.jumpPressed = false
@@ -1091,6 +1133,7 @@ class Game(private val progress: Progress, private val audio: Audio, private val
         releaseInput()
         world = World(stage)
         deadTimer = 0f
+        hitstop = 0f
         card = null
         survivalCheck = -1f
         particles.clear()
@@ -1117,6 +1160,7 @@ class Game(private val progress: Progress, private val audio: Audio, private val
         releaseInput()
         world = World(run.current.level)
         deadTimer = 0f
+        hitstop = 0f
         card = null
         survivalCheck = -1f
         particles.clear()
@@ -1432,6 +1476,10 @@ class Game(private val progress: Progress, private val audio: Audio, private val
         const val CARD_GLIDE = 0.3f
         /** Most chunks a crumbling floor ([Event.Crumble]) throws, however big it is. */
         const val DEBRIS_MAX = 48
+        /** Most sparks a mid-run tile reveal ([Event.Reveal]) emits. */
+        const val REVEAL_MAX = 24
+        /** Brief impact freeze on death before chunks disperse (keeps [RESPAWN] unchanged). */
+        const val DEATH_HITSTOP = 0.045f
         /** Base life of a devil quip; [say] adds reading time, so it hangs about two seconds. */
         const val QUIP_LIFE = 0.4f
         /** Length of the CRT glitch when Mephi plays a card. */

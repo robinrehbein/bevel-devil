@@ -12,6 +12,7 @@ import com.robinrehbein.beveldevil.game.Action
 import com.robinrehbein.beveldevil.game.Game
 import com.robinrehbein.beveldevil.game.Group
 import com.robinrehbein.beveldevil.game.GroupMode
+import com.robinrehbein.beveldevil.game.Hardware
 import com.robinrehbein.beveldevil.game.Level
 import com.robinrehbein.beveldevil.game.Particle
 import com.robinrehbein.beveldevil.game.ROOM_COLS
@@ -824,18 +825,26 @@ class WorldPainter(px: Pixels) : Painter(px) {
         rect(x, y, pw, ph, MINT)
         rect(x, y, pw, 1, MINT_HI); rect(x, y, 1, ph, MINT_HI)
         rect(x, y + ph - 1, pw, 1, MINT_LO); rect(x + pw - 1, y + 1, 1, ph - 1, MINT_LO)
+        val hot = playing && winAge(w) < 0f && w.heaters.values.any { !it.melted && it.standing && it.heat >= Hardware.HOT }
+        val breezy = playing && winAge(w) < 0f && !p.grounded && w.fans.any { it.blows(p.box) }
+        if (breezy) {
+            rect(if (p.facing > 0) x - 2 else x + pw + 1, y + 1 + ((w.time * 18f).toInt() and 3), 1, 2, 0x70E6FAFF)
+        }
         if (pw > 4 && ph > 4) {
             if (ph > 5) rect(x, y, 1, 1, WHITE)
             val ey = if (flip) y + ph - 4 else y + 2
             val ex = x
-            if (playing && (w.time + 1.3f) % 3.4f < 0.12f) {
+            if (!hot && playing && (w.time + 1.3f) % 3.4f < 0.12f) {
                 rect(ex + 1, ey + 1, 2, 1, HERO_OUT); rect(ex + pw - 3, ey + 1, 2, 1, HERO_OUT)
             } else {
-                val look = if (p.facing > 0) 1 else 0
+                val look = if (hot) ((w.time * 16f).toInt() and 1) else if (p.facing > 0) 1 else 0
                 val up = if (flip) (if (p.vy > 5f) 1 else 0) else (if (p.vy < -5f) 0 else 1)
                 rect(ex + 1, ey, 2, 2, WHITE); rect(ex + pw - 3, ey, 2, 2, WHITE)
                 rect(ex + 1 + look, ey + up, 1, 1, DOOR_DARK); rect(ex + pw - 3 + look, ey + up, 1, 1, DOOR_DARK)
             }
+        }
+        if (hot && ((w.time * 24f).toInt() and 1 == 0)) {
+            rect(x + 1 + ((w.time * 14f).toInt() % max(1, pw - 2)), if (flip) y - 1 else y + ph, 1, 1, GOLD_HI)
         }
         if (playing && w.swapped && winAge(w) < 0f) {
             val hy = if (flip) y + ph + 2 else y - 3
@@ -849,14 +858,16 @@ class WorldPainter(px: Pixels) : Painter(px) {
         val a = w.time - w.stateTime
         val b = w.player.box
         val cx = b.cx * TS
-        val cy = b.cy * TS
-        if (a < 0.07f) rect(b.x * TS - 1, b.y * TS - 1, b.w * TS + 2, b.h * TS + 2, WHITE)
-        if (a < 0.34f) {
-            val r = 3f + a * 58f
+        val cy = b.cy.coerceIn(0.6f, w.rows - 0.6f) * TS
+        val by = (b.y.coerceIn(0.2f, w.rows - 1.0f)) * TS
+        if (a < 0.055f) rect(b.x * TS - 1, by - 1, b.w * TS + 2, b.h * TS + 2, WHITE)
+        if (a in 0.055f..0.36f) {
+            val fa = a - 0.045f
+            val r = 3f + fa * 58f
             for (i in 0 until 20) {
-                if (a > 0.17f && i % 2 == 1) continue
-                val ang = i * (PI.toFloat() / 10f) + a * 2f
-                rect(cx + cos(ang) * r, cy + sin(ang) * r, 1f, 1f, if (a < 0.12f) WHITE else MINT_HI)
+                if (fa > 0.17f && i % 2 == 1) continue
+                val ang = i * (PI.toFloat() / 10f) + fa * 2f
+                rect(cx + cos(ang) * r, cy + sin(ang) * r, 1f, 1f, if (fa < 0.12f) WHITE else MINT_HI)
             }
         }
     }

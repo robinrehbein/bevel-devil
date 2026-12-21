@@ -279,6 +279,69 @@ class TwistsTest {
     }
 
     @Test
+    fun revealEmitsSparksAndSwitchWorldDustAndDeathHitstopWork() {
+        val sounds = ArrayList<Sound>()
+        val spy = object : Audio { override fun play(sound: Sound) { sounds += sound } }
+        val hiddenSpike = Glyph(spike = true, hidden = true)
+        val hiddenBlock = Glyph(spike = false, hidden = true)
+        val lvl = Level(
+            T("Reveal", "Zeigen"),
+            T(".", "."),
+            legend = mapOf('X' to hiddenSpike, 'g' to hiddenBlock),
+            start = listOf(Action.Show('X')), // ticks == 0: must stay silent
+            traps = listOf(
+                trap(Trigger.After(0.1f), Action.Show('g')),
+                trap(Trigger.After(0.2f), Action.Show('g')), // already visible: no duplicate reveal
+                trap(Trigger.After(0.35f), Action.Play(Card.SPIKE_SEED), Action.Show('X')),
+            ),
+        ) {
+            border(); floor(); put(2, 14, 'P'); put(29, 14, 'D')
+            put(10, 14, 'X'); put(12, 12, 'g')
+        }
+        val g = Game(Prog(), spy)
+        g.sandbox = lvl
+        g.startLevel(0)
+        assertFalse("start Show at ticks==0 must not play SWITCH", Sound.SWITCH in sounds)
+        assertTrue(g.particles.isEmpty())
+
+        g.run(0.15f)
+        assertTrue("mid-run Show must emit reveal sparks", g.particles.isNotEmpty())
+        assertEquals(1, sounds.count { it == Sound.SWITCH })
+
+        sounds.clear()
+        g.particles.clear()
+        g.run(0.1f)
+        assertFalse("repeated Show on visible group must not emit SWITCH", Sound.SWITCH in sounds)
+        assertTrue(g.particles.isEmpty())
+
+        // World 2 dust uses cool steel-blue dust color instead of Hell sand 0xFFEADCCB
+        val gW2 = Game(Prog().apply { unlocked = 192 }, spy)
+        gW2.startLevel(Worlds.get(2).firstLevel)
+        gW2.run(0.6f)
+        gW2.particles.clear()
+        gW2.input.jumpPressed = true; gW2.input.jump = true
+        gW2.update(DT)
+        val dustColors = gW2.particles.filter { it.dust }.map { it.color }
+        assertTrue("expected jump dust particles in World 2", dustColors.isNotEmpty())
+        assertFalse("World 2 dust must not use hardcoded Hell sand", 0xFFEADCCB.toInt() in dustColors)
+
+        // Death hitstop holds particle positions frozen during DEATH_HITSTOP
+        gW2.particles.clear()
+        val w2 = gW2.world!!
+        w2.player.box.y = w2.rows + 6f
+        var guard = 0
+        while (w2.state != WorldState.DEAD && guard++ < 120) gW2.update(DT)
+        assertEquals(WorldState.DEAD, w2.state)
+        val snapX = gW2.particles.map { it.x }
+        val snapY = gW2.particles.map { it.y }
+        gW2.update(0.02f)
+        assertEquals("particles must freeze during death hitstop", snapX, gW2.particles.map { it.x })
+        assertEquals("particles must freeze during death hitstop", snapY, gW2.particles.map { it.y })
+        gW2.run(0.08f)
+        assertFalse("particles must move after hitstop ends", snapY == gW2.particles.map { it.y })
+    }
+
+    @Test
     fun doorIsLockedWhileBevelIsSpatOut() {
         val w = World(Level(T("", ""), T("", ""), traps = listOf(trap(AtDoor, FakeWin()))) { border(); floor(); put(2, 14, 'P'); put(5, 14, 'D') })
         val c = Controls().apply { right = true }

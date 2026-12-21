@@ -12,7 +12,7 @@ object DevilQuips {
         listOf( // world 1: hell's cellar
             listOf(
                 T("Three already? The cellar is warming up.", "Schon drei? Der Keller wird gerade warm."),
-                T("Hell has a welcome mat. You found the spikes.", "Die Hölle hat einen Fußabtreter. Du fandest die Stacheln."),
+                T("Hell has a welcome mat. You found the spikes.", "Die Hölle hat eine Fußmatte. Du fandest die Stacheln."),
                 T("Three deaths. I've seen sinners do worse.", "Drei Tode. Da hab ich schon Schlimmeres gesehen."),
             ),
             listOf(

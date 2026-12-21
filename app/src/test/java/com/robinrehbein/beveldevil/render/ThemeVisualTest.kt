@@ -5,8 +5,10 @@ import android.graphics.Canvas
 import com.robinrehbein.beveldevil.game.Action
 import com.robinrehbein.beveldevil.game.Audio
 import com.robinrehbein.beveldevil.game.Card
+import com.robinrehbein.beveldevil.game.Dir
 import com.robinrehbein.beveldevil.game.EndlessRun
 import com.robinrehbein.beveldevil.game.Game
+import com.robinrehbein.beveldevil.game.Hardware
 import com.robinrehbein.beveldevil.game.Intro
 import com.robinrehbein.beveldevil.game.Lang
 import com.robinrehbein.beveldevil.game.Level
@@ -343,5 +345,55 @@ class ThemeVisualTest {
         } finally {
             Lang.german = prevGerman
         }
+    }
+
+    @Test
+    fun livingTitleBevelReactiveExpressionsAndPitEdgeDeathFxRenderCleanly() {
+        val app = RuntimeEnvironment.getApplication()
+        val px = Pixels(app)
+        val silent = object : Audio { override fun play(sound: Sound) {} }
+        val l = Layout().apply { update(2400, 1080, 2.75f) }
+        px.resize(l.lw, l.lh)
+        val ui = UiPainter(px)
+        val titleGame = Game(MemoryProgress().apply { introSeen = true }, silent)
+        // Step through patrol turnaround, leftward patrol, and mid-hop phases
+        for (dt in floatArrayOf(0f, 2.8f, 5.0f, 7.2f, 10.5f, 13.0f)) {
+            if (dt > 0f) titleGame.update(dt)
+            ui.title(titleGame, l)
+        }
+
+        // Reactive Bevel on hot plate, inside blowing fan, and during pit-edge deathFx
+        val reactiveLevel = Level(
+            T("React", "Reakt"),
+            T(".", "."),
+            start = listOf(
+                Action.Heat('h', rise = 0.5f),
+                Action.Fan('f', at = 15 to 14, dir = Dir.UP, reach = 8, speed = 7f, width = 2),
+            ),
+        ) {
+            border(); floor()
+            fill(4..7, 15..15, 'h')
+            put(5, 14, 'P'); put(29, 14, 'D')
+        }
+        val w = World(reactiveLevel)
+        val wp = WorldPainter(px)
+        w.heaters.getValue('h').apply { standing = true; heat = Hardware.HOT + 0.1f }
+        wp.draw(w, 0.5f, 0.2f, emptyList(), l, Themes.PCB_GREEN)
+
+        w.player.box.x = 15.5f
+        w.player.box.y = 10f
+        w.player.grounded = false
+        w.fans[0].wind = 7f
+        wp.draw(w, 0.6f, 0.2f, emptyList(), l, Themes.PCB_GREEN)
+
+        // Pit-edge death flash (a=0.02s) and ring (a=0.12s) must render inside playfield
+        World::class.java.getDeclaredField("state").apply { isAccessible = true }.set(w, WorldState.DEAD)
+        World::class.java.getDeclaredField("stateTime").apply { isAccessible = true }.setFloat(w, 1.0f)
+        w.player.box.y = w.rows + 6f
+        px.lo.eraseColor(0)
+        wp.draw(w, 1.02f, 0f, emptyList(), l, Themes.HELL)
+        assertEquals("pit-edge death flash must draw white pixels at room bottom", 0xFFFFFFFF.toInt(), px.lo.getPixel(l.fx + (w.player.box.cx * TS).toInt(), l.fy + PH - 3))
+        px.lo.eraseColor(0)
+        wp.draw(w, 1.12f, 0f, emptyList(), l, Themes.HELL)
     }
 }

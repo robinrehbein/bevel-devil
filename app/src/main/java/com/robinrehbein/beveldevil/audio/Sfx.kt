@@ -26,7 +26,7 @@ internal object SfxSynth {
             Sound.DIE -> listOf(Voice(600f, 80f, 0f, 0.35f, SQUARE, 0.4f), Voice(0f, 0f, 0f, 0.25f, NOISE, 0.35f))
             Sound.WIN -> listOf(523f, 659f, 784f, 1047f).mapIndexed { i, f -> Voice(f, f, i * 0.08f, 0.14f, SQUARE, 0.3f) }
             Sound.CARD -> listOf(Voice(900f, 250f, 0f, 0.18f, NOISE, 0.25f), Voice(440f, 880f, 0.06f, 0.12f, TRI, 0.3f))
-            Sound.LAUGH -> (0..3).map { i -> Voice(330f - i * 30, 260f - i * 30, 0.06f + i * 0.11f, 0.08f, SQUARE, 0.28f) }
+            Sound.LAUGH -> (0..3).map { i -> Voice(330f - i * 30, 260f - i * 30, 0.15f + i * 0.10f, 0.08f, SQUARE, 0.28f) }
             Sound.CLICK -> listOf(Voice(1200f, 900f, 0f, 0.03f, SQUARE, 0.25f))
             Sound.CRASH -> listOf(Voice(120f, 40f, 0f, 0.3f, NOISE, 0.45f))
             Sound.BONK -> listOf(Voice(220f, 180f, 0f, 0.09f, SQUARE, 0.35f))
