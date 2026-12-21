@@ -177,7 +177,7 @@ class Renderer(context: Context) {
             text.color = t.color
             canvas.drawText(t.s, t.x * sc, baseline, text)
         }
-        if (game.screen == Screen.PLAY) game.card?.let { ui.flyingCard(canvas, game, it, l) }
+        if (game.screen == Screen.PLAY && !game.fakeShown) game.card?.let { ui.flyingCard(canvas, game, it, l) }
         if (game.screen == Screen.ALBUM && game.albumSelection >= 0) ui.bigCard(canvas, game, Card.entries[game.albumSelection], l)
         canvas.restore()
         crt(canvas, l)

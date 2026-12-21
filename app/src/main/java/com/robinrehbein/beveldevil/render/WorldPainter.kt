@@ -543,7 +543,7 @@ class WorldPainter(px: Pixels) : Painter(px) {
         return Bitmap.createBitmap(out, w + 2, h + 2, Bitmap.Config.ARGB_8888)
     }
 
-    /** World 4's exit gate: chamfered obsidian-slate bulkhead with gilded rivets, lintel bar, and `#` terminal recess. */
+    /** World 4's exit gate: chamfered obsidian-slate bulkhead with gilded rivets, framed lintel housing, and recessed threshold. */
     private fun buildKernelDoor(): Bitmap {
         val w = 10
         val h = 13
@@ -570,7 +570,8 @@ class WorldPainter(px: Pixels) : Painter(px) {
                 }
                 (x == 1 || x == 8) && (y == 1 || y == 11) -> rivet
                 y == 1 && x == 3 -> lintelHi
-                y == 1 && x in 4..6 -> lintel
+                y == 1 && x == 6 -> lintel
+                y == 1 && (x == 4 || x == 5) -> lo
                 !shape(x - 1, y) || !shape(x, y - 1) -> hi
                 !shape(x + 1, y) -> lo
                 inside(x + 1, y) || inside(x, y + 1) -> lo
@@ -653,7 +654,7 @@ class WorldPainter(px: Pixels) : Painter(px) {
                     (t * 2.5f).toInt() % 2 == 0 -> 0xFF5CFF8A.toInt()
                     else -> 0xFF28784A.toInt()
                 }
-                rect(x + 8, if (flip) top + 10 else top + 2, 1, 1, led)
+                rect(x + 4, if (flip) top + 11 else top + 1, 2, 1, led)
             }
         }
     }
@@ -778,7 +779,7 @@ class WorldPainter(px: Pixels) : Painter(px) {
                 rect(ex + 1 + look, ey + up, 1, 1, DOOR_DARK); rect(ex + pw - 3 + look, ey + up, 1, 1, DOOR_DARK)
             }
         }
-        if (playing && w.swapped) {
+        if (playing && w.swapped && winAge(w) < 0f) {
             val hy = if (flip) y + ph + 2 else y - 3
             val ox1 = (cos(w.time * 9f) * 4f).roundToInt()
             rect(cx.roundToInt() + ox1, hy, 1, 1, GOLD_HI)

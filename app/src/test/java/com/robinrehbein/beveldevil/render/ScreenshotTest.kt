@@ -872,12 +872,18 @@ class ScreenshotTest {
             film(48).apply { play(1.0f); save("163-w3-l48-bios$tag") }
         }
         // the ending: the terminal first, then the final card
-        Film(Game(MemoryProgress().apply { unlocked = 144 }, silent).apply { startLevel(143) }, sizes[0]).apply {
+        Film(Game(MemoryProgress().apply { unlocked = Levels.all.size }, silent).apply { startLevel(Levels.all.lastIndex) }, sizes[0]).apply {
             val w = game.world!!
-            val d = w.door.box
             play(0.3f)
-            w.player.box.x = d.x + d.w / 2 - w.player.box.w / 2; w.player.box.y = d.y + d.h - w.player.box.h
-            play(4f) { game.screen == com.robinrehbein.beveldevil.game.Screen.END }
+            var guard = 0
+            while (game.screen != com.robinrehbein.beveldevil.game.Screen.END && guard++ < 600) {
+                if (w.state == com.robinrehbein.beveldevil.game.WorldState.PLAYING && !w.door.moving) {
+                    val d = w.door.box
+                    w.player.box.x = d.x + d.w / 2 - w.player.box.w / 2; w.player.box.y = d.y + d.h - w.player.box.h
+                }
+                play(1f / 60f)
+            }
+            org.junit.Assert.assertEquals(com.robinrehbein.beveldevil.game.Screen.END, game.screen)
             play(2.4f); save("164-w3-ending-terminal")
             play(Intro.endDuration) { game.endAge >= Intro.endDuration }
             play(0.6f); save("165-w3-ending-card")

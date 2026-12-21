@@ -107,7 +107,7 @@ class ControlsPainter {
         disc(canvas, kx, by, kr + s, s, INK, if (active) 230 else 90)
         disc(canvas, kx, by, kr, s, rim, if (active) 255 else 110)
         disc(canvas, kx, by, kr - 2 * s, s, if (active) PLUM_HI else PLUM, if (active) 255 else 120)
-        disc(canvas, kx - s, by - s, kr * 0.35f, s, GOLD_HI, if (active) 230 else 0)
+        disc(canvas, kx - s, by - s, kr * 0.35f, s, if (c.swapped) RED_BTN_HI else GOLD_HI, if (active) 230 else 0)
     }
 
     companion object {

@@ -143,7 +143,7 @@ object Ui {
     fun albumCard(i: Int) = Hit(18 + (i % 6) * 38, 28 + ((i % ALBUM_PAGE) / 6) * 54, 30, 44)
     /** Previous/next tap zones on the zoomed album card's `< i/n >` browse bar. */
     val albumCardPrev = Hit(132, 108, 56, 20)
-    val albumCardNext = Hit(190, 108, 56, 20)
+    val albumCardNext = Hit(188, 108, 58, 20)
     val endTitle = Hit(88, 112, 80, 16)
     val devilFrame = Hit(212, 4, 38, 38)
     val titleStory = Hit(160, 6, 32, 12)
@@ -705,8 +705,10 @@ class Game(private val progress: Progress, private val audio: Audio, private val
             }
             Event.FakeWon -> {
                 audio.play(Sound.WIN)
+                pulse(Haptic.WIN)
                 setMood(Mood.SHOCK, 99f)
-                say(WIN_LINES[rng.nextInt(WIN_LINES.size)].toString(), 3f)
+                val line = if (mode == GameMode.CAMPAIGN && deaths == 0) FLAWLESS_WIN_LINES[rng.nextInt(FLAWLESS_WIN_LINES.size)] else WIN_LINES[rng.nextInt(WIN_LINES.size)]
+                say(line.toString(), 3f)
             }
             Event.Unfaked -> {
                 glitch = GLITCH_TIME * 1.6f
@@ -925,6 +927,7 @@ class Game(private val progress: Progress, private val audio: Audio, private val
         endlessBonusLifeAge = 99f
         levelIndex = i
         skippedLevel = false
+        clearNewBest = false
         particles.clear()
         // a rematch round reached before (app closed, back to the level select) is where the level picks up again
         val (cpRound, cpDeaths) = if (sandbox == null) progress.checkpoint(i) else 0 to 0

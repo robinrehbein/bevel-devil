@@ -72,12 +72,21 @@ internal class GameA11y(
     internal fun stateKey(): Long = synchronized(lock) {
         var k = game.screen.ordinal.toLong()
         fun mix(v: Int) { k = k * 31L + v }
-        mix(if (game.albumSelection >= 0) 1 else 0)
+        mix(game.albumSelection + 1)
         mix(game.selWorld.number)
         mix(game.selPage)
         mix(game.albumPage)
         mix(if (game.fakeShown) 1 else 0)
         mix(if (game.endAge >= Intro.endDuration) 1 else 0)
+        mix(if (game.worldAge > 0.4f) 1 else 0)
+        mix(if (game.actAge > 0.4f) 1 else 0)
+        mix(if (game.soundOn) 1 else 0)
+        mix(game.introPage)
+        mix(if (game.pauseSwapped) 1 else 0)
+        mix(if (game.endlessUnlocked) 1 else 0)
+        if (game.screen == Screen.SETTINGS) {
+            for (row in 0 until Ui.SET_ROWS) mix(game.optionOf(row))
+        }
         mix(if (game.skipOffered) 1 else 0)
         mix(if (game.skipReady) 1 else 0)
         mix(if (game.endlessContinueOffered) 1 else 0)
@@ -150,7 +159,7 @@ internal class GameA11y(
                     val card = Card.entries[sel]
                     val foundCount = Card.entries.count { game.cardFound(it) }
                     addStage(128, Ui.back, T("Close", "Schließen").toString())
-                    addStage(129, Hit(42, 24, 172, 82), "${card.title}: ${card.how}")
+                    addStage(129, Hit(38, 15, 206, 92), "${card.title}: ${card.how}")
                     if (foundCount > 1) {
                         addStage(130, Ui.albumCardPrev, T("Previous card", "Vorherige Karte").toString())
                         addStage(131, Ui.albumCardNext, T("Next card", "Nächste Karte").toString())
@@ -257,14 +266,14 @@ internal class GameA11y(
         info.className = "android.widget.Button"
         info.contentDescription = n.label
         info.text = n.label
-        info.isClickable = true
+        info.isClickable = n.enabled
         info.isEnabled = n.enabled
         info.isSelected = n.selected
         info.isVisibleToUser = true
         info.setBoundsInParent(n.boundsPx)
         view.getLocationOnScreen(loc)
         info.setBoundsInScreen(Rect(n.boundsPx.left + loc[0], n.boundsPx.top + loc[1], n.boundsPx.right + loc[0], n.boundsPx.bottom + loc[1]))
-        info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_CLICK)
+        if (n.enabled) info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_CLICK)
         if (focusedId == virtualViewId) {
             info.isAccessibilityFocused = true
             info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_CLEAR_ACCESSIBILITY_FOCUS)
@@ -284,6 +293,8 @@ internal class GameA11y(
         val node = nodes().firstOrNull { it.id == virtualViewId } ?: return false
         return when (action) {
             AccessibilityNodeInfo.ACTION_CLICK -> {
+                if (!node.enabled) return false
+                val clickedLabel = node.label
                 val beforeScreen: Screen
                 val beforeZoom: Boolean
                 synchronized(lock) {
@@ -300,7 +311,7 @@ internal class GameA11y(
                     lastScreen = afterScreen
                     lastZoom = afterZoom
                 }
-                sendEvent(virtualViewId, AccessibilityEvent.TYPE_VIEW_CLICKED)
+                sendEvent(virtualViewId, AccessibilityEvent.TYPE_VIEW_CLICKED, clickedLabel)
                 notifyContentChanged(resetFocus = afterScreen != beforeScreen || afterZoom != beforeZoom)
                 true
             }
@@ -346,6 +357,10 @@ internal class GameA11y(
         if (resetFocus) {
             hoveredId = INVALID_ID
             focusedId = INVALID_ID
+        } else {
+            val live = nodes()
+            if (focusedId != INVALID_ID && live.none { it.id == focusedId }) focusedId = INVALID_ID
+            if (hoveredId != INVALID_ID && live.none { it.id == hoveredId }) hoveredId = INVALID_ID
         }
         if (am?.isEnabled == true) {
             view.sendAccessibilityEvent(AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED)
@@ -353,14 +368,15 @@ internal class GameA11y(
     }
 
     @Suppress("DEPRECATION")
-    private fun sendEvent(virtualViewId: Int, eventType: Int) {
+    private fun sendEvent(virtualViewId: Int, eventType: Int, label: String? = null) {
         if (am?.isEnabled != true) return
         val parent = view.parent ?: return
         val e = AccessibilityEvent.obtain(eventType)
         e.setSource(view, virtualViewId)
         e.packageName = view.context.packageName
         e.className = "android.widget.Button"
-        nodes().firstOrNull { it.id == virtualViewId }?.let { e.text.add(it.label) }
+        val text = label ?: nodes().firstOrNull { it.id == virtualViewId }?.label
+        if (text != null) e.text.add(text)
         parent.requestSendAccessibilityEvent(view, e)
     }
 

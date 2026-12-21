@@ -486,6 +486,56 @@ class TwistsTest {
         assertTrue(old.size > 0)
     }
 
+    @Test
+    fun fakeWinThenSayBeatsNopeAndResetsClearNewBestAndPulsesWin() {
+        val punchline = T("Custom punchline.", "Eigene Pointe.")
+        val withSay = Level(
+            name = T("Custom Fake", "Eigener Fake"),
+            intro = T("Go.", "Los."),
+            traps = listOf(trap(AtDoor, FakeWin(FakeEnd.CLEAR, null, Say(punchline)))),
+        ) {
+            border(); floor()
+            put(26, 14, 'P'); put(28, 14, 'D')
+        }
+        val g1 = sandbox(withSay)
+        g1.input.right = true
+        var ticks = 0
+        while (g1.world!!.fake == null && ticks++ < 180) g1.update(DT)
+        g1.input.right = false
+        assertNotNull(g1.world!!.fake)
+        assertEquals(Haptic.WIN, g1.haptic)
+        while (g1.world!!.fake != null) g1.update(DT)
+        assertEquals(punchline.toString(), g1.bubble)
+
+        // Without Action.Say in FakeWin.then, Event.Unfaked speaks Twists.nope
+        val g2 = sandbox(TwistDemos.clear)
+        g2.input.right = true
+        ticks = 0
+        while (g2.world!!.fake == null && ticks++ < 360) g2.update(DT)
+        g2.input.right = false
+        assertNotNull(g2.world!!.fake)
+        while (g2.world!!.fake != null) g2.update(DT)
+        assertEquals(Twists.nope.toString(), g2.bubble)
+
+        // Clearing a level faster than its prior best sets clearNewBest, and starting another level resets it to false
+        val prog = Prog().apply { unlocked = 2; best[0] = 5 }
+        val g3 = sandbox(TwistDemos.clear, prog)
+        val winLevel = Level(name = T("Real Win", "Echter Sieg"), intro = T("Win.", "Sieg.")) {
+            border(); floor()
+            put(26, 14, 'P'); put(28, 14, 'D')
+        }
+        g3.sandbox = winLevel
+        g3.startLevel(0)
+        g3.input.right = true
+        ticks = 0
+        while (g3.screen != Screen.CLEAR && ticks++ < 240) g3.update(DT)
+        g3.input.right = false
+        assertEquals(Screen.CLEAR, g3.screen)
+        assertTrue(g3.clearNewBest)
+        g3.startLevel(0)
+        assertFalse(g3.clearNewBest)
+    }
+
     private companion object {
         const val DT = Bot.DT
     }

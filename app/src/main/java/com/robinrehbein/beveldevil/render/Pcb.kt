@@ -120,13 +120,14 @@ object Pcb {
         val cy = h / 2 + 4
         pour(out, w, h, w * 0.16f, cy.toFloat(), 36, 28, p)
         pour(out, w, h, w * 0.84f, cy.toFloat(), 36, 28, p)
-        // cardinal kernel bus lanes radiating outward from Ring 1 to the edges
+        // cardinal kernel bus lanes: center lane reaches Ring 0 (±17), outer lanes stop at Ring 1 (±28)
         for (lane in -1..1) {
             val o = lane * 3
-            for (x in 0..cx - 28) put(out, w, h, x, cy + o, p.trace)
-            for (x in cx + 28 until w) put(out, w, h, x, cy + o, p.trace)
-            for (y in 0..cy - 28) put(out, w, h, cx + o, y, p.trace)
-            for (y in cy + 28 until h) put(out, w, h, cx + o, y, p.trace)
+            val end = if (lane == 0) 17 else 28
+            for (x in 0..cx - end) put(out, w, h, x, cy + o, p.trace)
+            for (x in cx + end until w) put(out, w, h, x, cy + o, p.trace)
+            for (y in 0..cy - end) put(out, w, h, cx + o, y, p.trace)
+            for (y in cy + end until h) put(out, w, h, cx + o, y, p.trace)
         }
         // symmetric 45° fan-out buses branching off the cardinal bus outside Ring 3 to frame wide screens
         if (cx > 110) {
@@ -145,27 +146,42 @@ object Pcb {
         }
         // concentric privilege rings and central # vault
         kernelCore(out, w, h, cx, cy, p)
-        // flanking register / page-table blocks outside Ring 3
-        val qfpSize = 18
-        if (cx - 104 in 4..(w - qfpSize - 4)) qfp(out, w, h, cx - 104, cy - 9, qfpSize, p)
-        if (cx + 86 in 4..(w - qfpSize - 4)) qfp(out, w, h, cx + 86, cy - 9, qfpSize, p)
+        // subtle terminal dots capping the outer cardinal bus lanes at Ring 1
+        for (o in intArrayOf(-3, 3)) {
+            put(out, w, h, cx - 28, cy + o, p.via)
+            put(out, w, h, cx + 28, cy + o, p.via)
+            put(out, w, h, cx + o, cy - 28, p.via)
+            put(out, w, h, cx + o, cy + 28, p.via)
+        }
+        // flanking register / page-table blocks outside Ring 3 (odd sizes for exact bilateral symmetry)
+        val qfpSize = 19
+        if (cx - 105 in 4..(w - qfpSize - 4)) qfp(out, w, h, cx - 105, cy - 9, qfpSize, p)
+        if (cx + 87 in 4..(w - qfpSize - 4)) qfp(out, w, h, cx + 87, cy - 9, qfpSize, p)
         val regSpots = listOf(
-            (cx - 88) to (cy - 44),
-            (cx + 76) to (cy - 44),
-            (cx - 88) to (cy + 36),
-            (cx + 76) to (cy + 36),
+            (cx - 89) to (cy - 44),
+            (cx + 77) to (cy - 44),
+            (cx - 89) to (cy + 36),
+            (cx + 77) to (cy + 36),
         )
         for ((rx, ry) in regSpots) {
-            if (rx in 4..(w - 16) && ry in 4..(h - 12)) soic(out, w, h, rx, ry, 12, 8, p)
+            if (rx in 4..(w - 17) && ry in 4..(h - 13)) soic(out, w, h, rx, ry, 13, 9, p)
         }
-        // calm grid vias outside the inner protection rings
-        for (i in 0 until 40) {
+        // quiet symmetric outer register pair on wide select canvases
+        if (w >= 340) {
+            for (rx in intArrayOf(cx - 154, cx + 144)) {
+                if (rx in 4..(w - 15)) soic(out, w, h, rx, cy - 4, 11, 9, p)
+            }
+        }
+        // calm grid vias strictly outside Ring 3 and off existing traces/packages
+        val viaCount = maxOf(40, w / 6)
+        for (i in 0 until viaCount) {
             val k = Masonry.hash(i, 719)
             val vx = 6 + Math.floorMod(k, (w - 12) / 8) * 8
             val vy = 6 + Math.floorMod(k ushr 10, (h - 12) / 8) * 8
             val dx = vx - cx
             val dy = vy - cy
-            if (dx * dx + dy * dy <= 34 * 34) continue
+            if (dx * dx + dy * dy <= 60 * 60) continue
+            if (!viaClear(out, w, h, vx, vy, p)) continue
             via(out, w, h, vx, vy, p)
         }
         // symmetric status lights on ring/bus junctions
@@ -174,8 +190,8 @@ object Pcb {
             (cx + 42) to (cy - 28),
             (cx - 42) to (cy + 28),
             (cx + 42) to (cy + 28),
-            (cx - 72) to (cy - 8),
-            (cx + 72) to (cy + 8),
+            (cx - 72) to (cy - 9),
+            (cx + 72) to (cy + 9),
             (cx - 98) to (cy - 30),
             (cx + 98) to (cy + 30),
         )
@@ -349,6 +365,17 @@ object Pcb {
         fill(out, w, h, cx - 2, cy - 2, 5, 5, p.chipRim)
     }
 
+    private fun viaClear(out: IntArray, w: Int, h: Int, vx: Int, vy: Int, p: PcbPalette): Boolean {
+        for (dy in -1..1) for (dx in -1..1) {
+            val x = vx + dx
+            val y = vy + dy
+            if (x !in 0 until w || y !in 0 until h) return false
+            val c = out[y * w + x]
+            if (c == p.trace || c == p.chip || c == p.chipRim || c == p.pad || c == p.hole) return false
+        }
+        return true
+    }
+
     /** World 4 centerpiece: four concentric privilege rings (3..0) around a dark `#` vault and diagonal guard vias. */
     private fun kernelCore(out: IntArray, w: Int, h: Int, cx: Int, cy: Int, p: PcbPalette) {
         val rings = intArrayOf(56, 42, 28, 16)
@@ -358,7 +385,7 @@ object Pcb {
             val col = ringColors[ri]
             val notch = ri < 3
             for (dy in -r - 1..r + 1) for (dx in -r - 1..r + 1) {
-                if (notch && (abs(dx) <= 2 || abs(dy) <= 2)) continue
+                if (notch && (abs(dx) <= 4 || abs(dy) <= 4)) continue
                 val dist = sqrt((dx * dx + dy * dy).toFloat())
                 if (abs(dist - r) <= 0.55f) put(out, w, h, cx + dx, cy + dy, col)
             }

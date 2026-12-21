@@ -606,6 +606,7 @@ class World(val level: Level, private val past: Trail? = null) {
     private fun unfake() {
         val f = fake ?: return
         fake = null
+        events += Event.Unfaked
         f.platforms?.let { if (f.end == FakeEnd.CREDITS) { group(it).visible = true; creditPlatforms = it } }
         f.then.forEach(::run)
         // spat out of the door, back toward the start
@@ -620,7 +621,6 @@ class World(val level: Level, private val past: Trail? = null) {
         player.grounded = false
         spawnTime = time
         doorLock = time + Twists.DOOR_LOCK
-        events += Event.Unfaked
     }
 
     // ---------- traps ----------

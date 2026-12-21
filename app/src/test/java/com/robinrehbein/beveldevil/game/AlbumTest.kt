@@ -114,6 +114,19 @@ class AlbumTest {
     }
 
     @Test
+    fun browseBarCenterHasNoDeadGap() {
+        val g = album(Prog().apply { found += Card.entries })
+        g.tapOn(Ui.albumCard(0))
+        assertEquals(0, g.albumSelection)
+        g.tap(188f, 118f)
+        assertEquals(1, g.albumSelection)
+        g.tap(189f, 118f)
+        assertEquals(2, g.albumSelection)
+        g.tap(187.5f, 118f)
+        assertEquals(1, g.albumSelection)
+    }
+
+    @Test
     fun anUndiscoveredCardCannotBeInspected() {
         val g = album(Prog())
         g.tapOn(Ui.albumCard(3))

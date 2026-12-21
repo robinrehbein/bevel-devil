@@ -7,14 +7,21 @@ import android.view.MotionEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityNodeProvider
 import com.robinrehbein.beveldevil.game.Audio
+import com.robinrehbein.beveldevil.game.Card
 import com.robinrehbein.beveldevil.game.Game
+import com.robinrehbein.beveldevil.game.Intro
+import com.robinrehbein.beveldevil.game.Levels
 import com.robinrehbein.beveldevil.game.Screen
 import com.robinrehbein.beveldevil.game.Sound
 import com.robinrehbein.beveldevil.game.Txt
+import com.robinrehbein.beveldevil.game.Ui
+import com.robinrehbein.beveldevil.render.Layout
 import com.robinrehbein.beveldevil.render.MemoryProgress
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -110,5 +117,74 @@ class GameViewTest {
         view.onResumeApp()
         view.onResumeApp()
         Shadows.shadowOf(Looper.getMainLooper()).idle()
+    }
+
+    @Test
+    fun a11yEnforcesDisabledStateTracksKeysAndPrunesStaleFocus() {
+        val prog = MemoryProgress().apply {
+            introSeen = true
+            unlocked = Levels.all.size
+            findCard(Card.COLLAPSE)
+            findCard(Card.SPIKE_SEED)
+        }
+        // First test locked Endless button on TITLE when campaign is incomplete
+        val (lockedGame, lockedView) = makeView(unlocked = 48)
+        val lockedProvider = lockedView.accessibilityNodeProvider!!
+        val endlessNode = lockedView.a11y.nodes().first { it.label.startsWith(Txt.endless.toString()) }
+        assertFalse(endlessNode.enabled)
+        val endlessInfo = lockedProvider.createAccessibilityNodeInfo(endlessNode.id)!!
+        assertFalse(endlessInfo.isClickable)
+        assertFalse(endlessInfo.actionList.contains(AccessibilityNodeInfo.AccessibilityAction.ACTION_CLICK))
+        assertFalse(lockedProvider.performAction(endlessNode.id, AccessibilityNodeInfo.ACTION_CLICK, null))
+        assertEquals(Screen.TITLE, lockedGame.screen)
+
+        // WORLD_INTRO and ACT_INTRO stateKey changes once age > 0.4f unlocks the button
+        lockedGame.showWorldIntro(2)
+        val kWorldLocked = lockedView.a11y.stateKey()
+        repeat(30) { lockedGame.update(1f / 60f) }
+        assertNotEquals(kWorldLocked, lockedView.a11y.stateKey())
+        assertTrue(lockedView.a11y.nodes().single().enabled)
+
+        lockedGame.showActIntro(Intro.actBeat(2, 2)!!, 48 + 16)
+        val kActLocked = lockedView.a11y.stateKey()
+        repeat(30) { lockedGame.update(1f / 60f) }
+        assertNotEquals(kActLocked, lockedView.a11y.stateKey())
+        assertTrue(lockedView.a11y.nodes().single().enabled)
+
+        // albumSelection stepping updates stateKey()
+        val game = Game(prog, silent)
+        val view = GameView(RuntimeEnvironment.getApplication(), game)
+        view.surfaceChanged(view.holder, 0, 1920, 1080)
+        game.tap(Ui.titleAlbum.x + 1f, Ui.titleAlbum.y + 1f)
+        assertEquals(Screen.ALBUM, game.screen)
+        game.tap(Ui.albumCard(0).x + 1f, Ui.albumCard(0).y + 1f)
+        val kCard0 = view.a11y.stateKey()
+        val cardNode = view.a11y.nodes().first { it.id and 0xFF == 129 }
+        val expectedSc = Layout().apply { update(1920, 1080, view.resources.displayMetrics.density) }.sc
+        assertTrue("zoomed card bounds should cover full howPanel", cardNode.boundsPx.width() >= (206 * expectedSc) - 2)
+        game.tap(188f, 118f)
+        assertEquals(1, game.albumSelection)
+        assertNotEquals(kCard0, view.a11y.stateKey())
+
+        // Same-screen node swap on Screen.END prunes stale focusedId when crossing Intro.endDuration
+        game.startLevel(Levels.all.lastIndex)
+        val w = game.world!!
+        var guard = 0
+        while (game.screen != Screen.END && guard++ < 480) {
+            if (w.state == com.robinrehbein.beveldevil.game.WorldState.PLAYING && !w.door.moving) {
+                val d = w.door.box
+                w.player.box.x = d.x + d.w / 2 - w.player.box.w / 2
+                w.player.box.y = d.y + d.h - w.player.box.h
+            }
+            game.update(1f / 60f)
+        }
+        assertEquals(Screen.END, game.screen)
+        val provider = view.accessibilityNodeProvider!!
+        val skipEndNode = view.a11y.nodes().single()
+        assertTrue(provider.performAction(skipEndNode.id, AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null))
+        assertNotNull(provider.findFocus(AccessibilityNodeInfo.FOCUS_ACCESSIBILITY))
+        while (game.endAge < Intro.endDuration) game.update(0.25f)
+        view.a11y.notifyContentChanged(resetFocus = false)
+        assertNull("stale END skip focus must be cleared once endTitle replaces it", provider.findFocus(AccessibilityNodeInfo.FOCUS_ACCESSIBILITY))
     }
 }
