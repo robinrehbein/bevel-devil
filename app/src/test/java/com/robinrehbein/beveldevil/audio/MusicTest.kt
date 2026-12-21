@@ -92,6 +92,22 @@ class MusicTest {
         assertEquals(Tune.RING_ZERO, lastTune)
     }
 
+    @Test fun worldIntroPlaysDestinationWorldMusicDucked() {
+        var lastTune: Tune? = null
+        var lastDuck = false
+        val spy = object : Audio {
+            override fun play(sound: Sound) {}
+            override fun music(tune: Tune?, duck: Boolean) { lastTune = tune; lastDuck = duck }
+        }
+        val game = Game(MemoryProgress().apply { unlocked = 192; music = true }, spy)
+        for ((w, expected) in listOf(2 to Tune.WORLD2, 3 to Tune.WORLD3, 4 to Tune.WORLD4)) {
+            game.showWorldIntro(w)
+            game.update(1f / 120f)
+            assertEquals("world $w intro tune", expected, lastTune)
+            assertTrue("world $w intro should duck music", lastDuck)
+        }
+    }
+
     /** Exports the loops for listening: build/music. */
     @Test fun exportWavs() {
         val dirs = listOf(File("build/music"))

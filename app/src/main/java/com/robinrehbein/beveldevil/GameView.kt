@@ -329,13 +329,17 @@ class GameView(context: Context, private val game: Game) : SurfaceView(context),
             var a11yReset: Boolean
             synchronized(lock) {
                 if (config() != cfg) relayout()
-                if (lastScreen == Screen.PLAY && game.screen != Screen.PLAY) { touch.cancel(); applyInput() }
+                if (game.inputReset || (lastScreen == Screen.PLAY && game.screen != Screen.PLAY)) {
+                    game.inputReset = false; touch.cancel(); applyInput()
+                }
                 sensor = motionInput()
                 while (acc >= step) {
                     game.update(step)
                     acc -= step
                 }
-                if (lastScreen == Screen.PLAY && game.screen != Screen.PLAY) { touch.cancel(); applyInput() }
+                if (game.inputReset || (lastScreen == Screen.PLAY && game.screen != Screen.PLAY)) {
+                    game.inputReset = false; touch.cancel(); applyInput()
+                }
                 lastScreen = game.screen
                 val poll = a11y.pollChange()
                 a11yChanged = poll.first

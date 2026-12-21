@@ -180,6 +180,11 @@ class AdsBilling(private val activity: Activity, private val progress: Progress)
         }
     }
 
+    /** Re-queries owned purchases so pending buys completed while backgrounded unlock on resume. */
+    fun refreshPurchases() {
+        main.post { if (!destroyed && billing.isReady) queryPurchases() }
+    }
+
     /** The store is the authority: a purchase that is gone (refund) takes the cached flag away again. */
     private fun queryPurchases() {
         billing.queryPurchasesAsync(QueryPurchasesParams.newBuilder().setProductType(BillingClient.ProductType.INAPP).build()) { result, purchases ->

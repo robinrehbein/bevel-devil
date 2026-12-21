@@ -71,17 +71,19 @@ object Pcb {
             kernelBackdrop(out, leds, w, h, p)
             return Backdrop(Bitmap.createBitmap(out, w, h, Bitmap.Config.ARGB_8888), leds.toIntArray())
         }
+        val ox = maxOf(0, (w - (PW + 2 * WorldPainter.PARALLAX)) / 2)
+        val oy = maxOf(0, (h - PH) / 2)
         pour(out, w, h, w * 0.14f, h * 0.34f, 34, 20, p)
         pour(out, w, h, w * 0.70f, h * 0.22f, 40, 14, p)
-        // routed buses: long runs with one 45° jog, far-back and faint
-        bus(out, w, h, 0, 24, 3, 130, 6, p.trace)
-        bus(out, w, h, 150, 58, 4, 140, -8, p.trace)
-        bus(out, w, h, 60, 92, 3, 160, 7, p.trace)
-        bus(out, w, h, -20, 112, 3, 120, -6, p.trace)
-        busV(out, w, h, 30, 0, 3, 60, 6, p.trace)
-        busV(out, w, h, 232, 40, 4, 70, -6, p.trace)
+        // routed buses: long runs with one 45° jog, far-back and faint (ox/oy keep tall & wide screens framed)
+        bus(out, w, h, 0, 24 + oy, 3, 130 + ox, 6, p.trace)
+        bus(out, w, h, 150 + ox, 58 + oy, 4, 140 + ox, -8, p.trace)
+        bus(out, w, h, 60 + ox, 92 + oy, 3, 160 + ox, 7, p.trace)
+        bus(out, w, h, -20, 112 + oy, 3, 120 + ox, -6, p.trace)
+        busV(out, w, h, 30 + ox, 0, 3, 60 + oy, 6, p.trace)
+        busV(out, w, h, 232 + ox, 40 + oy, 4, 70 + oy, -6, p.trace)
         // the centerpiece
-        if (p.center == PcbCenter.FIRMWARE) firmwareChip(out, w, h, 132, 44, p) else cpu(out, w, h, 176, 26, p)
+        if (p.center == PcbCenter.FIRMWARE) firmwareChip(out, w, h, 132 + ox, 44 + oy, p) else cpu(out, w, h, 176 + ox, 26 + oy, p)
         // small parts
         for (i in 0 until 16) {
             val k = Masonry.hash(i, 303)
@@ -93,19 +95,22 @@ object Pcb {
                 else -> soic(out, w, h, x, y, 12, 8, p)
             }
         }
-        can(out, w, h, 58, 38, 6, p)
-        can(out, w, h, 214, 24, 5, p)
-        qfp(out, w, h, 20, 62, 22, p)
-        if (p.center == PcbCenter.FIRMWARE) crystal(out, w, h, 186, 100, p) else soic(out, w, h, 196, 96, 16, 10, p)
+        can(out, w, h, 58 + ox, 38 + oy, 6, p)
+        can(out, w, h, 214 + ox, 24 + oy, 5, p)
+        qfp(out, w, h, 20 + ox, 62 + oy, 22, p)
+        if (p.center == PcbCenter.FIRMWARE) crystal(out, w, h, 186 + ox, 100 + oy, p) else soic(out, w, h, 196 + ox, 96 + oy, 16, 10, p)
         // vias, scattered on grid points
         for (i in 0 until 46) {
             val k = Masonry.hash(i, 505)
             via(out, w, h, 4 + Math.floorMod(k, (w - 8) / 6) * 6, 6 + Math.floorMod(k ushr 10, (h - 14) / 6) * 6, p)
         }
         // status lights next to parts
-        val spots = listOf(40 to 14, 96 to 30, 246 to 60, 176 to 18, 12 to 100, 226 to 86, 100 to 72, 270 to 26)
+        val spots = listOf(
+            (40 + ox) to (14 + oy), (96 + ox) to (30 + oy), (246 + ox) to (60 + oy), (176 + ox) to (18 + oy),
+            (12 + ox) to (100 + oy), (226 + ox) to (86 + oy), (100 + ox) to (72 + oy), (270 + ox) to (26 + oy),
+        )
         for ((i, s) in spots.withIndex()) {
-            if (leds.size >= 4 * MAX_LEDS || s.first >= w) continue
+            if (leds.size >= 4 * MAX_LEDS || s.first !in 4 until w - 4 || s.second !in 4 until h - 4) continue
             val k = Masonry.hash(i, 909)
             val col = p.ledColors[Math.floorMod(k, p.ledColors.size)]
             led(out, w, h, s.first, s.second, col, p.chip)

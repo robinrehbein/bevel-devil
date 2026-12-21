@@ -325,6 +325,8 @@ class Game(private val progress: Progress, private val audio: Audio, private val
     /** The bubble shows a level's own [Event.Say] line, which a quip must not cover. */
     private var bubbleIsTrap = false
     private var zapAt = -1f
+    /** Set by [releaseInput] so [GameView] cancels lit touch buttons across floor/round transitions on Screen.PLAY. */
+    internal var inputReset = false
     /** A rare or legendary card just found for the first time: Mephi shows it off once the bubble is free. */
     private var rareFind: Card? = null
     val totalDeaths get() = progress.totalDeaths
@@ -546,22 +548,24 @@ class Game(private val progress: Progress, private val audio: Audio, private val
         val run = endless
         return if (mode == GameMode.ENDLESS && run != null) {
             Tune.ofLevel(run.current.worldNumber, run.current.localLevel)
+        } else if (screen == Screen.WORLD_INTRO) {
+            Tune.ofLevel(worldInfo.number, 1)
         } else {
             val idx = if (screen == Screen.ACT_INTRO) actLevel else levelIndex
             Tune.ofLevel(Worlds.of(idx).number, Worlds.local(idx))
         }
     }
 
-    /** The loop for the current screen; levels keep their world's tune across deaths, restarts, act beats and the pause menu. */
+    /** The loop for the current screen; levels keep their world's tune across deaths, restarts, world/act beats and the pause menu. */
     private fun tune(): Tune? = when (screen) {
-        Screen.PLAY, Screen.PAUSE, Screen.CLEAR, Screen.ACT_INTRO, Screen.ENDLESS_OVER -> worldTune()
+        Screen.PLAY, Screen.PAUSE, Screen.CLEAR, Screen.WORLD_INTRO, Screen.ACT_INTRO, Screen.ENDLESS_OVER -> worldTune()
         Screen.SETTINGS -> if (settingsFrom == Screen.PAUSE) worldTune() else Tune.TITLE
         else -> Tune.TITLE
     }
 
     fun update(dt: Float) {
         while (true) (inbox.poll() ?: break)()
-        audio.music(if (progress.music) tune() else null, screen == Screen.PAUSE || screen == Screen.ACT_INTRO || (screen == Screen.SETTINGS && settingsFrom == Screen.PAUSE))
+        audio.music(if (progress.music) tune() else null, screen == Screen.PAUSE || screen == Screen.WORLD_INTRO || screen == Screen.ACT_INTRO || (screen == Screen.SETTINGS && settingsFrom == Screen.PAUSE))
         time += dt
         shake = (shake - dt * 3f).coerceAtLeast(0f)
         heat = (heat - dt * 0.8f).coerceAtLeast(0f)
@@ -645,14 +649,15 @@ class Game(private val progress: Progress, private val audio: Audio, private val
             Event.Bonk -> { audio.play(Sound.BONK); pulse(Haptic.CARD); shake = maxOf(shake, 0.4f) }
             Event.Flip -> { audio.play(Sound.FLIP); pulse(Haptic.CARD); flipBurst(w) }
             Event.Crash -> { audio.play(Sound.CRASH); pulse(Haptic.CARD) }
-            Event.Hop -> { audio.play(Sound.WARP); warpBurst(w) }
-            Event.Rewind -> { audio.play(Sound.REWIND); spark(w, 0xFFFFD98A.toInt(), 8); glitch = maxOf(glitch, GLITCH_TIME * 1.5f) }
+            Event.Hop -> { audio.play(Sound.WARP); pulse(Haptic.TAP); warpBurst(w) }
+            Event.Rewind -> { audio.play(Sound.REWIND); pulse(Haptic.CARD); spark(w, 0xFFFFD98A.toInt(), 8); glitch = maxOf(glitch, GLITCH_TIME * 1.5f) }
             Event.Switch -> { audio.play(Sound.SWITCH); pulse(Haptic.TAP); spark(w, 0xFFFFD98A.toInt(), 5, atFeet = true) }
-            Event.Sizzle -> { audio.play(Sound.SIZZLE); spark(w, 0xFFFF6A3C.toInt(), 6, atFeet = true) }
+            Event.Sizzle -> { audio.play(Sound.SIZZLE); pulse(Haptic.TAP); spark(w, 0xFFFF6A3C.toInt(), 6, atFeet = true) }
             Event.Hum -> audio.play(Sound.HUM)
             Event.Zap -> if (time - zapAt >= 0.15f) { zapAt = time; audio.play(Sound.ZAP) }
             Event.Extended -> {
                 audio.play(Sound.LAUGH)
+                pulse(Haptic.CARD)
                 setMood(Mood.LAUGH, 1.8f)
                 heat = 1f
             }
@@ -969,6 +974,7 @@ class Game(private val progress: Progress, private val audio: Audio, private val
 
     private fun releaseInput() {
         input.left = false; input.right = false; input.jump = false; input.jumpPressed = false; input.shake = false
+        inputReset = true
     }
 
     /** Plays [l] as if it were level [levelIndex]; for tests and demos. */
@@ -1153,7 +1159,7 @@ class Game(private val progress: Progress, private val audio: Audio, private val
     private fun advance() {
         if (adShowing) return
         val due = !ads.adsRemoved && AdRules.interstitialDue(levelIndex, clearsSinceAd, time - lastAdAt)
-        if (due && ads.showInterstitial { post { adShowing = false; next() } }) {
+        if (due && ads.showInterstitial { post { adShowing = false; if (screen == Screen.CLEAR) next() } }) {
             adShowing = true
             clearsSinceAd = 0
             lastAdAt = time

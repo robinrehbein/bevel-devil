@@ -21,11 +21,17 @@ object DataCenter {
         haze(out, w, h, w * 0.28f, h * 0.42f, 80f, 0x2A2048)
         haze(out, w, h, w * 0.78f, h * 0.68f, 90f, 0x0F3A4A)
         val leds = ArrayList<Int>()
-        racks(out, w, h, 0, 16, 50, 70, 0xFF0E1526.toInt(), 0xFF18213A.toInt(), null)
-        racks(out, w, h, 1, 26, 86, 104, 0xFF0A0F1E.toInt(), 0xFF1D2746.toInt(), leds)
+        racks(out, w, h, 0, 16, 50 * h / PH, 70 * h / PH, 0xFF0E1526.toInt(), 0xFF18213A.toInt(), null)
+        racks(out, w, h, 1, 26, 86 * h / PH, 104 * h / PH, 0xFF0A0F1E.toInt(), 0xFF1D2746.toInt(), leds)
         tray(out, w, 3, 0xFF1A2340.toInt(), 0xFF0E1426.toInt())
-        for ((x0, len, sag) in listOf(Triple(14, 46, 13), Triple(88, 38, 10), Triple(150, 52, 15), Triple(236, 40, 11))) {
-            cable(out, w, x0, len, sag, if (x0 % 2 == 0) 0xFF202C52.toInt() else 0xFF2A2250.toInt())
+        var base = 0
+        while (base < w) {
+            for ((x0, len, sag) in listOf(Triple(14, 46, 13), Triple(88, 38, 10), Triple(150, 52, 15), Triple(236, 40, 11))) {
+                val bx = base + x0
+                if (bx >= w) continue
+                cable(out, w, bx, len, sag, if (x0 % 2 == 0) 0xFF202C52.toInt() else 0xFF2A2250.toInt())
+            }
+            base += 280
         }
         return Backdrop(Bitmap.createBitmap(out, w, h, Bitmap.Config.ARGB_8888), leds.toIntArray())
     }

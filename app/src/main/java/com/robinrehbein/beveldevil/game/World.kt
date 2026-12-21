@@ -781,7 +781,9 @@ class World(val level: Level, private val past: Trail? = null) {
             is Action.Belt -> group(a.group).belt = a.speed
             is Action.Laser -> {
                 beams.removeAll { it.laser.id == a.id }
-                beams += Beam(a, time).also { it.update(time) }
+                val beam = Beam(a, time).also { it.update(time) }
+                beams += beam
+                if (ticks > 0 && state == WorldState.PLAYING && fake == null && beam.lit && inView(beam)) events += Event.Zap
             }
             is Action.Power -> {
                 var found = false
@@ -876,13 +878,15 @@ class World(val level: Level, private val past: Trail? = null) {
         require(x in 0 until cols && y in 0 until rows && level.map.grid[y][x] == '.') { "$what tile $c in ${level.name.en} is not empty" }
     }
 
+    private fun inView(b: Beam) = b.laser.x1 > camX && b.laser.x0 < camX + ROOM_COLS
+
     private fun updateNet(dt: Float) {
         for (g in groups.values) if (g.belt != null) g.beltRun += g.beltSpeed * dt
         var zapped = false
         for (b in beams) {
             val wasLit = b.lit
             b.update(time)
-            if (!wasLit && b.lit && ticks > 1 && !zapped) {
+            if (!wasLit && b.lit && ticks > 1 && state == WorldState.PLAYING && fake == null && !zapped && inView(b)) {
                 events += Event.Zap
                 zapped = true
             }

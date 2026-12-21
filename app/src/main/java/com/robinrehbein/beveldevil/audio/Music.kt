@@ -132,7 +132,10 @@ class Music(context: Context, private val enabled: () -> Boolean) {
             when (change) {
                 AudioManager.AUDIOFOCUS_GAIN -> { focusLost = false; focusDuck = false; apply() }
                 AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> { focusDuck = true; apply() }
-                AudioManager.AUDIOFOCUS_LOSS, AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> {
+                AudioManager.AUDIOFOCUS_LOSS -> {
+                    focusLost = true; focusDuck = false; drop(cur); drop(old); cur = null; old = null; abandon()
+                }
+                AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> {
                     focusLost = true; focusDuck = false; drop(cur); drop(old); cur = null; old = null
                 }
             }

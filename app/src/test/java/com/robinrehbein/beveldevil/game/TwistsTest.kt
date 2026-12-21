@@ -569,6 +569,85 @@ class TwistsTest {
         repeat(40) { gZap.update(DT) }
         assertTrue("expected Sound.ZAP when delayed laser ignites", Sound.ZAP in played)
 
+        // Offscreen laser in room 1 must NOT zap while player is in room 0
+        played.clear()
+        val offscreen = Level(
+            name = T("Offscreen Beam", "Fernstrahl"),
+            intro = T(".", "."),
+            rooms = 2,
+            start = listOf(Action.Laser('L', roomX(1, 10) to 1, roomX(1, 10) to 8, on = 1f, off = 1f, delay = 0.2f)),
+        ) {
+            border(); floor()
+            room(0) { put(3, 14, 'P') }
+            room(1) { put(28, 14, 'D') }
+        }
+        val gOff = Game(prog, recAudio).apply { sandbox = offscreen; startLevel(48) }
+        repeat(40) { gOff.update(DT) }
+        assertFalse("offscreen room 1 laser must not zap in room 0", Sound.ZAP in played)
+
+        // Laser igniting while DEAD must NOT zap
+        played.clear()
+        val deadBeam = Level(
+            name = T("Dead Beam", "Totstrahl"),
+            intro = T(".", "."),
+            start = listOf(Action.Laser('L', 20 to 1, 20 to 8, on = 1f, off = 1f, delay = 0.3f)),
+        ) {
+            border(); floor()
+            put(3, 14, 'P'); put(4, 14, '^'); put(28, 14, 'D')
+        }
+        val gDead = Game(prog, recAudio).apply { sandbox = deadBeam; startLevel(48) }
+        gDead.input.right = true
+        repeat(35) { gDead.update(DT) }
+        assertFalse("laser must not zap during death animation", Sound.ZAP in played)
+
+        // Dynamic trap laser with delay = 0f DOES zap immediately on ignition
+        played.clear()
+        val dynBeam = Level(
+            name = T("Dyn Beam", "Dynamisch"),
+            intro = T(".", "."),
+            traps = listOf(trap(After(0.15f), Action.Laser('L', 20 to 1, 20 to 8, on = 1f, off = 1f, delay = 0f))),
+        ) {
+            border(); floor()
+            put(3, 14, 'P'); put(28, 14, 'D')
+        }
+        val gDyn = Game(prog, recAudio).apply { sandbox = dynBeam; startLevel(48) }
+        repeat(20) { gDyn.update(DT) }
+        assertTrue("dynamic delay=0 laser must zap when spawned", Sound.ZAP in played)
+
+        // releaseInput() sets inputReset so GameView cancels lit touch buttons across transitions
+        gDyn.inputReset = false
+        gDyn.startLevel(48)
+        assertTrue("startLevel should signal inputReset", gDyn.inputReset)
+
+        // Interstitial callback is a no-op if player left Screen.CLEAR via back() before callback fired
+        var doneCb: (() -> Unit)? = null
+        val fakeAds = object : Monetization {
+            override fun showInterstitial(closed: () -> Unit): Boolean { doneCb = closed; return true }
+        }
+        val gAd = Game(Prog().apply { unlocked = 10 }, silent, fakeAds)
+        val winEasy = Level(name = T("Win", "Sieg"), intro = T(".", ".")) {
+            border(); floor(); put(26, 14, 'P'); put(28, 14, 'D')
+        }
+        // Trigger interstitial due on level >= 6 after 3 clears and > 2 min elapsed
+        gAd.sandbox = winEasy
+        for (i in 0 until 3) {
+            gAd.startLevel(7 + i)
+            gAd.input.right = true
+            var t = 0
+            while (gAd.screen != Screen.CLEAR && t++ < 240) gAd.update(DT)
+            gAd.input.right = false
+            if (i < 2) { gAd.update(2f); gAd.tapOn(Ui.clearNext) }
+        }
+        assertEquals(Screen.CLEAR, gAd.screen)
+        gAd.update(130f)
+        gAd.tapOn(Ui.clearNext)
+        assertNotNull("expected interstitial to trigger on 3rd clear", doneCb)
+        gAd.back()
+        assertEquals(Screen.SELECT, gAd.screen)
+        doneCb!!()
+        gAd.update(DT)
+        assertEquals("stale interstitial callback must not yank off SELECT", Screen.SELECT, gAd.screen)
+
         // Crumble debris colors differ across World 1 (gold), World 2 (steel), and World 4 Ring Zero (champagne)
         val crumbleLevel = Level(
             name = T("Crumble Palette", "Trümmer"),

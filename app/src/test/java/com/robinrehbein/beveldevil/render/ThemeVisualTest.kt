@@ -118,6 +118,24 @@ class ThemeVisualTest {
             renderer.draw(tabletCanvas, game, tablet)
         }
 
+        // DataCenter and World 3 PCB backdrops render cleanly at both gameplay and 4:3 tablet heights
+        for ((w, h) in listOf((PW + 2 * WorldPainter.PARALLAX) to PH, 360 to 192)) {
+            assertEquals(h, DataCenter.backdrop(w, h).bmp.height)
+            assertEquals(h, Pcb.backdrop(w, h, Pcb.GREEN).bmp.height)
+            assertEquals(h, Pcb.backdrop(w, h, Pcb.BLUE).bmp.height)
+        }
+
+        // UiPainter.floorStrip fills down to the very bottom pixel row on 2400x1080 phones (no 42px swirl gap)
+        val px = Pixels(RuntimeEnvironment.getApplication())
+        px.resize(l.lw, l.lh)
+        val ui = UiPainter(px)
+        for (theme in listOf(Themes.HELL, Themes.DATA_CENTER, Themes.ROOT_ZERO)) {
+            px.lo.eraseColor(0)
+            ui.floorStrip(l, theme)
+            val bottomAlpha = px.lo.getPixel(l.lw / 2, l.lh - 1) ushr 24
+            assertEquals("floorStrip bottom row must be opaque for ${theme.door}", 255, bottomAlpha)
+        }
+
         game.startLevel(Levels.all.lastIndex)
         val w = game.world!!
         var guard = 0

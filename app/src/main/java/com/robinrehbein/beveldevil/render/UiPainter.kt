@@ -752,10 +752,11 @@ class UiPainter(px: Pixels) : Painter(px) {
             val y = l.sy + 136
             val out = IntArray(l.lw * l.lh)
             Masonry.bake(out, l.lw, l.lh, ox, y, IntArray(gw) { 1 }, gw, 1, c0, 17, false, theme.stone)
-            val gh = (l.lh - y) / TS
-            // a sliver of rock may remain below the last full tile: cover the backdrop cleanly
-            if (theme !== Themes.HELL) for (yy in y + TS until l.lh) for (xx in 0 until l.lw) out[yy * l.lw + xx] = theme.rock.face
-            if (gh > 1) Masonry.bake(out, l.lw, l.lh, ox, y + TS, IntArray(gw * gh) { 1 }, gw, gh, c0, 18, true, theme.rock)
+            val rockH = l.lh - (y + TS)
+            if (rockH > 0) {
+                val rh = (rockH + TS - 1) / TS
+                Masonry.bake(out, l.lw, l.lh, ox, y + TS, IntArray(gw * rh) { 1 }, gw, rh, c0, 18, true, theme.rock)
+            }
             stripTheme = theme
             stripBmp = Bitmap.createBitmap(out, l.lw, l.lh, Bitmap.Config.ARGB_8888)
             stripFor[0] = l.lw; stripFor[1] = l.lh; stripFor[2] = l.sx; stripFor[3] = l.sy

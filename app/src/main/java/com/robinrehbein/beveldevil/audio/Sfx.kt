@@ -38,7 +38,7 @@ internal object SfxSynth {
             Sound.WARP -> listOf(Voice(520f, 1180f, 0f, 0.14f, TRI, 0.32f), Voice(780f, 1560f, 0.03f, 0.11f, SQUARE, 0.14f))
             Sound.REWIND -> listOf(Voice(920f, 260f, 0f, 0.09f, TRI, 0.3f), Voice(320f, 760f, 0.09f, 0.09f, TRI, 0.25f))
             Sound.BONUS -> listOf(587f, 784f, 1175f).mapIndexed { i, f -> Voice(f, f, i * 0.07f, 0.13f, SQUARE, 0.3f) }
-            Sound.ZAP -> listOf(Voice(1400f, 380f, 0f, 0.09f, SQUARE, 0.24f), Voice(2200f, 900f, 0f, 0.07f, NOISE, 0.16f))
+            Sound.ZAP -> listOf(Voice(1400f, 380f, 0f, 0.09f, SQUARE, 0.17f), Voice(0f, 0f, 0f, 0.07f, NOISE, 0.11f))
         }
         val total = v.maxOf { it.start + it.len }
         val out = FloatArray((total * RATE).toInt() + 1)

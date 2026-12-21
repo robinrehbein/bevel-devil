@@ -84,6 +84,7 @@ class MainActivity : Activity() {
         super.onResume()
         view.onResumeApp()
         music.resume()
+        ads.refreshPurchases()
     }
 
     override fun onDestroy() {
