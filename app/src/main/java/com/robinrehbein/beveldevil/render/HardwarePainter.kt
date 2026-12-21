@@ -128,8 +128,20 @@ class HardwarePainter(px: Pixels) : Painter(px) {
     private fun trace(c: Circuit, now: Float, t: Float) {
         val g = c.group
         val live = c.powered
-        val core = if (live) COPPER_HI else COPPER_LO
-        val side = if (live) DANGER else COPPER_DK
+        val soonPulse = !live && c.soon && ((t * 20f).toInt() and 1 == 0)
+        val warnPulse = live && c.warn > 0f && floor(c.warn * (4f + 8f * c.warn)).toInt() and 1 == 1
+        val core = when {
+            live -> if (warnPulse) COPPER else COPPER_HI
+            soonPulse -> COPPER_HI
+            c.soon -> COPPER
+            else -> COPPER_LO
+        }
+        val side = when {
+            live -> if (warnPulse) COPPER_LO else DANGER
+            soonPulse -> DANGER
+            c.soon -> EMBER_RED
+            else -> COPPER_DK
+        }
         val tick = (t * 30f).toInt()
         val flash = now - c.flipTime
         for (p in g.pieces) {
@@ -147,14 +159,26 @@ class HardwarePainter(px: Pixels) : Painter(px) {
                 val x1 = if (r) x + TS else x + TS - 1
                 rect(x0, y + 2, x1 - x0, 1, side); rect(x0, y + 5, x1 - x0, 1, side)
                 rect(x0, y + 3, x1 - x0, 2, core)
-                if (live) { rect(x0, y + 1, x1 - x0, 1, alpha(DANGER, 0.3f)); rect(x0, y + 6, x1 - x0, 1, alpha(DANGER, 0.3f)) }
+                if (live) {
+                    val glow = alpha(DANGER, if (warnPulse) 0.14f else 0.3f)
+                    rect(x0, y + 1, x1 - x0, 1, glow); rect(x0, y + 6, x1 - x0, 1, glow)
+                } else if (c.soon) {
+                    val glow = alpha(DANGER, if (soonPulse) 0.35f else 0.15f)
+                    rect(x0, y + 1, x1 - x0, 1, glow); rect(x0, y + 6, x1 - x0, 1, glow)
+                }
             }
             if (u || d) {
                 val y0 = if (u) y else y + 1
                 val y1 = if (d) y + TS else y + TS - 1
                 rect(x + 2, y0, 1, y1 - y0, side); rect(x + 5, y0, 1, y1 - y0, side)
                 rect(x + 3, y0, 2, y1 - y0, core)
-                if (live) { rect(x + 1, y0, 1, y1 - y0, alpha(DANGER, 0.3f)); rect(x + 6, y0, 1, y1 - y0, alpha(DANGER, 0.3f)) }
+                if (live) {
+                    val glow = alpha(DANGER, if (warnPulse) 0.14f else 0.3f)
+                    rect(x + 1, y0, 1, y1 - y0, glow); rect(x + 6, y0, 1, y1 - y0, glow)
+                } else if (c.soon) {
+                    val glow = alpha(DANGER, if (soonPulse) 0.35f else 0.15f)
+                    rect(x + 1, y0, 1, y1 - y0, glow); rect(x + 6, y0, 1, y1 - y0, glow)
+                }
             }
             // a solder pad where the trace ends
             if ((if (l) 1 else 0) + (if (r) 1 else 0) + (if (u) 1 else 0) + (if (d) 1 else 0) <= 1) {
@@ -162,6 +186,7 @@ class HardwarePainter(px: Pixels) : Painter(px) {
                 rect(x + 2, y + 2, 4, 4, core)
                 rect(x + 3, y + 3, 2, 2, VIA)
             }
+            if (soonPulse && ((hx + hy + (t * 12f).toInt()) and 1 == 0)) rect(x + 3, y + 3, 2, 2, DANGER_HOT)
             if (!live) continue
             // current crawling along, and now and then an arc jumping off
             val k = Math.floorMod(tick + hx * 3 + hy * 5, TS)

@@ -126,24 +126,41 @@ class UiPainter(px: Pixels) : Painter(px) {
         bubbleText(lines, age, x + 5, top + 6.5f, size, 7f)
     }
 
+    private var cachedBelowMsg: String? = null
+    private var cachedBelowW = -1
+    private var cachedBelowH = -1
+    private var cachedBelowSize = 5.5f
+    private var cachedBelowLines: List<String> = emptyList()
+    private var cachedBelowTw = 0f
+
     /** Narrow bubble hanging below Mephi's frame (tail up at [tailX]), shrinking its text to fit [area]. */
     private fun bubbleBelow(text: String, age: Float, tailX: Float, area: Hit) {
         val maxTextW = (area.w - 8f).coerceAtLeast(12f)
-        val words = text.split(' ').filter { it.isNotEmpty() }
-        var size = 5.5f
-        // prefer shrinking so whole words fit cleanly before falling back to hyphenation
-        while (size > 3.5f && words.any { max(textWidth(it, size), px.fineWidth(it, size)) > maxTextW }) size -= 0.5f
-        var lines: List<String>
-        while (true) {
-            lines = wrapFine(text, size, maxTextW).flatMap { line ->
-                if (px.fineWidth(line, size) <= maxTextW) listOf(line) else hyphenate(line, size, maxTextW)
+        if (text != cachedBelowMsg || area.w != cachedBelowW || area.h != cachedBelowH) {
+            val words = text.split(' ').filter { it.isNotEmpty() }
+            var size = 5.5f
+            // prefer shrinking so whole words fit cleanly before falling back to hyphenation
+            while (size > 3.5f && words.any { max(textWidth(it, size), px.fineWidth(it, size)) > maxTextW }) size -= 0.5f
+            var lines: List<String>
+            while (true) {
+                lines = wrapFine(text, size, maxTextW).flatMap { line ->
+                    if (px.fineWidth(line, size) <= maxTextW) listOf(line) else hyphenate(line, size, maxTextW)
+                }
+                val fits = lines.maxOf { max(textWidth(it, size), px.fineWidth(it, size)) } <= maxTextW && 5f + lines.size * size * 1.27f <= area.h
+                if (fits || size <= 3.0f) break
+                size -= 0.5f
             }
-            val fits = lines.maxOf { max(textWidth(it, size), px.fineWidth(it, size)) } <= maxTextW && 5f + lines.size * size * 1.27f <= area.h
-            if (fits || size <= 3.0f) break
-            size -= 0.5f
+            cachedBelowMsg = text
+            cachedBelowW = area.w
+            cachedBelowH = area.h
+            cachedBelowSize = size
+            cachedBelowLines = lines
+            cachedBelowTw = lines.maxOf { max(textWidth(it, size), px.fineWidth(it, size)) }
         }
+        val size = cachedBelowSize
+        val lines = cachedBelowLines
+        val tw = cachedBelowTw
         val lh = size * 1.27f
-        val tw = lines.maxOf { max(textWidth(it, size), px.fineWidth(it, size)) }
         val w = min(area.w.toFloat(), tw + 8f)
         val h = (5f + lines.size * lh).roundToInt().toFloat()
         val x = (tailX - w / 2).coerceIn(area.x.toFloat(), area.x + area.w - w).roundToInt().toFloat()
@@ -306,17 +323,34 @@ class UiPainter(px: Pixels) : Painter(px) {
         say(dLabel, dx + 13, y + 6.3f, 5f)
     }
 
+    private var cachedSideRaw: String? = null
+    private var cachedSideMaxW = -1f
+    private var cachedSideSize = 4f
+    private var cachedSideLines: List<String> = emptyList()
+
+    private fun sideTitleLayout(rawName: String, maxW: Float): Pair<Float, List<String>> {
+        if ((rawName === cachedSideRaw || rawName == cachedSideRaw) && maxW == cachedSideMaxW) {
+            return cachedSideSize to cachedSideLines
+        }
+        val name = rawName.uppercase()
+        var size = 4f
+        while (size > 2.5f && name.split(' ').any { px.fineWidth(it, size) > maxW }) size -= 0.5f
+        // a word too long even at the smallest size breaks with a hyphen
+        val lines = wrapFine(name, size, maxW).flatMap { line -> if (px.fineWidth(line, size) <= maxW) listOf(line) else hyphenate(line, size, maxW) }
+        cachedSideRaw = rawName
+        cachedSideMaxW = maxW
+        cachedSideSize = size
+        cachedSideLines = lines
+        return size to lines
+    }
+
     /** Level plaque and death counter stacked in a narrow side column. */
     private fun sidePills(game: Game, col: Hit) {
         val x = col.x.toFloat()
         val w = col.w.toFloat()
         val cx = x + w / 2
-        val name = game.level.name.toString().uppercase()
         val maxW = w - 8
-        var size = 4f
-        while (size > 2.5f && name.split(' ').any { px.fineWidth(it, size) > maxW }) size -= 0.5f
-        // a word too long even at the smallest size breaks with a hyphen
-        val lines = wrapFine(name, size, maxW).flatMap { line -> if (px.fineWidth(line, size) <= maxW) listOf(line) else hyphenate(line, size, maxW) }
+        val (size, lines) = sideTitleLayout(game.level.name.toString(), maxW)
         val lh = size * 1.3f
         // a rematch round gets its own line under the name, so the level number keeps its full width
         val roundLine = if (game.round > 0) T("ROUND ${game.round + 1}", "RUNDE ${game.round + 1}").toString() else null
@@ -413,11 +447,8 @@ class UiPainter(px: Pixels) : Painter(px) {
         val x = col.x.toFloat()
         val w = col.w.toFloat()
         val cx = x + w / 2f
-        val name = stage.level.name.toString().uppercase()
         val maxW = w - 8
-        var size = 4f
-        while (size > 2.5f && name.split(' ').any { px.fineWidth(it, size) > maxW }) size -= 0.5f
-        val lines = wrapFine(name, size, maxW).flatMap { line -> if (px.fineWidth(line, size) <= maxW) listOf(line) else hyphenate(line, size, maxW) }
+        val (size, lines) = sideTitleLayout(stage.level.name.toString(), maxW)
         val lh = size * 1.3f
         val dailyTag = if (run.isDaily) Txt.daily.toString().uppercase() else null
         val bh = (17f + lines.size * lh + 3 + (if (dailyTag != null) 7 else 0)).roundToInt().toFloat()
@@ -468,14 +499,13 @@ class UiPainter(px: Pixels) : Painter(px) {
     internal fun hyphenate(word: String, size: Float, maxW: Float): List<String> {
         val out = ArrayList<String>()
         var rest = word
-        val digraphs = setOf("ch", "ck", "ph", "th", "qu", "st", "sp")
         fun isVowel(c: Char) = c.lowercaseChar() in "aeiouyäöü"
         fun isConsonant(c: Char) = c.isLetter() && !isVowel(c)
         fun inseparable(i: Int): Boolean {
             if (i <= 0 || i >= rest.length) return false
             if (i >= 2 && rest.substring(i - 2, i + 1).lowercase() == "sch") return true
             if (i + 2 <= rest.length && rest.substring(i - 1, i + 2).lowercase() == "sch") return true
-            return rest.substring(i - 1, i + 1).lowercase() in digraphs
+            return rest.substring(i - 1, i + 1).lowercase() in DIGRAPHS
         }
         while (px.fineWidth(rest, size) > maxW && rest.length > 2) {
             var n = rest.length - 1
@@ -767,6 +797,7 @@ class UiPainter(px: Pixels) : Painter(px) {
     private inline fun stage(l: Layout, s: Screen, block: () -> Unit) = px.at(l.stageX(s), l.stageY(s), block)
 
     private var backdrop: Bitmap? = null
+    private var backdropSy = Int.MIN_VALUE
     private var cachedDayKey = ""
     private var cachedDayCheckMs = 0L
     private fun todayKey(): String {
@@ -783,8 +814,8 @@ class UiPainter(px: Pixels) : Painter(px) {
     fun title(game: Game, l: Layout) {
         val t = game.time
         val bdW = l.lw + 2 * WorldPainter.PARALLAX
-        val bd = backdrop?.takeIf { it.width == bdW && it.height == l.lh }
-            ?: Fx.backdrop(bdW, l.lh, l.sy + 136).also { backdrop = it }
+        val bd = backdrop?.takeIf { it.width == bdW && it.height == l.lh && backdropSy == l.sy }
+            ?: Fx.backdrop(bdW, l.lh, l.sy + 136).also { backdrop = it; backdropSy = l.sy }
         lc.drawBitmap(bd, (-WorldPainter.PARALLAX + sin(t * 0.21f) * 12f).roundToInt().toFloat(), 0f, null)
         floorStrip(l)
         stage(l, Screen.TITLE) {
@@ -1128,7 +1159,8 @@ class UiPainter(px: Pixels) : Painter(px) {
             if (run.isDaily) {
                 say("${Txt.daily} · ${run.dateKey}", 128f, 32f, 4.5f, GOLD_HI, Paint.Align.CENTER)
             }
-            val best = if (run.isDaily) maxOf(run.cleared, game.dailyBestStreak) else maxOf(run.cleared, game.endlessBestStreak)
+            val savedDaily = if (game.dailyBestDate == run.dateKey) game.dailyBestStreak else 0
+            val best = if (run.isDaily) maxOf(run.cleared, savedDaily) else maxOf(run.cleared, game.endlessBestStreak)
             val newBest = game.endlessNewBest
             val streakPart = "${Txt.streak} ${run.cleared}"
             val bestPart = "${Txt.bestStreak} $best"
@@ -1241,6 +1273,7 @@ class UiPainter(px: Pixels) : Painter(px) {
     }
 
     private companion object {
+        val DIGRAPHS = setOf("ch", "ck", "ph", "th", "qu", "st", "sp")
         /** Seconds the locked Endless/Daily hint stays visible after tapping a locked button on Title. */
         const val TITLE_LOCK_HINT = 2.6f
         /** Where the dodging pause button hops to, in logical pixels from home. */

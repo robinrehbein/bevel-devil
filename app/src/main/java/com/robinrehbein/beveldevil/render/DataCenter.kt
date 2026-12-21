@@ -9,6 +9,7 @@ import kotlin.math.sqrt
 /** World 2's far scenery: a dim server room. Two rows of rack silhouettes, cable trays overhead, cold haze. */
 object DataCenter {
     private val LED_COLORS = intArrayOf(0xFF49E8A0.toInt(), 0xFF49E8A0.toInt(), 0xFF3CC8E0.toInt(), 0xFF3CC8E0.toInt(), 0xFF9A7CF0.toInt(), 0xFFE8A040.toInt(), 0xFFE2344E.toInt())
+    private val CABLES = listOf(Triple(14, 46, 13), Triple(88, 38, 10), Triple(150, 52, 15), Triple(236, 40, 11))
     private const val MAX_LEDS = 28
 
     fun backdrop(w: Int, h: Int): Backdrop {
@@ -26,10 +27,10 @@ object DataCenter {
         tray(out, w, 3, 0xFF1A2340.toInt(), 0xFF0E1426.toInt())
         var base = 0
         while (base < w) {
-            for ((x0, len, sag) in listOf(Triple(14, 46, 13), Triple(88, 38, 10), Triple(150, 52, 15), Triple(236, 40, 11))) {
-                val bx = base + x0
+            for ((idx, spec) in CABLES.withIndex()) {
+                val bx = base + spec.first
                 if (bx >= w) continue
-                cable(out, w, bx, len, sag, if (x0 % 2 == 0) 0xFF202C52.toInt() else 0xFF2A2250.toInt())
+                cable(out, w, bx, spec.second, spec.third, if ((idx and 1) == 0) 0xFF202C52.toInt() else 0xFF2A2250.toInt())
             }
             base += 280
         }

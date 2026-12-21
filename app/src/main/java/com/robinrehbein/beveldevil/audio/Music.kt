@@ -37,8 +37,13 @@ class Music(context: Context, private val enabled: () -> Boolean) {
     fun set(tune: Tune?, duck: Boolean) {
         val on = enabled()
         if (tune == lastTune && duck == lastDuck && on == lastOn) return
+        val reenabled = !lastOn && on
         lastTune = tune; lastDuck = duck; lastOn = on
-        h.post { want = tune; this.duck = duck; apply() }
+        h.post {
+            want = tune; this.duck = duck
+            if (reenabled) { focusLost = false; focusDuck = false }
+            apply()
+        }
     }
     @Volatile private var lastTune: Tune? = null
     @Volatile private var lastDuck = false

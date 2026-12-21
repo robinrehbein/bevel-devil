@@ -54,11 +54,17 @@ class ControlsPainter {
         val a = if (pressed) 255 else 215
         for (pass in 0..1) for (row in 0 until 9) for (col in 0 until 9) {
             if (!ARROW[row][col]) continue
-            val (u, v) = when (dir) {
-                Dir.UP -> col to row
-                Dir.LEFT -> row to col
-                Dir.RIGHT -> 8 - row to col
-                Dir.DOWN -> col to 8 - row
+            val u = when (dir) {
+                Dir.UP -> col
+                Dir.LEFT -> row
+                Dir.RIGHT -> 8 - row
+                Dir.DOWN -> col
+            }
+            val v = when (dir) {
+                Dir.UP -> row
+                Dir.LEFT -> col
+                Dir.RIGHT -> col
+                Dir.DOWN -> 8 - row
             }
             val x = cx - o + u * cell + if (pass == 0) cell * 0.5f else 0f
             val y = cy - o + v * cell + if (pass == 0) cell * 0.5f else 0f
@@ -98,7 +104,8 @@ class ControlsPainter {
         cap(2 * s, INK, (a * k + 40).toInt().coerceAtMost(200))
         cap(s, rim, (a * k + 60).toInt().coerceAtMost(220))
         cap(0f, if (active) PLUM else INK, if (active) 170 else 90)
-        for (d in intArrayOf(-1, 1)) { // small direction chevrons
+        for (k in 0..1) { // small direction chevrons
+            val d = if (k == 0) -1 else 1
             val ax = bx + d * (rr + h * 0.35f)
             for (i in 0 until 4) rect(canvas, ax - d * i * s * 2 - s, by - (i + 1) * s, ax - d * i * s * 2, by + (i + 1) * s, CREAM, if (active) 200 else 90)
         }

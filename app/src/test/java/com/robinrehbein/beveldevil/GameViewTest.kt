@@ -187,4 +187,53 @@ class GameViewTest {
         view.a11y.notifyContentChanged(resetFocus = false)
         assertNull("stale END skip focus must be cleared once endTitle replaces it", provider.findFocus(AccessibilityNodeInfo.FOCUS_ACCESSIBILITY))
     }
+
+    @Test
+    fun inputResetClearsHeldKeysIgnoresRepeatsAndSteadyStickJitter() {
+        val (game, view) = makeView()
+        game.startLevel(0)
+        // Consume initial reset from startLevel()
+        view.consumeInputResetForTest()
+
+        // Hold right via keyboard
+        view.onKeyDown(KeyEvent.KEYCODE_D, KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_D))
+        assertTrue(game.input.right)
+
+        // Floor/round transition triggers inputReset
+        game.inputReset = true
+        view.consumeInputResetForTest()
+        assertFalse("inputReset must clear held keyboard right", game.input.right)
+
+        // OS key repeat must NOT resurrect held right
+        assertTrue(view.onKeyDown(KeyEvent.KEYCODE_D, KeyEvent(0L, 50L, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_D, 1)))
+        assertFalse("OS key repeat must not re-engage movement after inputReset", game.input.right)
+
+        // Releasing and pressing fresh re-engages movement
+        view.onKeyUp(KeyEvent.KEYCODE_D, KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_D))
+        view.onKeyDown(KeyEvent.KEYCODE_D, KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_D))
+        assertTrue(game.input.right)
+
+        // Gamepad steady-state axis jitter must NOT re-engage movement after inputReset
+        val props = arrayOf(MotionEvent.PointerProperties().apply { id = 0; toolType = MotionEvent.TOOL_TYPE_UNKNOWN })
+        val right1 = arrayOf(MotionEvent.PointerCoords().apply { setAxisValue(MotionEvent.AXIS_X, 0.9f) })
+        val right2 = arrayOf(MotionEvent.PointerCoords().apply { setAxisValue(MotionEvent.AXIS_X, 0.95f) })
+        val neutral = arrayOf(MotionEvent.PointerCoords().apply { setAxisValue(MotionEvent.AXIS_X, 0f) })
+        val evR1 = MotionEvent.obtain(0L, 10L, MotionEvent.ACTION_MOVE, 1, props, right1, 0, 0, 1f, 1f, 0, 0, InputDevice.SOURCE_GAMEPAD, 0)
+        val evR2 = MotionEvent.obtain(0L, 20L, MotionEvent.ACTION_MOVE, 1, props, right2, 0, 0, 1f, 1f, 0, 0, InputDevice.SOURCE_GAMEPAD, 0)
+        val evN = MotionEvent.obtain(0L, 30L, MotionEvent.ACTION_MOVE, 1, props, neutral, 0, 0, 1f, 1f, 0, 0, InputDevice.SOURCE_GAMEPAD, 0)
+        view.onKeyUp(KeyEvent.KEYCODE_D, KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_D))
+        view.onGenericMotionEvent(evR1)
+        assertTrue(game.input.right)
+        game.inputReset = true
+        view.consumeInputResetForTest()
+        assertFalse(game.input.right)
+        view.onGenericMotionEvent(evR2)
+        assertFalse("unchanged stick direction must not resurrect movement after inputReset", game.input.right)
+        view.onGenericMotionEvent(evN)
+        view.onGenericMotionEvent(evR1)
+        assertTrue(game.input.right)
+        evR1.recycle()
+        evR2.recycle()
+        evN.recycle()
+    }
 }

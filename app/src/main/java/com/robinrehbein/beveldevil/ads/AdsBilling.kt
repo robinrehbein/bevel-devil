@@ -36,19 +36,21 @@ import com.robinrehbein.beveldevil.game.Progress
  * the main thread; the game thread only reads the volatile state and calls the `show` methods.
  */
 class AdsBilling(private val activity: Activity, private val progress: Progress) : Monetization, PurchasesUpdatedListener {
+    private val app = activity.applicationContext
     private val main = Handler(Looper.getMainLooper())
-    private val consent: ConsentInformation = UserMessagingPlatform.getConsentInformation(activity)
+    private val consent: ConsentInformation = UserMessagingPlatform.getConsentInformation(app)
 
     @Volatile private var removed = progress.adsRemoved
     @Volatile private var interstitial: InterstitialAd? = null
     @Volatile private var rewarded: RewardedAd? = null
     @Volatile private var product: ProductDetails? = null
     @Volatile private var adsStarted = false
+    @Volatile private var billingStarted = false
     @Volatile private var destroyed = false
     private var interstitialLoading = false
     private var rewardedLoading = false
 
-    private val billing: BillingClient = BillingClient.newBuilder(activity)
+    private val billing: BillingClient = BillingClient.newBuilder(app)
         .setListener(this)
         .enablePendingPurchases(PendingPurchasesParams.newBuilder().enableOneTimeProducts().build())
         .enableAutoServiceReconnection()
@@ -74,7 +76,7 @@ class AdsBilling(private val activity: Activity, private val progress: Progress)
         main.removeCallbacksAndMessages(null)
         interstitial = null
         rewarded = null
-        if (billing.isReady) billing.endConnection()
+        runCatching { billing.endConnection() }
     }
 
     // ---------- consent ----------
@@ -83,13 +85,16 @@ class AdsBilling(private val activity: Activity, private val progress: Progress)
         // a choice from an earlier run may already allow ads
         startAdsIfAllowed()
         consent.requestConsentInfoUpdate(activity, ConsentRequestParameters.Builder().build(), {
+            if (destroyed || activity.isFinishing || activity.isDestroyed) return@requestConsentInfoUpdate
             UserMessagingPlatform.loadAndShowConsentFormIfRequired(activity) { startAdsIfAllowed() }
         }, { startAdsIfAllowed() })
     }
 
     override fun showPrivacyOptions() {
         main.post {
-            if (!destroyed) UserMessagingPlatform.showPrivacyOptionsForm(activity) { startAdsIfAllowed() }
+            if (!destroyed && !activity.isFinishing && !activity.isDestroyed) {
+                UserMessagingPlatform.showPrivacyOptionsForm(activity) { startAdsIfAllowed() }
+            }
         }
     }
 
@@ -97,7 +102,7 @@ class AdsBilling(private val activity: Activity, private val progress: Progress)
         if (adsStarted || removed || destroyed || !consent.canRequestAds()) return
         adsStarted = true
         Thread {
-            MobileAds.initialize(activity) { main.post { loadInterstitial(); loadRewarded() } }
+            MobileAds.initialize(app) { main.post { loadInterstitial(); loadRewarded() } }
         }.start()
     }
 
@@ -106,11 +111,14 @@ class AdsBilling(private val activity: Activity, private val progress: Progress)
     private fun loadInterstitial() {
         if (removed || destroyed || interstitialLoading || interstitial != null) return
         interstitialLoading = true
-        InterstitialAd.load(activity, BuildConfig.ADMOB_INTERSTITIAL_ID, AdRequest.Builder().build(), object : InterstitialAdLoadCallback() {
-            override fun onAdLoaded(ad: InterstitialAd) { interstitialLoading = false; interstitial = ad }
+        InterstitialAd.load(app, BuildConfig.ADMOB_INTERSTITIAL_ID, AdRequest.Builder().build(), object : InterstitialAdLoadCallback() {
+            override fun onAdLoaded(ad: InterstitialAd) {
+                interstitialLoading = false
+                if (!destroyed && !removed) interstitial = ad
+            }
             override fun onAdFailedToLoad(error: LoadAdError) {
                 interstitialLoading = false
-                main.postDelayed(::loadInterstitial, RETRY_MS)
+                if (!destroyed && !removed) main.postDelayed(::loadInterstitial, RETRY_MS)
             }
         })
     }
@@ -118,11 +126,14 @@ class AdsBilling(private val activity: Activity, private val progress: Progress)
     private fun loadRewarded() {
         if (removed || destroyed || rewardedLoading || rewarded != null) return
         rewardedLoading = true
-        RewardedAd.load(activity, BuildConfig.ADMOB_REWARDED_ID, AdRequest.Builder().build(), object : RewardedAdLoadCallback() {
-            override fun onAdLoaded(ad: RewardedAd) { rewardedLoading = false; rewarded = ad }
+        RewardedAd.load(app, BuildConfig.ADMOB_REWARDED_ID, AdRequest.Builder().build(), object : RewardedAdLoadCallback() {
+            override fun onAdLoaded(ad: RewardedAd) {
+                rewardedLoading = false
+                if (!destroyed && !removed) rewarded = ad
+            }
             override fun onAdFailedToLoad(error: LoadAdError) {
                 rewardedLoading = false
-                main.postDelayed(::loadRewarded, RETRY_MS)
+                if (!destroyed && !removed) main.postDelayed(::loadRewarded, RETRY_MS)
             }
         })
     }
@@ -161,6 +172,7 @@ class AdsBilling(private val activity: Activity, private val progress: Progress)
     // ---------- purchase ----------
 
     private fun connectBilling() {
+        billingStarted = true
         billing.startConnection(object : BillingClientStateListener {
             override fun onBillingSetupFinished(result: BillingResult) {
                 if (result.responseCode != BillingClient.BillingResponseCode.OK) return
@@ -180,9 +192,13 @@ class AdsBilling(private val activity: Activity, private val progress: Progress)
         }
     }
 
-    /** Re-queries owned purchases so pending buys completed while backgrounded unlock on resume. */
+    /** Re-queries owned purchases (and missing product details) on resume; lets BillingClient auto-reconnect. */
     fun refreshPurchases() {
-        main.post { if (!destroyed && billing.isReady) queryPurchases() }
+        main.post {
+            if (destroyed || !billingStarted) return@post
+            if (product == null && !removed) queryProduct()
+            queryPurchases()
+        }
     }
 
     /** The store is the authority: a purchase that is gone (refund) takes the cached flag away again. */

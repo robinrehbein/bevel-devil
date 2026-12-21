@@ -773,4 +773,56 @@ class EndlessTest {
         }
         assertTrue("expected to find BLUFF mutator trap delay, got $bluffDelay", bluffDelay >= 1.4f)
     }
+
+    @Test
+    fun worldStateWonIgnoresPauseAndQuickRestartAndSkipSetsClearAt() {
+        val prog = EndlessMemoryProgress().apply {
+            unlocked = Levels.all.size
+            saveBest(Levels.all.lastIndex, 0)
+        }
+        val g = Game(prog, endlessSilent, EndlessFakeAds().apply { adsRemoved = true })
+        g.startEndless(seed = 50L)
+        val w = g.world!!
+        val livesBefore = g.endless!!.lives
+        val deathsBefore = g.deaths
+        // Walk Bevel to the door so World enters WON
+        val d = w.door.box
+        w.player.box.x = d.x + d.w / 2f - w.player.box.w / 2f
+        w.player.box.y = d.y + d.h - w.player.box.h
+        var guard = 0
+        while (w.state != WorldState.WON && guard++ < 60) g.update(Bot.DT)
+        assertEquals(WorldState.WON, w.state)
+
+        // Pause tap, back(), and quickRestart() during WON must all be ignored
+        g.tap(Ui.hudPause.x + 1f, Ui.hudPause.y + 1f)
+        assertEquals(Screen.PLAY, g.screen)
+        assertTrue(g.back())
+        assertEquals(Screen.PLAY, g.screen)
+        g.quickRestart()
+        assertEquals(Screen.PLAY, g.screen)
+        assertEquals(livesBefore, g.endless!!.lives)
+        assertEquals(deathsBefore, g.deaths)
+        assertEquals(WorldState.WON, w.state)
+
+        // Floor clear completes cleanly
+        var clearGuard = 0
+        while (g.endless!!.cleared == 0 && clearGuard++ < 120) g.update(Bot.DT)
+        assertEquals(1, g.endless!!.cleared)
+        assertEquals(livesBefore, g.endless!!.lives)
+
+        // Skip sets clearAt so an immediate stray tap outside clearNext does not skip Screen.CLEAR
+        val cg = Game(EndlessMemoryProgress().apply { unlocked = 10 }, endlessSilent, EndlessFakeAds().apply { adsRemoved = true })
+        cg.startLevel(0)
+        cg.stepFor(2f)
+        repeat(AdRules.SKIP_AFTER_DEATHS) { cg.killCurrentWorld() }
+        cg.tap(Ui.hudPause.x + 1f, Ui.hudPause.y + 1f)
+        assertEquals(Screen.PAUSE, cg.screen)
+        cg.tap(Ui.pauseSkip.x + 1f, Ui.pauseSkip.y + 1f)
+        assertEquals(Screen.CLEAR, cg.screen)
+        cg.tap(10f, 10f)
+        assertEquals("stray tap right after skip must not leave CLEAR", Screen.CLEAR, cg.screen)
+        cg.stepFor(Game.CLEAR_ANYWHERE + 0.1f)
+        cg.tap(10f, 10f)
+        assertEquals(Screen.PLAY, cg.screen)
+    }
 }

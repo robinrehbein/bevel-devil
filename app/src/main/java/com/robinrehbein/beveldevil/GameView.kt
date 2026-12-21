@@ -292,7 +292,7 @@ class GameView(context: Context, private val game: Game) : SurfaceView(context),
     fun back(): Boolean = synchronized(lock) {
         val wasPlay = game.screen == Screen.PLAY
         val handled = game.back()
-        if (wasPlay && game.screen != Screen.PLAY) { touch.cancel(); applyInput() }
+        if (wasPlay && game.screen != Screen.PLAY) resetPlayInput()
         handled
     }
 
@@ -330,7 +330,7 @@ class GameView(context: Context, private val game: Game) : SurfaceView(context),
             synchronized(lock) {
                 if (config() != cfg) relayout()
                 if (game.inputReset || (lastScreen == Screen.PLAY && game.screen != Screen.PLAY)) {
-                    game.inputReset = false; touch.cancel(); applyInput()
+                    game.inputReset = false; resetPlayInput()
                 }
                 sensor = motionInput()
                 while (acc >= step) {
@@ -338,7 +338,7 @@ class GameView(context: Context, private val game: Game) : SurfaceView(context),
                     acc -= step
                 }
                 if (game.inputReset || (lastScreen == Screen.PLAY && game.screen != Screen.PLAY)) {
-                    game.inputReset = false; touch.cancel(); applyInput()
+                    game.inputReset = false; resetPlayInput()
                 }
                 lastScreen = game.screen
                 val poll = a11y.pollChange()
@@ -425,15 +425,33 @@ class GameView(context: Context, private val game: Game) : SurfaceView(context),
         return true
     }
 
+    private fun syncControlVisuals() {
+        val c = controls
+        c.left = touch.left; c.right = touch.right; c.jump = touch.jump
+        c.stickActive = touch.stickActive; c.stickX = touch.stickX; c.stickY = touch.stickY; c.knobX = touch.knobX
+    }
+
+    private fun resetPlayInput() {
+        touch.cancel()
+        keyLeft = false; keyRight = false; keyJump = false
+        syncControlVisuals()
+        game.input.left = false; game.input.right = false; game.input.jump = false; game.input.jumpPressed = false
+    }
+
+    internal fun consumeInputResetForTest() = synchronized(lock) {
+        if (game.inputReset) {
+            game.inputReset = false
+            resetPlayInput()
+        }
+    }
+
     private fun applyInput() {
         if (touch.jumpPressed) {
             touch.jumpPressed = false
             game.input.jumpPressed = true
             if (game.haptics) performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
         }
-        val c = controls
-        c.left = touch.left; c.right = touch.right; c.jump = touch.jump
-        c.stickActive = touch.stickActive; c.stickX = touch.stickX; c.stickY = touch.stickY; c.knobX = touch.knobX
+        syncControlVisuals()
         game.input.left = touch.left || keyLeft || axisDir < 0
         game.input.right = touch.right || keyRight || axisDir > 0
         game.input.jump = touch.jump || keyJump
@@ -468,13 +486,29 @@ class GameView(context: Context, private val game: Game) : SurfaceView(context),
                     if (game.screen == Screen.SELECT) game.page(dir)
                     else if (game.screen == Screen.ALBUM) game.albumPage(dir)
                 }
+                applyInput()
             }
-            applyInput()
         }
         return true
     }
 
     private fun key(code: Int, down: Boolean, first: Boolean): Boolean = synchronized(lock) {
+        if (down && !first) {
+            return@synchronized when (code) {
+                KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_A,
+                KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_D,
+                KeyEvent.KEYCODE_SPACE, KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_W, KeyEvent.KEYCODE_BUTTON_A,
+                KeyEvent.KEYCODE_Q, KeyEvent.KEYCODE_BUTTON_L1,
+                KeyEvent.KEYCODE_E, KeyEvent.KEYCODE_BUTTON_R1,
+                KeyEvent.KEYCODE_S, KeyEvent.KEYCODE_BUTTON_Y,
+                KeyEvent.KEYCODE_R, KeyEvent.KEYCODE_BUTTON_X,
+                KeyEvent.KEYCODE_P, KeyEvent.KEYCODE_BUTTON_START,
+                KeyEvent.KEYCODE_ESCAPE,
+                KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_DPAD_CENTER,
+                KeyEvent.KEYCODE_BUTTON_B -> true
+                else -> false
+            }
+        }
         when (code) {
             KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_A -> {
                 keyLeft = down

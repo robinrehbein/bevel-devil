@@ -33,6 +33,7 @@ class MainActivity : Activity() {
         view = GameView(this, Game(progress, audio, ads))
         setContentView(view)
         view.requestFocus()
+        hideSystemBars()
         // only now: with remembered consent, start() boots MobileAds (and the WebView) on a background thread,
         // which must not race the window inflating its decor in setContentView. That race is the inferred cause of
         // the rare "couldn't find content container view" launch crash (not reproduced); the decor is inflated
@@ -60,6 +61,9 @@ class MainActivity : Activity() {
     private fun hideSystemBars() {
         if (Build.VERSION.SDK_INT >= 30) {
             window.setDecorFitsSystemWindows(false)
+            window.attributes = window.attributes.apply {
+                layoutInDisplayCutoutMode = android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+            }
             window.insetsController?.let {
                 it.hide(WindowInsets.Type.systemBars())
                 it.systemBarsBehavior = WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE

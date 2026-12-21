@@ -2,12 +2,18 @@ package com.robinrehbein.beveldevil.render
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import com.robinrehbein.beveldevil.game.Action
 import com.robinrehbein.beveldevil.game.Audio
+import com.robinrehbein.beveldevil.game.EndlessRun
 import com.robinrehbein.beveldevil.game.Game
 import com.robinrehbein.beveldevil.game.Intro
+import com.robinrehbein.beveldevil.game.Lang
+import com.robinrehbein.beveldevil.game.Level
 import com.robinrehbein.beveldevil.game.Levels
+import com.robinrehbein.beveldevil.game.Monetization
 import com.robinrehbein.beveldevil.game.Screen
 import com.robinrehbein.beveldevil.game.Sound
+import com.robinrehbein.beveldevil.game.T
 import com.robinrehbein.beveldevil.game.Ui
 import com.robinrehbein.beveldevil.game.World
 import com.robinrehbein.beveldevil.game.WorldState
@@ -151,5 +157,108 @@ class ThemeVisualTest {
         renderer.draw(canvas, game, l)
         while (game.endAge < Intro.endDuration) game.update(0.5f)
         renderer.draw(canvas, game, l)
+    }
+
+    @Test
+    fun clockedTraceTelegraphDailyPbAndTitleBackdropSyCache() {
+        // 1. HardwarePainter renders distinct pixels for idle vs soon telegraph and live vs warn flicker
+        val app = RuntimeEnvironment.getApplication()
+        val px = Pixels(app)
+        px.resize(PW, PH)
+        val hw = HardwarePainter(px)
+        val traceLevel = Level(
+            T("Trace", "Leitung"),
+            T("Z.", "Z."),
+            start = listOf(Action.Clock('Z', on = 1.0f, off = 1.0f)),
+        ) {
+            border()
+            floor()
+            put(2, 14, 'P')
+            put(29, 14, 'D')
+            fill(10..15, 12..12, 'Z')
+        }
+        val w = World(traceLevel)
+        val c = w.circuits.getValue('Z')
+        fun capture(): IntArray {
+            px.lo.eraseColor(0)
+            hw.under(w, 0.0f)
+            val arr = IntArray(PW * PH)
+            px.lo.getPixels(arr, 0, PW, 0, 0, PW, PH)
+            return arr
+        }
+        c.group.visible = false; c.soon = false; c.warn = 0f
+        val idle = capture()
+        c.group.visible = false; c.soon = true; c.warn = 0f
+        val soon = capture()
+        assertFalse("clocked trace soon telegraph must differ visually from idle", idle.contentEquals(soon))
+
+        c.group.visible = true; c.soon = false; c.warn = 0f
+        val live = capture()
+        c.group.visible = true; c.soon = false; c.warn = 0.8f
+        px.lo.eraseColor(0)
+        // t chosen so floor(0.8 * (4 + 6.4)) = 8 (even); use warn=0.9 -> floor(0.9 * 11.2) = 10; warn=0.75 -> floor(0.75 * 10) = 7 (odd)
+        c.warn = 0.75f
+        hw.under(w, 0.0f)
+        val warn = IntArray(PW * PH).also { px.lo.getPixels(it, 0, PW, 0, 0, PW, PH) }
+        assertFalse("clocked trace warn flicker must differ visually from steady live", live.contentEquals(warn))
+
+        // 2. UiPainter.endlessOver shows BEST 0 (not yesterday's 8) on a new day with cleared == 0
+        val prevGerman = Lang.german
+        Lang.german = false
+        try {
+        val silent = object : Audio { override fun play(sound: Sound) {} }
+        val prog = MemoryProgress().apply {
+            unlocked = Levels.all.size
+            dailyBestDate = "2020-01-01"
+            dailyBestStreak = 8
+        }
+        val noAds = object : Monetization {
+            override val adsRemoved = true
+            override val canPurchase = false
+            override val privacyOptionsRequired = false
+        }
+        val g = Game(prog, silent, noAds)
+        g.startEndless(seed = 7L, daily = true)
+        repeat(EndlessRun.START_LIVES) {
+            val world = g.world!!
+            world.player.box.y = world.rows + 6f
+            var guard = 0
+            while (g.world === world && g.screen == Screen.PLAY && guard++ < 240) g.update(1f / 120f)
+        }
+        assertEquals(Screen.ENDLESS_OVER, g.screen)
+        val l = Layout().apply { update(2400, 1080, 2.75f) }
+        px.resize(l.lw, l.lh)
+        px.texts.clear()
+        val ui = UiPainter(px)
+        ui.endlessOver(g, l)
+        val renderedTexts = px.texts.map { it.s }
+        assertTrue("expected BEST 0 on new-day Floor 1 loss, got $renderedTexts", renderedTexts.any { it.contains("BEST 0") })
+        assertFalse("must not show stale daily PB 8, got $renderedTexts", renderedTexts.any { it.contains("BEST 8") })
+
+        // 3. UiPainter.title rebuilds its backdrop when l.sy changes at identical (lw, lh)
+        val lA = Layout().apply { update(2400, 1080, 2.75f) }
+        val lB = Layout().apply { update(2400, 1080, 2.75f, cutT = 120) }
+        assertEquals(lA.lw, lB.lw)
+        assertEquals(lA.lh, lB.lh)
+        px.resize(lA.lw, lA.lh)
+        val titleGame = Game(MemoryProgress().apply { introSeen = true }, silent)
+        val uiTitle = UiPainter(px)
+        uiTitle.title(titleGame, lA)
+        val field = UiPainter::class.java.getDeclaredField("backdrop").apply { isAccessible = true }
+        val bdA = field.get(uiTitle)
+        val bdSyField = UiPainter::class.java.getDeclaredField("backdropSy").apply { isAccessible = true }
+        val syA = bdSyField.getInt(uiTitle)
+        // Only assert rebuild if cutT actually shifted l.sy on this geometry; otherwise construct via cutB/manual check
+        if (lB.sy != lA.sy) {
+            uiTitle.title(titleGame, lB)
+            assertFalse("backdrop must rebuild when l.sy changes", field.get(uiTitle) === bdA)
+        } else {
+            bdSyField.setInt(uiTitle, syA - 10)
+            uiTitle.title(titleGame, lA)
+            assertFalse("backdrop must rebuild when cached backdropSy differs from l.sy", field.get(uiTitle) === bdA)
+        }
+        } finally {
+            Lang.german = prevGerman
+        }
     }
 }

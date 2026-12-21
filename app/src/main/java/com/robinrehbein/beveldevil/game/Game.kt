@@ -543,7 +543,7 @@ class Game(private val progress: Progress, private val audio: Audio, private val
 
     /** Keyboard/gamepad quick-restart while playing (counted as a death, matching pause-restart). */
     fun quickRestart() {
-        if (screen != Screen.PLAY || fakeShown || world?.panning == true) return
+        if (screen != Screen.PLAY || fakeShown || world?.panning == true || world?.state == WorldState.WON) return
         restartFromPause()
     }
 
@@ -1040,6 +1040,7 @@ class Game(private val progress: Progress, private val audio: Audio, private val
 
     /** The pause menu's RESTART: a fresh attempt like after a death, counted as one, but instant and without resuming traps. */
     private fun restartFromPause() {
+        if (world?.state == WorldState.WON) return
         val alreadyDead = world?.state == WorldState.DEAD
         if (!alreadyDead) countDeath()
         particles.clear()
@@ -1192,6 +1193,7 @@ class Game(private val progress: Progress, private val audio: Audio, private val
         skippedLevel = true
         lastAdAt = time
         go(Screen.CLEAR)
+        clearAt = time
         setMood(Mood.GRIN, 0f)
         say(Txt.skippedQuip.toString(), 2.8f)
     }
@@ -1254,7 +1256,7 @@ class Game(private val progress: Progress, private val audio: Audio, private val
                 else -> openSelect(progress.unlocked - 1)
             }
             Screen.SELECT -> tapSelect(p)
-            Screen.PLAY -> if (p in Ui.hudPause && world?.pausePressed() != false) go(Screen.PAUSE)
+            Screen.PLAY -> if (p in Ui.hudPause && world?.state != WorldState.WON && world?.pausePressed() != false) go(Screen.PAUSE)
             Screen.PAUSE -> when {
                 p in (if (pauseSwapped) Ui.pauseResume else Ui.pauseLevels) ->
                     if (mode == GameMode.ENDLESS) exitEndlessToTitle() else openSelect(levelIndex)
@@ -1396,7 +1398,7 @@ class Game(private val progress: Progress, private val audio: Audio, private val
             Screen.TITLE -> return false
             Screen.SELECT, Screen.END -> go(Screen.TITLE)
             Screen.ALBUM -> if (selectedAlbum >= 0) { selectedAlbum = -1; click() } else go(Screen.TITLE)
-            Screen.PLAY -> go(Screen.PAUSE)
+            Screen.PLAY -> if (world?.state != WorldState.WON) go(Screen.PAUSE)
             Screen.SETTINGS -> go(settingsFrom)
             Screen.INTRO -> finishIntro()
             Screen.WORLD_INTRO -> openSelect(if (worldInfo.size > 0) worldInfo.firstLevel else progress.unlocked - 1)
