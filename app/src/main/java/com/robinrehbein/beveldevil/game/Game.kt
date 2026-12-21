@@ -582,9 +582,11 @@ class Game(private val progress: Progress, private val audio: Audio, private val
         else -> Tune.TITLE
     }
 
+    val isPaused: Boolean get() = screen == Screen.PAUSE || (screen == Screen.SETTINGS && settingsFrom == Screen.PAUSE)
+
     fun update(dt: Float) {
         while (true) (inbox.poll() ?: break)()
-        val paused = screen == Screen.PAUSE || (screen == Screen.SETTINGS && settingsFrom == Screen.PAUSE)
+        val paused = isPaused
         audio.music(if (progress.music) tune() else null, paused || screen == Screen.WORLD_INTRO || screen == Screen.ACT_INTRO)
         time += dt
         titleLockAge += dt

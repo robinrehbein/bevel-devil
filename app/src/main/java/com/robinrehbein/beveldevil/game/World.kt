@@ -437,17 +437,18 @@ class World(val level: Level, private val past: Trail? = null) {
             input.jumpPressed = false
             return
         }
+        if (fake != null) {
+            input.jumpPressed = false
+            if (ghostStart < Int.MAX_VALUE) ghostStart++
+            if (time - fakeTime >= fakeLength) unfake()
+            return
+        }
         if (recording) trail.add(player.box.x, player.box.y)
         if (undoable) {
             history.addLast((player.box.x.toRawBits().toLong() shl 32) or (player.box.y.toRawBits().toLong() and 0xFFFFFFFFL))
             while (history.size > HISTORY * Twists.HZ) history.removeFirst()
         }
         updateGhost()
-        if (fake != null) {
-            input.jumpPressed = false
-            if (time - fakeTime >= fakeLength) unfake()
-            return
-        }
         updateCracks()
         updateTraps(dt)
         updatePlayer(dt, input)
@@ -1130,7 +1131,7 @@ class World(val level: Level, private val past: Trail? = null) {
 
     /** A moving group shoves the player out of its way; being shoved into something solid is fatal. */
     private fun pushPlayer(g: Group, dx: Float, dy: Float) {
-        if (state != WorldState.PLAYING || !g.visible) return
+        if (state != WorldState.PLAYING || fake != null || !g.visible) return
         val b = player.box
         for (p in g.pieces) {
             if (!p.solid || !b.overlaps(p.box)) continue

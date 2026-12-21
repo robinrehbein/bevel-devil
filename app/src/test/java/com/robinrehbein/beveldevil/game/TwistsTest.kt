@@ -870,6 +870,45 @@ class TwistsTest {
         assertTrue("Campaign PathSaw/Card violations:\n" + problems.joinToString("\n"), problems.isEmpty())
     }
 
+    @Test
+    fun fakeWinFreezesTrailGhostStartAndPushPlayer() {
+        val lvl = Level(
+            name = T("FakeFreeze", "Freeze"),
+            intro = T(".", "."),
+            traps = listOf(
+                trap(After(0f), Action.Move('m', 0f, 10f, 12f)),
+                trap(AtDoor, FakeWin(FakeEnd.CLEAR, null, DoorTo(4, 14, 40f))),
+            ),
+        ) {
+            border(); floor()
+            fill(25..27, 6..6, 'm')
+            put(24, 14, 'P'); put(26, 14, 'D')
+        }
+        val prevTrail = Trail().apply { repeat(20) { add(24f, 14f) } }
+        val w = World(lvl, past = prevTrail)
+        val c = Controls().apply { right = true }
+        var entered = false
+        repeat(60) {
+            w.step(DT, c)
+            if (w.fake != null) { entered = true; return@repeat }
+        }
+        assertTrue("expected FakeWin to trigger", entered)
+        val trailBefore = w.trail.size
+        val ghostStartField = World::class.java.getDeclaredField("ghostStart").apply { isAccessible = true }
+        val gsBefore = ghostStartField.getInt(w)
+        assertEquals(Int.MAX_VALUE, gsBefore)
+        // Step through moving crusher + FakeWin ticks: trail stays frozen, ghostStart never overflows, player stays alive
+        repeat(90) { w.step(DT, c) }
+        assertEquals("trail must not record while fake != null", trailBefore, w.trail.size)
+        assertEquals("ghostStart must not overflow Int.MAX_VALUE", Int.MAX_VALUE, ghostStartField.getInt(w))
+        assertEquals("pushPlayer must not crush player during FakeWin", WorldState.PLAYING, w.state)
+
+        // When ghostStart is active (< Int.MAX_VALUE), it increments while fake != null so the ghost pauses too
+        ghostStartField.setInt(w, 10)
+        w.step(DT, c)
+        assertEquals(11, ghostStartField.getInt(w))
+    }
+
     private companion object {
         const val DT = Bot.DT
     }

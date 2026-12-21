@@ -173,8 +173,9 @@ class Renderer(context: Context) {
         wipe(game, l)
 
         val sc = l.sc.toFloat()
-        val jx = game.shake * sc * 2f * sin(game.time * 90f)
-        val jy = game.shake * sc * 2f * cos(game.time * 77f)
+        val shake = if (game.isPaused) 0f else game.shake
+        val jx = shake * sc * 2f * sin(game.time * 90f)
+        val jy = shake * sc * 2f * cos(game.time * 77f)
         px.dst.set(0f, 0f, l.lw * sc, l.lh * sc)
         // while shaking, an unshaken copy underneath keeps the screen edges covered
         if (jx != 0f || jy != 0f) canvas.drawBitmap(px.lo, null, px.dst, px.blit)

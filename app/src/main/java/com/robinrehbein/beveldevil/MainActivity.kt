@@ -20,6 +20,9 @@ class MainActivity : Activity() {
     private lateinit var music: Music
     private lateinit var ads: AdsBilling
 
+    private var backCallback: android.window.OnBackInvokedCallback? = null
+    private var backRegistered = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         volumeControlStream = AudioManager.STREAM_MUSIC
@@ -30,7 +33,8 @@ class MainActivity : Activity() {
             override fun music(tune: Tune?, duck: Boolean) = music.set(tune, duck)
         }
         ads = AdsBilling(this, progress)
-        view = GameView(this, Game(progress, audio, ads))
+        val game = Game(progress, audio, ads)
+        view = GameView(this, game)
         setContentView(view)
         view.requestFocus()
         hideSystemBars()
@@ -40,9 +44,21 @@ class MainActivity : Activity() {
         // synchronously in setContentView, so starting here leaves that inflation nothing to overlap with
         ads.start()
         if (Build.VERSION.SDK_INT >= 33) {
-            onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT) {
-                if (!view.back()) finish()
-            }
+            backCallback = android.window.OnBackInvokedCallback { if (!view.back()) finish() }
+            view.onTitleChanged = ::updateBackCallback
+            updateBackCallback(game.screen == com.robinrehbein.beveldevil.game.Screen.TITLE)
+        }
+    }
+
+    private fun updateBackCallback(isTitle: Boolean) {
+        if (Build.VERSION.SDK_INT < 33) return
+        val cb = backCallback ?: return
+        if (!isTitle && !backRegistered) {
+            onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, cb)
+            backRegistered = true
+        } else if (isTitle && backRegistered) {
+            onBackInvokedDispatcher.unregisterOnBackInvokedCallback(cb)
+            backRegistered = false
         }
     }
 
@@ -93,6 +109,10 @@ class MainActivity : Activity() {
 
     override fun onDestroy() {
         super.onDestroy()
+        if (Build.VERSION.SDK_INT >= 33 && backRegistered) {
+            backCallback?.let { runCatching { onBackInvokedDispatcher.unregisterOnBackInvokedCallback(it) } }
+            backRegistered = false
+        }
         sfx.release()
         music.release()
         ads.destroy()

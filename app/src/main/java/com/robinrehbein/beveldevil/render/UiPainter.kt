@@ -252,12 +252,12 @@ class UiPainter(px: Pixels) : Painter(px) {
     }
 
     /** Floor and mutator announcement banner on entering an Endless room. */
-    private fun endlessFloorBanner(game: Game, l: Layout) = stage(l, Screen.PLAY) {
-        val run = game.endless ?: return@stage
+    private fun endlessFloorBanner(game: Game, l: Layout) = px.at(l.fx, l.fy) {
+        val run = game.endless ?: return@at
         val stage = run.current
         val a = game.endlessMutatorAge
         val size = if (a < 0.12f) 18f - a / 0.12f * 6f else 12f
-        if (a > ENDLESS_BANNER - 0.3f && ((a * 12).toInt() % 2 == 0)) return@stage
+        if (a > ENDLESS_BANNER - 0.3f && ((a * 12).toInt() % 2 == 0)) return@at
         rect(0f, 46f, 256f, 30f, 0xC0100818.toInt())
         rect(0f, 46f, 256f, 1f, GOLD); rect(0f, 75f, 256f, 1f, GOLD_LO)
         val headline = if (run.isDaily && stage.floor == 1) "${Txt.daily} · ${Txt.floor} ${stage.floor}" else "${Txt.floor} ${stage.floor}"
@@ -276,9 +276,9 @@ class UiPainter(px: Pixels) : Painter(px) {
         }
     }
 
-    private fun endlessBonusBanner(game: Game, l: Layout) = stage(l, Screen.PLAY) {
+    private fun endlessBonusBanner(game: Game, l: Layout) = px.at(l.fx, l.fy) {
         val a = game.endlessBonusLifeAge
-        if (a > BONUS_BANNER - 0.3f && ((a * 12).toInt() % 2 == 0)) return@stage
+        if (a > BONUS_BANNER - 0.3f && ((a * 12).toInt() % 2 == 0)) return@at
         endlessBonusPill(128f, 48f)
     }
 
@@ -290,11 +290,11 @@ class UiPainter(px: Pixels) : Painter(px) {
     }
 
     /** "REMATCH!" slams in over the room for a moment when Mephi deals another round. */
-    private fun rematchBanner(game: Game, l: Layout) = stage(l, Screen.PLAY) {
+    private fun rematchBanner(game: Game, l: Layout) = px.at(l.fx, l.fy) {
         val a = game.rematchAge
         // slam in big, settle, then blink out
         val size = if (a < 0.12f) 22f - a / 0.12f * 8f else 14f
-        if (a > REMATCH_BANNER - 0.3f && ((a * 12).toInt() % 2 == 0)) return@stage
+        if (a > REMATCH_BANNER - 0.3f && ((a * 12).toInt() % 2 == 0)) return@at
         rect(0f, 46f, 256f, 30f, 0xC0100818.toInt())
         rect(0f, 46f, 256f, 1f, GOLD); rect(0f, 75f, 256f, 1f, GOLD_LO)
         say(Txt.rematch.toString(), 128f, 57f, size, GOLD_HI, Paint.Align.CENTER, DEVIL_RED_LO)
@@ -332,20 +332,36 @@ class UiPainter(px: Pixels) : Painter(px) {
         rect(x + 4, y + 3, 2, 6, CREAM); rect(x + 8, y + 3, 2, 6, CREAM)
     }
 
+    private var cachedPillLabel = ""
+    private var cachedPillRound: String? = null
+    private var cachedPillRaw = ""
+    private var cachedPillMaxW = -1f
+    private var cachedPillName = ""
+    private var cachedPillSize = 5f
+    private var cachedPillW = 0f
+
     /** TOP/OVERLAY: level plate and death counter in one row; the name shrinks to fit left of the devil frame. */
     private fun pillRow(game: Game, l: Layout) {
         val x = l.pills.x.toFloat()
         val y = l.pills.y.toFloat()
-        val name = "${game.levelLabel} · ${game.roundTag?.let { "$it · " } ?: ""}${game.level.name.toString().uppercase()}"
+        val lvlLabel = game.levelLabel
+        val rTag = game.roundTag
+        val raw = game.level.name.toString()
         val dLabel = game.deaths.toString()
         val dw = textWidth(dLabel, 5f) + 18
         val maxW = l.frame.x - 4 - x - 6 - dw
-        var size = 5f
-        while (size > 2.5f && px.fineWidth(name, size) + 10 > maxW) size -= 0.5f
-        val nw = px.fineWidth(name, size) + 10
-        box(x, y, nw, 12f, PLUM, PLUM_HI)
-        say(name, x + 5, y + 6.3f, size)
-        val dx = x + nw + 6
+        if (lvlLabel != cachedPillLabel || rTag != cachedPillRound || raw != cachedPillRaw || maxW != cachedPillMaxW) {
+            cachedPillLabel = lvlLabel; cachedPillRound = rTag; cachedPillRaw = raw; cachedPillMaxW = maxW
+            val name = "$lvlLabel · ${rTag?.let { "$it · " } ?: ""}${raw.uppercase()}"
+            var size = 5f
+            while (size > 2.5f && px.fineWidth(name, size) + 10 > maxW) size -= 0.5f
+            cachedPillName = name
+            cachedPillSize = size
+            cachedPillW = px.fineWidth(name, size) + 10
+        }
+        box(x, y, cachedPillW, 12f, PLUM, PLUM_HI)
+        say(cachedPillName, x + 5, y + 6.3f, cachedPillSize)
+        val dx = x + cachedPillW + 6
         box(dx, y, dw, 12f, RED_BTN, RED_BTN_HI)
         lc.drawBitmap(Icons.skull, dx + 4, y + 3.5f, null)
         say(dLabel, dx + 13, y + 6.3f, 5f)
@@ -433,6 +449,13 @@ class UiPainter(px: Pixels) : Painter(px) {
         return if (n > 1) s.take(n) + ".." else s.take(1)
     }
 
+    private var cachedEPillFloor = -1
+    private var cachedEPillRaw = ""
+    private var cachedEPillMaxW = -1f
+    private var cachedEPillShown = ""
+    private var cachedEPillSize = 5f
+    private var cachedEPillW = 0f
+
     /** TOP/OVERLAY Endless HUD: floor + level name pill, 5 life hearts, and active mutator badge. */
     private fun endlessPillRow(game: Game, l: Layout) {
         val run = game.endless ?: return
@@ -445,17 +468,23 @@ class UiPainter(px: Pixels) : Painter(px) {
         val badgeW = if (hasMutator) px.fineWidth(badge, 4.5f) + 8f else 0f
         val rightSpace = livesW + 4f + if (hasMutator) badgeW + 4f else 0f
         val maxFloorW = (l.frame.x - 4f - x - rightSpace).coerceAtLeast(32f)
-        val raw = "${stage.floor} · ${stage.level.name.toString().uppercase()}"
-        var size = 5f
-        while (size > 2.5f && 15f + px.fineWidth(raw, size) + 4f > maxFloorW) size -= 0.5f
-        val textMaxW = (maxFloorW - 19f).coerceAtLeast(10f)
-        val shown = fitFine(raw, size, textMaxW)
-        val nw = (15f + px.fineWidth(shown, size) + 4f).coerceAtMost(maxFloorW)
-        box(x, y, nw, 12f, PLUM, PLUM_HI)
+        val rawName = stage.level.name.toString()
+        if (stage.floor != cachedEPillFloor || rawName != cachedEPillRaw || maxFloorW != cachedEPillMaxW) {
+            cachedEPillFloor = stage.floor; cachedEPillRaw = rawName; cachedEPillMaxW = maxFloorW
+            val raw = "${stage.floor} · ${rawName.uppercase()}"
+            var size = 5f
+            while (size > 2.5f && 15f + px.fineWidth(raw, size) + 4f > maxFloorW) size -= 0.5f
+            val textMaxW = (maxFloorW - 19f).coerceAtLeast(10f)
+            val shown = fitFine(raw, size, textMaxW)
+            cachedEPillShown = shown
+            cachedEPillSize = size
+            cachedEPillW = (15f + px.fineWidth(shown, size) + 4f).coerceAtMost(maxFloorW)
+        }
+        box(x, y, cachedEPillW, 12f, PLUM, PLUM_HI)
         infinityIcon(x + 4f, y + 3.5f, GOLD_HI)
-        say(shown, x + 15f, y + 6.3f, size)
+        say(cachedEPillShown, x + 15f, y + 6.3f, cachedEPillSize)
 
-        val lx = x + nw + 4f
+        val lx = x + cachedEPillW + 4f
         val lowPulse = run.lives == 1 && ((game.time * 5f).toInt() and 1 == 0)
         box(lx, y, livesW, 12f, PLUM, PLUM_HI)
         for (i in 0 until EndlessRun.MAX_LIVES) heartIcon(lx + 4f + i * 6f, y + 3.5f, i < run.lives, lowPulse && i == 0)

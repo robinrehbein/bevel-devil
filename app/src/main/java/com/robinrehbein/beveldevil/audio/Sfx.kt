@@ -76,7 +76,7 @@ internal object SfxSynth {
 /**
  * Chiptune sound effects synthesized on a background thread at startup, so the app ships no audio files and never
  * blocks launch. Frequent tactile cues use a 2-track round-robin pool with subtle pitch jitter so rapid repeats
- * don't pop mid-waveform (22 tracks total, leaving comfortable headroom under Android's 32-track process limit).
+ * don't pop mid-waveform (24 tracks total, leaving comfortable headroom under Android's 32-track process limit).
  */
 class Sfx(private val enabled: () -> Boolean) : Audio {
     private class Pool(val tracks: Array<AudioTrack>) { var next = 0 }

@@ -1,6 +1,7 @@
 package com.robinrehbein.beveldevil
 
 import android.annotation.SuppressLint
+import android.app.Activity
 import android.content.Context
 import android.content.ActivityNotFoundException
 import android.content.Intent
@@ -147,11 +148,24 @@ class GameView(context: Context, private val game: Game) : SurfaceView(context),
         relayout()
     }
 
+    var onTitleChanged: ((Boolean) -> Unit)? = null
+    private var wasOnTitle: Boolean? = null
+
     override fun onApplyWindowInsets(insets: WindowInsets): WindowInsets {
         cut.fill(0)
         if (Build.VERSION.SDK_INT >= 28) insets.displayCutout?.let { c ->
             cut[0] = c.safeInsetLeft; cut[1] = c.safeInsetTop
             cut[2] = c.safeInsetRight; cut[3] = c.safeInsetBottom
+        }
+        if (Build.VERSION.SDK_INT >= 30) {
+            val caption = insets.getInsets(WindowInsets.Type.captionBar())
+            cut[0] = max(cut[0], caption.left); cut[1] = max(cut[1], caption.top)
+            cut[2] = max(cut[2], caption.right); cut[3] = max(cut[3], caption.bottom)
+            if ((context as? Activity)?.isInMultiWindowMode == true) {
+                val bars = insets.getInsets(WindowInsets.Type.systemBars())
+                cut[0] = max(cut[0], bars.left); cut[1] = max(cut[1], bars.top)
+                cut[2] = max(cut[2], bars.right); cut[3] = max(cut[3], bars.bottom)
+            }
         }
         relayout()
         return super.onApplyWindowInsets(insets)
@@ -225,10 +239,10 @@ class GameView(context: Context, private val game: Game) : SurfaceView(context),
 
     fun onPauseApp() {
         appPaused = true
-        screenOn = false
         removeVsync()
         post { keepScreenOn = false }
         synchronized(lock) {
+            screenOn = false
             game.pause()
             touch.cancel()
             keyLeft = false; keyRight = false; keyJump = false; keyTiltL = false; keyTiltR = false; axisDir = 0; axisLatched = false
@@ -341,6 +355,7 @@ class GameView(context: Context, private val game: Game) : SurfaceView(context),
             var wantKeepOn: Boolean
             var a11yChanged: Boolean
             var a11yReset: Boolean
+            var titleChanged: Boolean? = null
             synchronized(lock) {
                 if (config() != cfg) relayout()
                 if (game.inputReset || (lastScreen == Screen.PLAY && game.screen != Screen.PLAY)) {
@@ -355,6 +370,8 @@ class GameView(context: Context, private val game: Game) : SurfaceView(context),
                     game.inputReset = false; resetPlayInput()
                 }
                 lastScreen = game.screen
+                val isTitle = game.screen == Screen.TITLE
+                if (isTitle != wasOnTitle) { wasOnTitle = isTitle; titleChanged = isTitle }
                 val poll = a11y.pollChange()
                 a11yChanged = poll != 0
                 a11yReset = poll == 2
@@ -365,8 +382,10 @@ class GameView(context: Context, private val game: Game) : SurfaceView(context),
             val h = cue
             if (h != null && game.haptics) post { fireHaptic(h) }
             if (a11yChanged) post { a11y.notifyContentChanged(resetFocus = a11yReset) }
-            if (wantKeepOn != screenOn) { screenOn = wantKeepOn; post { keepScreenOn = wantKeepOn } }
-            if (sensor != listening) post { listen(sensor && running) }
+            titleChanged?.let { onTitle -> post { onTitleChanged?.invoke(onTitle) } }
+            val keep = wantKeepOn && !appPaused
+            if (keep != screenOn) { screenOn = keep; post { keepScreenOn = keep && running && !appPaused } }
+            if (sensor != listening) post { listen(sensor && running && !appPaused) }
             if (surfaceW == 0 || surfaceH == 0) continue
             val canvas = try { holder.lockHardwareCanvas() } catch (_: Exception) { null }
             if (canvas == null) {

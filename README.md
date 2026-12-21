@@ -65,7 +65,7 @@ Die lokale Upload-Key-Datei und die Zugangsdaten liegen in `release/`, das von G
 - **Interstitial** (Google AdMob) nur auf dem Clear-Screen, wenn man „WEITER“ tippt: nie in den ersten 5 Leveln, höchstens nach jedem 3. geschafften Level und höchstens alle 120 s (`AdRules` in `game/Monetization.kt`). Nie beim Spielen, nach einem Tod oder im Pause-Menü.
 - **Rewarded**: Nach 6 Toden im Level erscheint im Pause-Menü „SKIP: WERBUNG“ (schaltet das Level ohne Bestwert frei, nicht im Finale); im Endlos- & Tageslauf erscheint einmal pro Lauf „WEITER: WERBUNG“.
 - **Einmalkauf „NO ADS“** (Play-Produkt `remove_ads`, Button auf Titel und in den Einstellungen): keine Interstitials, Skip kostenlos, es werden gar keine Anzeigen mehr angefordert. Der Kaufstatus wird beim Start mit Google Play abgeglichen (auch Neuinstallation und Rückerstattung).
-- **Einwilligung** (Google UMP) vor der ersten Anzeige; in den Einstellungen erscheint „WERBE-WAHL“, wo das Gesetz es verlangt.
+- **Einwilligung** (Google UMP) vor der ersten Anzeige; in den Einstellungen erscheint „ANZEIGEN“, wo das Gesetz es verlangt.
 - Code: `ads/AdsBilling.kt` (Android), `game/Monetization.kt` (Schnittstelle und Regeln, in Tests durch `NoAds`/Fakes ersetzt). AdMob-IDs kommen aus den Gradle-Properties `admobAppId`, `admobInterstitialId`, `admobRewardedId` (oder den Umgebungsvariablen `ADMOB_APP_ID` usw.); Debug-Builds und Builds ohne IDs zeigen nur Googles Testwerbung. Einrichtung in Play Console und AdMob: `docs/play/README.md`.
 
 ## Aufbau

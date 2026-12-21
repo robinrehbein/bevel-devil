@@ -439,4 +439,49 @@ class ThemeVisualTest {
         val bridge = px.lo.getPixel(ex + 2, ey)
         assertTrue("pw=5 stretched eyes must stay separated by mint bridge, got 0x${Integer.toHexString(bridge)} at (${ex + 2}, $ey)", bridge == MINT || bridge == MINT_HI)
     }
+
+    @Test
+    fun pausedShakeIsZeroAndPlayfieldBannersFollowHudModeTop() {
+        val app = RuntimeEnvironment.getApplication()
+        val px = Pixels(app)
+        val silent = object : Audio { override fun play(sound: Sound) {} }
+        val lTop = Layout().apply { update(1200, 900, 2.0f) }
+        assertTrue("expected HudMode.TOP to have sy != fy (sy=${lTop.sy}, fy=${lTop.fy})", lTop.sy != lTop.fy)
+        px.resize(lTop.lw, lTop.lh)
+
+        // 1. Renderer suppresses shake translation when game.isPaused even with game.shake = 1f
+        val g = Game(MemoryProgress().apply { introSeen = true }, silent)
+        g.startLevel(0)
+        g.pause()
+        Game::class.java.getDeclaredField("shake").apply { isAccessible = true }.setFloat(g, 1f)
+        assertTrue(g.isPaused)
+        val r = Renderer(app)
+        var maxTranslate = 0f
+        val canvas = object : android.graphics.Canvas(android.graphics.Bitmap.createBitmap(1200, 900, android.graphics.Bitmap.Config.ARGB_8888)) {
+            override fun translate(dx: Float, dy: Float) {
+                if (dx != 0f || dy != 0f) maxTranslate = maxOf(maxTranslate, kotlin.math.abs(dx), kotlin.math.abs(dy))
+                super.translate(dx, dy)
+            }
+        }
+        r.draw(canvas, g, lTop)
+        assertEquals("paused screen must not vibrate from frozen shake", 0f, maxTranslate, 0f)
+
+        // 2. rematchBanner draws strictly inside [l.fy, l.fy + PH] on HudMode.TOP
+        val ui = UiPainter(px)
+        px.lo.eraseColor(0)
+        val rematchMethod = UiPainter::class.java.getDeclaredMethod("rematchBanner", Game::class.java, Layout::class.java).apply { isAccessible = true }
+        rematchMethod.invoke(ui, g, lTop)
+        var minY = lTop.lh
+        var maxY = -1
+        for (y in 0 until lTop.lh) {
+            for (x in 0 until lTop.lw) {
+                if ((px.lo.getPixel(x, y) ushr 24) > 0) {
+                    minY = minOf(minY, y)
+                    maxY = maxOf(maxY, y)
+                    break
+                }
+            }
+        }
+        assertTrue("rematchBanner should draw inside playfield [${lTop.fy}..${lTop.fy + PH}], got [$minY..$maxY]", minY >= lTop.fy && maxY <= lTop.fy + PH)
+    }
 }

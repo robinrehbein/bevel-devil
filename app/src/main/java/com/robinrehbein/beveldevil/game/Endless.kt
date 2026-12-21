@@ -923,7 +923,7 @@ class EndlessRun(
             EndlessMutator.NONE -> true
             EndlessMutator.MIRROR -> true
             EndlessMutator.TURBO -> isTurboSafe(actions)
-            EndlessMutator.GHOST -> actions.none { it is Action.Ghost }
+            EndlessMutator.GHOST -> actions.none { it is Action.Ghost || it is Action.FakeWin || it is Action.Undo }
             EndlessMutator.BLUFF -> actions.none { it is Action.Bluff }
             EndlessMutator.FLIP -> actions.none {
                 it is Action.Gravity || it is Action.Flip || it is Action.Roll || it is Action.Swap || it is Action.FakeWin
@@ -934,6 +934,7 @@ class EndlessRun(
     private fun isTurboSafe(actions: List<Action>): Boolean {
         val fastChase = actions.any { it is Action.Chase && it.speed >= 6.5f }
         if (fastChase && actions.any { it is Action.Belt }) return false
+        if (actions.any { it is Action.Chase && it.speed >= Physics.RUN }) return false
         return actions.none { a ->
             when (a) {
                 is Action.Blink -> a.on < 0.7f || a.off < 0.7f

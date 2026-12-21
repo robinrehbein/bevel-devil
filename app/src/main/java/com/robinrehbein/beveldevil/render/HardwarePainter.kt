@@ -30,7 +30,11 @@ class HardwarePainter(px: Pixels) : Painter(px) {
     fun shadow(w: World) {
         for (c in w.circuits.values) {
             if (c.trace || !c.powered) continue
-            for (p in c.group.pieces) if (!p.spike) rect((p.box.x * TS).roundToInt() + 2, (p.box.y * TS).roundToInt() + 2, TS, TS, SHADOW)
+            val ps = c.group.pieces
+            for (i in 0 until ps.size) {
+                val p = ps[i]
+                if (!p.spike) rect((p.box.x * TS).roundToInt() + 2, (p.box.y * TS).roundToInt() + 2, TS, TS, SHADOW)
+            }
         }
     }
 
@@ -53,7 +57,14 @@ class HardwarePainter(px: Pixels) : Painter(px) {
         return COPPER_HI
     }
 
-    private fun has(g: Group, x: Int, y: Int) = g.pieces.any { it.hx.toInt() == x && it.hy.toInt() == y }
+    private fun has(g: Group, x: Int, y: Int): Boolean {
+        val ps = g.pieces
+        for (i in 0 until ps.size) {
+            val p = ps[i]
+            if (p.hx.toInt() == x && p.hy.toInt() == y) return true
+        }
+        return false
+    }
 
     // ---------- circuits ----------
 
@@ -66,7 +77,9 @@ class HardwarePainter(px: Pixels) : Painter(px) {
         val flash = now - c.flipTime
         val run = (t * 24f).toInt()
         val glow = alpha(COPPER_HI, 0.2f + 0.08f * sin(t * 3f))
-        for (p in g.pieces) {
+        val ps = g.pieces
+        for (pi in 0 until ps.size) {
+            val p = ps[pi]
             if (p.spike) continue
             val hx = p.hx.toInt()
             val hy = p.hy.toInt()
@@ -107,7 +120,9 @@ class HardwarePainter(px: Pixels) : Painter(px) {
             c.soon -> COPPER_HI
             else -> COPPER_DIM
         }
-        for (p in g.pieces) {
+        val ps = g.pieces
+        for (pi in 0 until ps.size) {
+            val p = ps[pi]
             if (p.spike) continue
             val hx = p.hx.toInt()
             val hy = p.hy.toInt()
@@ -144,7 +159,9 @@ class HardwarePainter(px: Pixels) : Painter(px) {
         }
         val tick = (t * 30f).toInt()
         val flash = now - c.flipTime
-        for (p in g.pieces) {
+        val ps = g.pieces
+        for (pi in 0 until ps.size) {
+            val p = ps[pi]
             val hx = p.hx.toInt()
             val hy = p.hy.toInt()
             val x = (p.box.x * TS).roundToInt()
@@ -240,7 +257,9 @@ class HardwarePainter(px: Pixels) : Painter(px) {
         val alarm = v >= Hardware.HOT && (t * 14f).toInt() and 1 == 1
         // a declared plate is a dark ceramic slab that glows through; a spiked floor keeps its look under a hot tint
         val body = if (h.declared) mix(PLATE, mix(EMBER_RED, HEAT_ORANGE, v), 0.6f * v) else alpha(mix(EMBER_RED, HEAT_ORANGE, v), 0.2f + 0.55f * v)
-        for (p in g.pieces) {
+        val ps = g.pieces
+        for (pi in 0 until ps.size) {
+            val p = ps[pi]
             if (p.spike) continue
             val hx = p.hx.toInt()
             val hy = p.hy.toInt()
@@ -278,7 +297,9 @@ class HardwarePainter(px: Pixels) : Painter(px) {
     private fun sink(s: Sink, t: Float) {
         val g = s.group
         if (!g.visible) return
-        for (p in g.pieces) {
+        val ps = g.pieces
+        for (pi in 0 until ps.size) {
+            val p = ps[pi]
             if (p.spike) continue
             val hx = p.hx.toInt()
             val hy = p.hy.toInt()

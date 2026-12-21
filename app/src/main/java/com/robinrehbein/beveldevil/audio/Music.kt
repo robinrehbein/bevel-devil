@@ -70,6 +70,7 @@ class Music(context: Context, private val enabled: () -> Boolean) {
             old?.let { drop(it) }
             old = cur?.also { it.target = 0f }
             cur = start(tune, pcmData)
+            if (cur == null && old == null) abandon()
         }
         cur?.target = if (duck || focusDuck) DUCK else 1f
         tick()
@@ -93,8 +94,9 @@ class Music(context: Context, private val enabled: () -> Boolean) {
             return null
         }
         return runCatching {
-            t.write(data, 0, data.size)
-            t.setLoopPoints(0, data.size, -1)
+            if (t.write(data, 0, data.size) < 0 || t.setLoopPoints(0, data.size, -1) != AudioTrack.SUCCESS) {
+                error("AudioTrack init failed")
+            }
             t.setVolume(0f)
             t.play()
             Slot(tune, t)

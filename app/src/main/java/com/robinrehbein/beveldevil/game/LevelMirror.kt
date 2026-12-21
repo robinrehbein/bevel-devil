@@ -16,18 +16,19 @@ private fun Dir.mirrored(): Dir = when (this) {
     Dir.DOWN -> Dir.DOWN
 }
 
-private val EN_DIR = Regex("\\b(left|right)\\b", RegexOption.IGNORE_CASE)
-private val DE_DIR = Regex("\\b(links|rechts)\\b", RegexOption.IGNORE_CASE)
-private val EN_WORD = Regex("[a-zA-Z]+")
+private val EN_DIR = Regex("\\b(left|right)(ward|wards)?\\b", RegexOption.IGNORE_CASE)
+private val DE_DIR = Regex("\\b(links|rechts)(lauf)?\\b|\\b(linke|rechte)(n|r|s|m)?\\b", RegexOption.IGNORE_CASE)
+private val PREV_WS_WORD = Regex("([a-zA-Z]+)\\s+$")
+private val NEXT_WS_WORD = Regex("^\\s+([a-zA-Z]+)")
 private val EN_RIGHT_IDIOMS = setOf(
     "after", "away", "before", "behind", "below", "above", "under", "over",
     "into", "in", "next", "now", "here", "there", "entry", "one", "way",
-    "spot", "time", "moment", "order", "out",
+    "spot", "time", "moment", "order",
 )
 private val EN_LEFT_PREV_IDIOMS = setOf(
     "is", "are", "was", "were", "have", "has", "had", "nothing", "none", "still",
 )
-private val EN_LEFT_NEXT_IDIOMS = setOf("behind", "over", "out", "off")
+private val EN_LEFT_NEXT_IDIOMS = setOf("behind", "over", "out", "off", "a", "an")
 
 private fun swapCase(word: String, replacement: String): String = when {
     word.all { it.isUpperCase() } -> replacement.uppercase()
@@ -36,18 +37,29 @@ private fun swapCase(word: String, replacement: String): String = when {
 }
 
 private fun mirrorEn(s: String): String = EN_DIR.replace(s) { m ->
-    val word = m.value
-    val lower = word.lowercase()
-    val prev = EN_WORD.findAll(s.substring(0, m.range.first)).lastOrNull()?.value?.lowercase()
-    val next = EN_WORD.find(s, m.range.last + 1)?.value?.lowercase()
-    if (lower == "right" && next in EN_RIGHT_IDIOMS) return@replace word
-    if (lower == "left" && (prev in EN_LEFT_PREV_IDIOMS || next in EN_LEFT_NEXT_IDIOMS)) return@replace word
-    swapCase(word, if (lower == "left") "right" else "left")
+    val stem = m.groupValues[1]
+    val suffix = m.groupValues[2]
+    val lower = stem.lowercase()
+    if (suffix.isEmpty()) {
+        val prev = PREV_WS_WORD.find(s.substring(0, m.range.first))?.groupValues?.get(1)?.lowercase()
+        val next = NEXT_WS_WORD.find(s.substring(m.range.last + 1))?.groupValues?.get(1)?.lowercase()
+        if (lower == "right" && next in EN_RIGHT_IDIOMS) return@replace m.value
+        if (lower == "left" && (prev in EN_LEFT_PREV_IDIOMS || next in EN_LEFT_NEXT_IDIOMS)) return@replace m.value
+    }
+    swapCase(stem, if (lower == "left") "right" else "left") + suffix
 }
 
 private fun mirrorDe(s: String): String = DE_DIR.replace(s) { m ->
-    val word = m.value
-    swapCase(word, if (word.lowercase() == "links") "rechts" else "links")
+    if (m.groupValues[1].isNotEmpty()) {
+        val stem = m.groupValues[1]
+        val suffix = m.groupValues[2]
+        swapCase(stem, if (stem.lowercase() == "links") "rechts" else "links") + suffix
+    } else {
+        if (!m.value[0].isLowerCase()) return@replace m.value
+        val stem = m.groupValues[3]
+        val suffix = m.groupValues[4]
+        (if (stem.lowercase() == "linke") "rechte" else "linke") + suffix
+    }
 }
 
 private fun mirrorHint(t: T): T = T(mirrorEn(t.en), mirrorDe(t.de))
@@ -201,7 +213,7 @@ private fun Action.tempoScaled(factor: Float, inv: Float): Action = when (this) 
     is Action.DoorTo -> copy(speed = speed * factor)
     is Action.Saw -> copy(vx = vx * factor, vy = vy * factor)
     is Action.Chase -> copy(
-        speed = if (speed < Physics.RUN) minOf(speed * factor, maxOf(speed, Physics.RUN - 0.8f)) else speed * factor,
+        speed = if (speed < Physics.RUN) minOf(speed * factor, maxOf(speed, Physics.RUN - 0.8f)) else speed,
     )
     is Action.Blink -> copy(
         on = scaleWindow(on, inv, 0.35f),
@@ -217,7 +229,7 @@ private fun Action.tempoScaled(factor: Float, inv: Float): Action = when (this) 
     )
     is Action.Belt -> {
         val mag = abs(speed)
-        val scaledMag = if (mag < Physics.RUN) minOf(mag * factor, Physics.RUN - 0.8f) else mag * factor
+        val scaledMag = if (mag < Physics.RUN) minOf(mag * factor, maxOf(mag, Physics.RUN - 0.8f)) else mag * factor
         copy(speed = sign(speed) * scaledMag)
     }
     is Action.Laser -> copy(
@@ -270,7 +282,7 @@ fun Level.tempoScaled(factor: Float): Level {
             traps = r.traps.map { it.tempoScaled(factor, inv) },
             start = r.start?.map { it.tempoScaled(factor, inv) },
             legend = r.legend,
-            hint = r.hint?.let(::mirrorHint),
+            hint = r.hint,
         ) {
             for (y in rGrid.indices) {
                 for (x in rGrid[y].indices) grid[y][x] = rGrid[y][x]
@@ -284,7 +296,7 @@ fun Level.tempoScaled(factor: Float): Level {
         traps = traps.map { it.tempoScaled(factor, inv) },
         start = start.map { it.tempoScaled(factor, inv) },
         rematch = scaledRematch,
-        hint = hint?.let(::mirrorHint),
+        hint = hint,
         rooms = rooms,
     ) {
         for (y in srcGrid.indices) {

@@ -332,7 +332,7 @@ object World4Part2 {
                 Fan('f', at = 15 to 15, dir = Dir.UP, reach = 10, speed = 8.0f, width = 4),
             ),
             traps = listOf(
-                trap(AtDoor, FakeWin(FakeEnd.CLEAR, null, DoorTo(4, 7, 22f), say("Segfault! Real exit rode the fan upstairs.", "Segfault! Der echte Ausgang liegt oben links."))),
+                trap(AtDoor, FakeWin(FakeEnd.CLEAR, null, DoorTo(4, 7, 22f), say("Segfault! Real exit rode the fan upstairs.", "Segfault! Der echte Ausgang fuhr mit dem Lüfter hoch."))),
                 trap(Zone(11.0f, 4f, 15.5f, 9.0f), Play(Card.STALKER), Chase('W', 4.0f, left = 0f, right = 8f), say("Upper hall sends a blocker your way.", "Oben rutscht dir ein Block entgegen.")),
             ),
             hint = T("Touch the decoy door, ride the center fan up once it spits you out, step left onto the balcony, and hop the sliding spike block.", "Berühr die falsche Tür, fahr danach mit dem Lüfter hoch, tritt links auf den Balkon und spring über den heranrutschenden Block."),

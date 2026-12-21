@@ -864,8 +864,44 @@ class EndlessTest {
             border(); floor(); put(3, 14, 'P'); put(28, 14, 'D')
         }.mirrored()
         assertEquals("The right entry is right before the right one, right after you are left with the right wall.", idiomLvl.hint!!.en)
-        assertEquals("Die linke Tür, dann links.", idiomLvl.hint!!.de)
+        assertEquals("Die rechte Tür, dann links.", idiomLvl.hint!!.de)
         assertFalse(EndlessMutator.MIRROR.desc.en.contains("right to left", ignoreCase = true))
+
+        // Audit #12: turbo must NOT mirror hints; mirrorEn/mirrorDe handle 4-22, 4-23, 1-11, punctuation, nouns;
+        // 3-21 Chase>=RUN rejected by TURBO; Belt cap preserves mag in (7.7, 8.5); GHOST rejects FakeWin/Undo
+        val swTurbo = EndlessTemplates.twoFloorSwitchback(Random(1L)).level.let { it to it.tempoScaled(1.22f) }
+        assertEquals("TURBO must not mirror EN hint", swTurbo.first.hint!!.en, swTurbo.second.hint!!.en)
+        assertEquals("TURBO must not mirror DE hint", swTurbo.first.hint!!.de, swTurbo.second.hint!!.de)
+
+        val l422m = World4.levels[21].mirrored()
+        assertTrue("4-22 EN step right out -> step left out: ${l422m.hint!!.en}", l422m.hint!!.en.contains("step left out", ignoreCase = true))
+        val l423m = World4.levels[22].mirrored()
+        assertTrue("4-23 EN rightward -> leftward: ${l423m.hint!!.en}", l423m.hint!!.en.contains("Press right to advance leftward", ignoreCase = true))
+        assertTrue("4-23 DE Rechtslauf -> Linkslauf: ${l423m.hint!!.de}", l423m.hint!!.de.contains("nach rechts für Linkslauf", ignoreCase = true))
+        val l111m = World1.levels[6].mirrored()
+        assertTrue("1-11 EN 'fell left a hole' must stay untouched: ${l111m.hint!!.en}", l111m.hint!!.en.contains("fell left a hole.", ignoreCase = true))
+        val punctLvl = Level(
+            T("Punct", "Punkt"),
+            T(".", "."),
+            hint = T("Go right, after the pit.", "Root-Rechte bleiben."),
+        ) { border(); floor(); put(3, 14, 'P'); put(28, 14, 'D') }.mirrored()
+        assertEquals("Go left, after the pit.", punctLvl.hint!!.en)
+        assertEquals("Root-Rechte bleiben.", punctLvl.hint!!.de)
+
+        assertFalse("3-21 Chase>=RUN must not get TURBO", isEligible.invoke(probeRun, EndlessMutator.TURBO, World3.levels[20]) as Boolean)
+        val fastChase = Level(
+            T("FastChase", "Jagt"),
+            T(".", "."),
+            start = listOf(Action.Belt('b', 8.0f)),
+            traps = listOf(trap(Trigger.PastX(5f), Action.Chase('W', 9.0f, left = 0f, right = 20f))),
+        ) { border(); floor(); fill(2..3, 12..14, 'W'); fill(8..12, 15..15, 'b'); put(4, 14, 'P'); put(28, 14, 'D') }.tempoScaled(1.22f)
+        assertEquals(9.0f, (fastChase.traps.single().actions.single() as Action.Chase).speed, 1e-4f)
+        assertEquals(8.0f, (fastChase.start.single() as Action.Belt).speed, 1e-4f)
+
+        val undoLvl = Level(T("U", "U"), T(".", "."), traps = listOf(trap(Trigger.PastX(5f), Action.Undo(1f)))) {
+            border(); floor(); put(3, 14, 'P'); put(28, 14, 'D')
+        }
+        assertFalse("Undo level must not get GHOST", isEligible.invoke(probeRun, EndlessMutator.GHOST, undoLvl) as Boolean)
 
         // 3. Full-floor FLIP (>= 900f) and excluded for Action.Swap / Action.FakeWin
         val swapLvl = Level(T("S", "S"), T(".", "."), traps = listOf(trap(Trigger.PastX(5f), Action.Swap(true)))) {
@@ -874,6 +910,7 @@ class EndlessTest {
         val fakeLvl = Level(T("F", "F"), T(".", "."), traps = listOf(trap(Trigger.AtDoor, Action.FakeWin(FakeEnd.CLEAR, null)))) {
             border(); floor(); put(3, 14, 'P'); put(28, 14, 'D')
         }
+        assertFalse("FakeWin level must not get GHOST", isEligible.invoke(probeRun, EndlessMutator.GHOST, fakeLvl) as Boolean)
         assertFalse("Swap level must not get FLIP", isEligible.invoke(probeRun, EndlessMutator.FLIP, swapLvl) as Boolean)
         assertFalse("FakeWin level must not get FLIP", isEligible.invoke(probeRun, EndlessMutator.FLIP, fakeLvl) as Boolean)
 

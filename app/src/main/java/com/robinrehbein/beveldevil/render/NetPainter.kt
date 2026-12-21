@@ -47,13 +47,22 @@ class NetPainter(px: Pixels) : Painter(px) {
 
     // ---------- belts ----------
 
-    private fun has(g: Group, x: Int, y: Int) = g.pieces.any { !it.spike && it.hx.toInt() == x && it.hy.toInt() == y }
+    private fun has(g: Group, x: Int, y: Int): Boolean {
+        val ps = g.pieces
+        for (i in 0 until ps.size) {
+            val p = ps[i]
+            if (!p.spike && p.hx.toInt() == x && p.hy.toInt() == y) return true
+        }
+        return false
+    }
 
     private fun belt(g: Group) {
         val speed = g.beltSpeed
         val run = (g.beltRun * TS).roundToInt()
         val led = if (speed == 0f) LED_DIM else LED
-        for (p in g.pieces) {
+        val ps = g.pieces
+        for (pi in 0 until ps.size) {
+            val p = ps[pi]
             if (p.spike) continue
             val hx = p.hx.toInt()
             val hy = p.hy.toInt()
