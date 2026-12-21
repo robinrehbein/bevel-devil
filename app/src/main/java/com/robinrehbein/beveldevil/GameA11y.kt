@@ -24,6 +24,10 @@ import com.robinrehbein.beveldevil.render.Layout
 internal sealed interface NodeAction {
     data class StageTap(val x: Float, val y: Float) : NodeAction
     data object HudPause : NodeAction
+    data object TiltLeft : NodeAction
+    data object TiltCenter : NodeAction
+    data object TiltRight : NodeAction
+    data object Shake : NodeAction
     data object Privacy : NodeAction
 }
 
@@ -86,6 +90,12 @@ internal class GameA11y(
         mix(if (game.endlessUnlocked) 1 else 0)
         if (game.screen == Screen.SETTINGS) {
             for (row in 0 until Ui.SET_ROWS) mix(game.optionOf(row))
+        }
+        if (game.screen == Screen.PLAY) {
+            mix(if (layout.controls.motionButtons) 1 else 0)
+            mix(layout.controls.tiltLatch + 1)
+            mix(if (game.world?.level?.usesTilt == true) 1 else 0)
+            mix(if (game.world?.level?.usesShake == true) 1 else 0)
         }
         mix(if (game.skipOffered) 1 else 0)
         mix(if (game.skipReady) 1 else 0)
@@ -244,6 +254,18 @@ internal class GameA11y(
             Screen.ACT_INTRO -> addStage(1, Hit(0, 0, Ui.W, Ui.H), Txt.tapContinue.toString(), enabled = game.actAge > 0.4f)
             Screen.PLAY -> if (!game.fakeShown) {
                 out += A11yNode(vid(s, 1), Txt.pause.toString(), logicalRect(layout.pause), action = NodeAction.HudPause)
+                val level = game.world?.level
+                if (layout.controls.motionButtons && level != null) {
+                    val latch = layout.controls.tiltLatch
+                    if (level.usesTilt) {
+                        out += A11yNode(vid(s, 2), T("Tilt left", "Links neigen").toString(), logicalRect(layout.tiltL), selected = latch == -1, action = NodeAction.TiltLeft)
+                        out += A11yNode(vid(s, 3), T("Level tilt", "Neigung neutral").toString(), logicalRect(layout.tiltVial), selected = latch == 0, action = NodeAction.TiltCenter)
+                        out += A11yNode(vid(s, 4), T("Tilt right", "Rechts neigen").toString(), logicalRect(layout.tiltR), selected = latch == 1, action = NodeAction.TiltRight)
+                    }
+                    if (level.usesShake) {
+                        out += A11yNode(vid(s, 5), T("Shake", "Schütteln").toString(), logicalRect(layout.shakeHit(level.usesTilt)), action = NodeAction.Shake)
+                    }
+                }
             }
         }
         out

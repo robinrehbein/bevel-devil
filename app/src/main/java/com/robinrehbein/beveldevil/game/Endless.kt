@@ -340,7 +340,7 @@ object EndlessTemplates {
     }
 
     fun circuitOrFanRun(rng: Random): TemplateResult {
-        val sx = rng.nextInt(2, 4)
+        val sx = 2
         val dx = 29
         val p1 = 4
         val wallX = 14
@@ -517,7 +517,7 @@ object EndlessTemplates {
             ),
             traps = listOf(
                 trap(Trigger.PastX(p1 - 1.6f), Action.Play(Card.COLLAPSE), Action.Fall('a')),
-                trap(Trigger.Zone(uPit + 2.0f, 5f, uPit + 5.0f, 9f), Action.Play(Card.SINKING), Action.Fall('g')),
+                trap(Trigger.Zone(uPit + 2.0f, 5f, uPit + 5.0f, 9f), Action.Play(Card.COLLAPSE), Action.Fall('g')),
                 trap(Trigger.Zone(cX + 2.0f, 5f, cX + 5.5f, 9f), Action.Play(Card.HEADBUTT), Action.Fall('c')),
                 trap(Trigger.Zone(cX - 2.0f, 5f, cX + 1.0f, 9f), Action.Play(Card.SPIKE_SEED), Action.Show('S')),
             ),
@@ -720,7 +720,7 @@ object EndlessTemplates {
             ),
             traps = listOf(
                 trap(Trigger.PastX(p1 - 1.5f), Action.Play(Card.COLLAPSE), Action.Fall('a')),
-                trap(Trigger.PastX(p1 + 1.5f), Action.Play(Card.SHORT_CIRCUIT), Action.Power('L', true), Action.Play(Card.THROTTLE), Action.FanSet('f', 2.8f)),
+                trap(Trigger.PastX(p1 + 1.5f), Action.Play(Card.SHORT_CIRCUIT), Action.Power('L', true), Action.FanSet('f', 2.8f)),
                 trap(Trigger.PastX(cX - 3.4f), Action.Play(Card.HEADBUTT), Action.Fall('c')),
                 trap(Trigger.PastX(p2 - 1.5f), Action.Fall('b')),
             ),
@@ -943,7 +943,10 @@ class EndlessRun(
             Trap(Trigger.After(0.05f), listOf(Action.Ghost(delay = 0.8f))),
         )
         EndlessMutator.BLUFF -> {
-            val cards = listOf(Card.COLLAPSE, Card.SPIKE_SEED, Card.SHY_DOOR, Card.HEADBUTT, Card.DEVIL_SAW, Card.CRUMBLE)
+            val cards = listOf(
+                Card.COLLAPSE, Card.SPIKE_SEED, Card.SHY_DOOR, Card.HEADBUTT, Card.DEVIL_SAW, Card.CRUMBLE,
+                Card.SHORT_CIRCUIT, Card.OVERCLOCKED, Card.BACKDRAFT, Card.UNDO, Card.STALKER,
+            )
             val card = cards[rng.nextInt(cards.size)]
             withExtraTrap(level, Trap(Trigger.After(1.45f), listOf(Action.Bluff(card))))
         }

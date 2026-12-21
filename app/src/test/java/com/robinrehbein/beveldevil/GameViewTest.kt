@@ -246,4 +246,41 @@ class GameViewTest {
         evR2.recycle()
         evN.recycle()
     }
+
+    @Test
+    fun motionA11yExposesControlsVialNeutralizesAndButtonBResumesPause() {
+        val (game, view) = makeView(unlocked = 192)
+        val motionLvl = com.robinrehbein.beveldevil.game.Level(
+            com.robinrehbein.beveldevil.game.T("M", "M"),
+            com.robinrehbein.beveldevil.game.T(".", "."),
+            start = listOf(com.robinrehbein.beveldevil.game.Action.Slope(4f)),
+            traps = listOf(com.robinrehbein.beveldevil.game.trap(com.robinrehbein.beveldevil.game.Trigger.Shaken, com.robinrehbein.beveldevil.game.Action.Shake(0.2f))),
+        ) { border(); floor(); put(2, 14, 'P'); put(29, 14, 'D') }
+        game.startCustom(motionLvl)
+        view.setMotionButtonsForTest(true)
+        val provider = view.accessibilityNodeProvider!!
+        val playNodes = view.a11y.nodes()
+        assertEquals(5, playNodes.size) // Pause + TiltL + TiltCenter + TiltRight + Shake
+        val tiltLId = playNodes.first { it.action == NodeAction.TiltLeft }.id
+        val tiltCId = playNodes.first { it.action == NodeAction.TiltCenter }.id
+        assertTrue(provider.performAction(tiltLId, AccessibilityNodeInfo.ACTION_CLICK, null))
+        assertEquals(-1, view.tiltLatchForTest())
+        assertTrue(provider.performAction(tiltCId, AccessibilityNodeInfo.ACTION_CLICK, null))
+        assertEquals(0, view.tiltLatchForTest())
+
+        // Tapping tiltVial directly neutralizes tiltLatch without firing a jump
+        val l = Layout().apply { update(1920, 1080, view.resources.displayMetrics.density) }
+        assertTrue(view.motionTapForTest(l.tiltL.x + 2f, l.tiltL.y + 2f))
+        assertEquals(-1, view.tiltLatchForTest())
+        assertTrue(view.motionTapForTest(l.tiltVial.x + 4f, l.tiltVial.y + 4f))
+        assertEquals(0, view.tiltLatchForTest())
+        assertFalse(game.input.jumpPressed)
+
+        // BUTTON_B on PAUSE resumes instead of abandoning Endless run
+        game.startEndless(seed = 1L)
+        view.onKeyDown(KeyEvent.KEYCODE_ESCAPE, KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_ESCAPE))
+        assertEquals(Screen.PAUSE, game.screen)
+        view.onKeyDown(KeyEvent.KEYCODE_BUTTON_B, KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_BUTTON_B))
+        assertEquals("BUTTON_B on PAUSE must resume instead of abandoning Endless", Screen.PLAY, game.screen)
+    }
 }

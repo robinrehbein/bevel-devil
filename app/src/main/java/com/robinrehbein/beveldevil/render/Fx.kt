@@ -21,13 +21,13 @@ object Fx {
         val span = h + 16
         for (i in 0 until n) {
             val k = Masonry.hash(i, 911)
-            val speed = 7f + (k and 15) * (1f + heat)
+            val speed = 7f + (k and 15).toFloat()
             val rise = (t * speed + (k ushr 4 and 1023)) % span
             val y = h + 8 - rise
             val x = Math.floorMod(k ushr 14, w) + sin(t * (0.7f + (k and 7) * 0.13f) + i) * 3f
             val life = rise / span
             val flicker = if (((t * 9f).toInt() + i) % 5 == 0) 1 else 0
-            val idx = ((1f - life) * 4.2f).toInt() + flicker - (if (life > 0.8f) 1 else 0)
+            val idx = ((1f - life) * 4.2f + heat * 1.1f).toInt() + flicker - (if (life > 0.8f) 1 else 0)
             val c = palette[idx.coerceIn(0, palette.lastIndex)]
             px.rect(x, y, 1, 1, c)
             if (k and 3 == 0 && idx >= 2) px.rect(x, y + 1, 1, 1, palette[(idx - 2).coerceIn(0, palette.lastIndex)])

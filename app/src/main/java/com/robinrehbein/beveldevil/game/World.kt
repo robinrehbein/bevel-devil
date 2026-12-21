@@ -164,7 +164,7 @@ sealed interface Event {
     /** [Action.Hide] took these solid tiles away (their top-left corners, global tiles): they crumble and fall, for the look. */
     data class Crumble(val tiles: List<Pair<Float, Float>>) : Event
     /** [Action.Show] revealed hidden tiles mid-attempt (their top-left corners, global tiles): sparks pop where they appear. */
-    data class Reveal(val tiles: List<Pair<Float, Float>>, val spike: Boolean) : Event
+    data class Reveal(val tiles: List<Pair<Float, Float>>, val spike: Boolean, val dir: Dir = Dir.UP) : Event
     /** A [Action.FakeWin] started: looks exactly like [Won] but grants nothing. */
     data object FakeWon : Event
     /** The fake win is over: Mephi glitches back in. */
@@ -734,8 +734,9 @@ class World(val level: Level, private val past: Trail? = null) {
         when (a) {
             is Action.Fall -> group(a.group).apply { if (mode != GroupMode.FALL) { mode = GroupMode.FALL; vy = 0f } }
             is Action.Show -> group(a.group).apply {
-                if (!visible && ticks > 0 && pieces.isNotEmpty()) {
-                    events += Event.Reveal(pieces.map { it.box.x to it.box.y }, pieces.any { it.spike })
+                if (!visible && ticks > 0 && pieces.any { inView(it.box) }) {
+                    val dir = pieces.firstOrNull { it.spike }?.dir ?: Dir.UP
+                    events += Event.Reveal(pieces.map { it.box.x to it.box.y }, pieces.any { it.spike }, dir)
                 }
                 visible = true
             }
@@ -890,6 +891,7 @@ class World(val level: Level, private val past: Trail? = null) {
     }
 
     private fun inView(b: Beam) = b.laser.x1 > camX && b.laser.x0 < camX + ROOM_COLS
+    private fun inView(b: Box) = b.r > camX && b.x < camX + ROOM_COLS
 
     private fun updateNet(dt: Float) {
         for (g in groups.values) if (g.belt != null) g.beltRun += g.beltSpeed * dt

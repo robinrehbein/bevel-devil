@@ -910,12 +910,21 @@ class UiPainter(px: Pixels) : Painter(px) {
             rect(drawX, by, pw, ph, MINT); rect(drawX, by, pw, 1f, MINT_HI); rect(drawX, by, 1f, ph, MINT_HI)
             rect(drawX, by + ph - 1, pw, 1f, MINT_LO); rect(drawX + pw - 1, by + 1, 1f, ph - 1, MINT_LO); rect(drawX, by, 1f, 1f, WHITE)
             if ((t + 0.4f) % 2.9f < 0.12f) {
-                rect(drawX + 1, by + 3, 2f, 1f, HERO_OUT); rect(drawX + pw - 3, by + 3, 2f, 1f, HERO_OUT)
+                if (pw <= 5f) {
+                    rect(drawX + 1, by + 3, 1f, 1f, HERO_OUT); rect(drawX + 3, by + 3, 1f, 1f, HERO_OUT)
+                } else {
+                    rect(drawX + 1, by + 3, 2f, 1f, HERO_OUT); rect(drawX + pw - 3, by + 3, 2f, 1f, HERO_OUT)
+                }
             } else {
                 val look = if (idling) ((t * 2.5f).toInt() and 1) else if (goingRight) 1 else 0
                 val up = if (airborne && hopF < 0.5f) 0 else 1
-                rect(drawX + 1, by + 2, 2f, 2f, WHITE); rect(drawX + pw - 3, by + 2, 2f, 2f, WHITE)
-                rect(drawX + 1 + look, by + 2 + up, 1f, 1f, DOOR_DARK); rect(drawX + pw - 3 + look, by + 2 + up, 1f, 1f, DOOR_DARK)
+                if (pw <= 5f) {
+                    rect(drawX + 1, by + 2, 1f, 2f, WHITE); rect(drawX + 3, by + 2, 1f, 2f, WHITE)
+                    rect(drawX + 1, by + 2 + up, 1f, 1f, DOOR_DARK); rect(drawX + 3, by + 2 + up, 1f, 1f, DOOR_DARK)
+                } else {
+                    rect(drawX + 1, by + 2, 2f, 2f, WHITE); rect(drawX + pw - 3, by + 2, 2f, 2f, WHITE)
+                    rect(drawX + 1 + look, by + 2 + up, 1f, 1f, DOOR_DARK); rect(drawX + pw - 3 + look, by + 2 + up, 1f, 1f, DOOR_DARK)
+                }
             }
         }
     }

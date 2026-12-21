@@ -336,6 +336,9 @@ class Game(private val progress: Progress, private val audio: Audio, private val
     private var zapAt = -1f
     private var revealSfxAt = -1f
     private var hitstop = 0f
+    private var pendingBurst = false
+    private var burstX = 0f
+    private var burstY = 0f
     /** Set by [releaseInput] so [GameView] cancels lit touch buttons across floor/round transitions on Screen.PLAY. */
     internal var inputReset = false
     /** A rare or legendary card just found for the first time: Mephi shows it off once the bubble is free. */
@@ -605,7 +608,15 @@ class Game(private val progress: Progress, private val audio: Audio, private val
             if (cardBluff && before < BLUFF_FLIP && cardAge >= BLUFF_FLIP) bluffRevealed()
             if (cardAge > CARD_LIFE + (if (cardBluff) BLUFF_FLIP else 0f)) card = null
         }
-        if (hitstop > 0f) hitstop = (hitstop - dt).coerceAtLeast(0f) else updateParticles(dt)
+        if (screen == Screen.PLAY && hitstop > 0f) {
+            hitstop = (hitstop - dt).coerceAtLeast(0f)
+            if (hitstop <= 0f && pendingBurst) {
+                pendingBurst = false
+                burst(burstX, burstY)
+            }
+        } else {
+            updateParticles(dt)
+        }
         if (screen != Screen.PLAY) return
 
         val w = world ?: return
@@ -657,7 +668,7 @@ class Game(private val progress: Progress, private val audio: Audio, private val
     }
 
     private fun handleEvents(w: World) {
-        val playedCard = w.events.any { it is Event.Played }
+        val hasRevealAudio = w.events.any { it is Event.Played || it is Event.Switch || it is Event.Unfaked }
         for (e in w.events) when (e) {
             Event.Jump -> { audio.play(Sound.JUMP); dust(w, 3, 2.5f) }
             Event.Land -> { audio.play(Sound.LAND); dust(w, 5, 4f) }
@@ -680,7 +691,7 @@ class Game(private val progress: Progress, private val audio: Audio, private val
             is Event.Crumble -> debris(e)
             is Event.Reveal -> {
                 revealSparks(e)
-                if (!playedCard && time - revealSfxAt >= 0.12f) {
+                if (!hasRevealAudio && time - revealSfxAt >= 0.12f) {
                     revealSfxAt = time
                     audio.play(Sound.SWITCH)
                 }
@@ -721,7 +732,9 @@ class Game(private val progress: Progress, private val audio: Audio, private val
                 // a fall out of the room still shatters where it can be seen: on the edge it left through
                 val rows = (world?.rows ?: 18).toFloat()
                 val offscreen = e.y > rows - 0.6f || e.y < 0.6f
-                burst(e.x, e.y.coerceIn(0.6f, rows - 0.6f))
+                pendingBurst = true
+                burstX = e.x
+                burstY = e.y.coerceIn(0.6f, rows - 0.6f)
                 if (offscreen) shake = maxOf(shake, 1f)
                 audio.play(Sound.DIE)
                 audio.play(Sound.LAUGH)
@@ -789,12 +802,10 @@ class Game(private val progress: Progress, private val audio: Audio, private val
         val worldNo = endless?.current?.worldNumber ?: Worlds.of(levelIndex).number
         val local = endless?.current?.localLevel ?: Worlds.local(levelIndex)
         return when (worldNo) {
-            2 -> intArrayOf(0xFFBCCAE2.toInt(), 0xFF6B7A94.toInt(), 0xFF333F57.toInt(), 0xFFC8D6E8.toInt())
-            3 -> if (local >= 33) intArrayOf(0xFFCCD6E4.toInt(), 0xFF46516C.toInt(), 0xFF1D212E.toInt(), 0xFFA4B6D0.toInt())
-            else intArrayOf(0xFFE0A84A.toInt(), 0xFF4A5368.toInt(), 0xFF20242F.toInt(), 0xFF9AB4AC.toInt())
-            4 -> if (local >= 33) intArrayOf(0xFFFFFAE6.toInt(), 0xFFE6D6A8.toInt(), 0xFF6B5330.toInt(), 0xFFF2E6C4.toInt())
-            else intArrayOf(0xFFFFF4EE.toInt(), 0xFFD8C6C0.toInt(), 0xFF683644.toInt(), 0xFFE8D0D4.toInt())
-            else -> intArrayOf(0xFFFFD98A.toInt(), 0xFFE6A548.toInt(), 0xFFB8702E.toInt(), 0xFFEADCCB.toInt())
+            2 -> PAL_W2
+            3 -> if (local >= 33) PAL_W3_BIOS else PAL_W3
+            4 -> if (local >= 33) PAL_W4_ZERO else PAL_W4
+            else -> PAL_W1
         }
     }
 
@@ -850,7 +861,18 @@ class Game(private val progress: Progress, private val audio: Audio, private val
                 val s = if (r.spike) 5f + fx.nextFloat() * 6f else 2.5f + fx.nextFloat() * 3.5f
                 if (r.spike) {
                     val col = when ((k + emitted) % 3) { 0 -> 0xFFFFF4EA.toInt(); 1 -> 0xFFFF6A5A.toInt(); else -> 0xFFFFFFFF.toInt() }
-                    particles += Particle(x + 0.5f, y + 0.65f, cos(a) * s, -abs(sin(a)) * s - 2f, 0.22f + fx.nextFloat() * 0.12f, col, size = 1)
+                    val svx = when (r.dir) {
+                        Dir.LEFT -> -abs(cos(a)) * s - 2f
+                        Dir.RIGHT -> abs(cos(a)) * s + 2f
+                        else -> cos(a) * s
+                    }
+                    val svy = when (r.dir) {
+                        Dir.DOWN -> abs(sin(a)) * s + 2f
+                        Dir.UP -> -abs(sin(a)) * s - 2f
+                        else -> sin(a) * s - 1f
+                    }
+                    val sy = when (r.dir) { Dir.DOWN -> y + 0.35f; Dir.UP -> y + 0.65f; else -> y + 0.5f }
+                    particles += Particle(x + 0.5f, sy, svx, svy, 0.22f + fx.nextFloat() * 0.12f, col, size = 1)
                 } else {
                     val col = if ((k + emitted) % 2 == 0) pal[0] else pal[3]
                     particles += Particle(x + 0.5f, y + 0.5f, cos(a) * s, sin(a) * s - 1f, 0.24f + fx.nextFloat() * 0.14f, col, size = if (k % 2 == 0) 2 else 1, dust = k % 2 == 0)
@@ -1002,6 +1024,7 @@ class Game(private val progress: Progress, private val audio: Audio, private val
         zapAt = -1f
         revealSfxAt = -1f
         hitstop = 0f
+        pendingBurst = false
         particles.clear()
         // a rematch round reached before (app closed, back to the level select) is where the level picks up again
         val (cpRound, cpDeaths) = if (sandbox == null) progress.checkpoint(i) else 0 to 0
@@ -1015,6 +1038,7 @@ class Game(private val progress: Progress, private val audio: Audio, private val
         world = World(stage)
         deadTimer = 0f
         hitstop = 0f
+        pendingBurst = false
         card = null
         survivalCheck = -1f
         releaseInput()
@@ -1049,6 +1073,7 @@ class Game(private val progress: Progress, private val audio: Audio, private val
         zapAt = -1f
         revealSfxAt = -1f
         hitstop = 0f
+        pendingBurst = false
         particles.clear()
         round = 0
         deaths = 0
@@ -1060,6 +1085,7 @@ class Game(private val progress: Progress, private val audio: Audio, private val
         world = World(run.current.level)
         deadTimer = 0f
         hitstop = 0f
+        pendingBurst = false
         card = null
         survivalCheck = -1f
         releaseInput()
@@ -1073,6 +1099,7 @@ class Game(private val progress: Progress, private val audio: Audio, private val
         rareFind = null
         deadTimer = 0f
         hitstop = 0f
+        pendingBurst = false
         card = null
         survivalCheck = -1f
         input.jumpPressed = false
@@ -1134,6 +1161,7 @@ class Game(private val progress: Progress, private val audio: Audio, private val
         world = World(stage)
         deadTimer = 0f
         hitstop = 0f
+        pendingBurst = false
         card = null
         survivalCheck = -1f
         particles.clear()
@@ -1161,6 +1189,7 @@ class Game(private val progress: Progress, private val audio: Audio, private val
         world = World(run.current.level)
         deadTimer = 0f
         hitstop = 0f
+        pendingBurst = false
         card = null
         survivalCheck = -1f
         particles.clear()
@@ -1480,6 +1509,12 @@ class Game(private val progress: Progress, private val audio: Audio, private val
         const val REVEAL_MAX = 24
         /** Brief impact freeze on death before chunks disperse (keeps [RESPAWN] unchanged). */
         const val DEATH_HITSTOP = 0.045f
+        private val PAL_W1 = intArrayOf(0xFFFFD98A.toInt(), 0xFFE6A548.toInt(), 0xFFB8702E.toInt(), 0xFFEADCCB.toInt())
+        private val PAL_W2 = intArrayOf(0xFFBCCAE2.toInt(), 0xFF6B7A94.toInt(), 0xFF333F57.toInt(), 0xFFC8D6E8.toInt())
+        private val PAL_W3 = intArrayOf(0xFFE0A84A.toInt(), 0xFF4A5368.toInt(), 0xFF20242F.toInt(), 0xFF9AB4AC.toInt())
+        private val PAL_W3_BIOS = intArrayOf(0xFFCCD6E4.toInt(), 0xFF46516C.toInt(), 0xFF1D212E.toInt(), 0xFFA4B6D0.toInt())
+        private val PAL_W4 = intArrayOf(0xFFFFF4EE.toInt(), 0xFFD8C6C0.toInt(), 0xFF683644.toInt(), 0xFFE8D0D4.toInt())
+        private val PAL_W4_ZERO = intArrayOf(0xFFFFFAE6.toInt(), 0xFFE6D6A8.toInt(), 0xFF6B5330.toInt(), 0xFFF2E6C4.toInt())
         /** Base life of a devil quip; [say] adds reading time, so it hangs about two seconds. */
         const val QUIP_LIFE = 0.4f
         /** Length of the CRT glitch when Mephi plays a card. */

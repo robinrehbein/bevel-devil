@@ -9,6 +9,8 @@ import android.graphics.PorterDuff
 import android.graphics.PorterDuffColorFilter
 import android.graphics.PorterDuffXfermode
 import com.robinrehbein.beveldevil.game.Action
+import com.robinrehbein.beveldevil.game.Blower
+import com.robinrehbein.beveldevil.game.Dir
 import com.robinrehbein.beveldevil.game.Game
 import com.robinrehbein.beveldevil.game.Group
 import com.robinrehbein.beveldevil.game.GroupMode
@@ -825,22 +827,53 @@ class WorldPainter(px: Pixels) : Painter(px) {
         rect(x, y, pw, ph, MINT)
         rect(x, y, pw, 1, MINT_HI); rect(x, y, 1, ph, MINT_HI)
         rect(x, y + ph - 1, pw, 1, MINT_LO); rect(x + pw - 1, y + 1, 1, ph - 1, MINT_LO)
-        val hot = playing && winAge(w) < 0f && w.heaters.values.any { !it.melted && it.standing && it.heat >= Hardware.HOT }
-        val breezy = playing && winAge(w) < 0f && !p.grounded && w.fans.any { it.blows(p.box) }
-        if (breezy) {
-            rect(if (p.facing > 0) x - 2 else x + pw + 1, y + 1 + ((w.time * 18f).toInt() and 3), 1, 2, 0x70E6FAFF)
+        var hot = false
+        if (playing && winAge(w) < 0f && w.heaters.isNotEmpty()) {
+            for (h in w.heaters.values) {
+                if (!h.melted && h.standing && h.heat >= Hardware.HOT) { hot = true; break }
+            }
+        }
+        var gust: Blower? = null
+        if (playing && winAge(w) < 0f && !p.grounded && w.fans.isNotEmpty()) {
+            for (i in 0 until w.fans.size) {
+                val f = w.fans[i]
+                if (f.blows(p.box)) { gust = f; break }
+            }
+        }
+        if (gust != null) {
+            val phase = (w.time * 18f).toInt() and 3
+            val dir = gust.fan.dir
+            val rev = gust.wind < 0f
+            val vertical = dir == Dir.UP || dir == Dir.DOWN
+            if (vertical) {
+                val side = if (p.facing > 0) x - 2 else x + pw + 1
+                rect(side, y + 1 + phase, 1, 2, 0x70E6FAFF)
+            } else {
+                val blowsRight = (dir == Dir.RIGHT) != rev
+                val wx = if (blowsRight) x - 3 else x + pw + 1
+                rect(wx, y + 1 + phase, 2, 1, 0x70E6FAFF)
+            }
         }
         if (pw > 4 && ph > 4) {
             if (ph > 5) rect(x, y, 1, 1, WHITE)
             val ey = if (flip) y + ph - 4 else y + 2
             val ex = x
             if (!hot && playing && (w.time + 1.3f) % 3.4f < 0.12f) {
-                rect(ex + 1, ey + 1, 2, 1, HERO_OUT); rect(ex + pw - 3, ey + 1, 2, 1, HERO_OUT)
+                if (pw <= 5) {
+                    rect(ex + 1, ey + 1, 1, 1, HERO_OUT); rect(ex + 3, ey + 1, 1, 1, HERO_OUT)
+                } else {
+                    rect(ex + 1, ey + 1, 2, 1, HERO_OUT); rect(ex + pw - 3, ey + 1, 2, 1, HERO_OUT)
+                }
             } else {
                 val look = if (hot) ((w.time * 16f).toInt() and 1) else if (p.facing > 0) 1 else 0
                 val up = if (flip) (if (p.vy > 5f) 1 else 0) else (if (p.vy < -5f) 0 else 1)
-                rect(ex + 1, ey, 2, 2, WHITE); rect(ex + pw - 3, ey, 2, 2, WHITE)
-                rect(ex + 1 + look, ey + up, 1, 1, DOOR_DARK); rect(ex + pw - 3 + look, ey + up, 1, 1, DOOR_DARK)
+                if (pw <= 5) {
+                    rect(ex + 1, ey, 1, 2, WHITE); rect(ex + 3, ey, 1, 2, WHITE)
+                    rect(ex + 1, ey + up, 1, 1, DOOR_DARK); rect(ex + 3, ey + up, 1, 1, DOOR_DARK)
+                } else {
+                    rect(ex + 1, ey, 2, 2, WHITE); rect(ex + pw - 3, ey, 2, 2, WHITE)
+                    rect(ex + 1 + look, ey + up, 1, 1, DOOR_DARK); rect(ex + pw - 3 + look, ey + up, 1, 1, DOOR_DARK)
+                }
             }
         }
         if (hot && ((w.time * 24f).toInt() and 1 == 0)) {
@@ -860,9 +893,9 @@ class WorldPainter(px: Pixels) : Painter(px) {
         val cx = b.cx * TS
         val cy = b.cy.coerceIn(0.6f, w.rows - 0.6f) * TS
         val by = (b.y.coerceIn(0.2f, w.rows - 1.0f)) * TS
-        if (a < 0.055f) rect(b.x * TS - 1, by - 1, b.w * TS + 2, b.h * TS + 2, WHITE)
-        if (a in 0.055f..0.36f) {
-            val fa = a - 0.045f
+        if (a < Game.DEATH_HITSTOP) rect(b.x * TS - 1, by - 1, b.w * TS + 2, b.h * TS + 2, WHITE)
+        else if (a < 0.36f) {
+            val fa = a - Game.DEATH_HITSTOP
             val r = 3f + fa * 58f
             for (i in 0 until 20) {
                 if (fa > 0.17f && i % 2 == 1) continue
@@ -918,7 +951,7 @@ class WorldPainter(px: Pixels) : Painter(px) {
                         s >= 4 -> rect(x - 1, y - 1, 3f, 3f, p.color)
                         s == 3 -> { rect(x - 1, y, 3f, 1f, p.color); rect(x, y - 1, 1f, 3f, p.color) }
                         s == 2 -> rect(x, y, 2f, 1f, p.color)
-                        s == 1 -> rect(x, y, 1f, 1f, BONE_LO)
+                        s == 1 -> rect(x, y, 1f, 1f, p.color)
                     }
                 }
                 p.size >= 3 -> { rect(x - 1, y - 1, 4f, 4f, HERO_OUT); rect(x, y, 2f, 2f, p.color) }

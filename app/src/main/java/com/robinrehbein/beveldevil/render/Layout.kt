@@ -73,10 +73,11 @@ class Layout {
     var tiltL = Hit(96, 129, 15, 11); private set
     var tiltR = Hit(145, 129, 15, 11); private set
     var shakeBtn = Hit(165, 129, 15, 11); private set
+    private var shakeSolo = Hit(120, 129, 15, 11)
     val controls = ControlLayout()
 
     /** Where the shake button sits: right of the tilt row, or centered when the level has no tilt. */
-    fun shakeHit(tilt: Boolean) = if (tilt) shakeBtn else Hit(fx + Ui.W / 2 - 8, shakeBtn.y, shakeBtn.w, shakeBtn.h)
+    fun shakeHit(tilt: Boolean) = if (tilt) shakeBtn else shakeSolo
 
     /** [w]×[h] surface in screen px, [density] px per dp, cutout insets in screen px. */
     fun update(w: Int, h: Int, density: Float, cutL: Int = 0, cutT: Int = 0, cutR: Int = 0, cutB: Int = 0) {
@@ -123,6 +124,7 @@ class Layout {
         tiltL = Hit(tiltVial.x - 17, my, 15, 11)
         tiltR = Hit(tiltVial.x + tiltVial.w + 2, my, 15, 11)
         shakeBtn = Hit(tiltR.x + tiltR.w + 5, my, 15, 11)
+        shakeSolo = Hit(fx + Ui.W / 2 - 8, my, 15, 11)
         placeControls(density, cutL, cutR, cutB)
         if (hud == HudMode.SIDE) {
             val top = frame.y + frame.h + 6

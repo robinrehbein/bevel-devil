@@ -67,7 +67,7 @@ class MotionPainter(px: Pixels) : Painter(px) {
         box(h, if (on) RED_BTN else PLUM, if (on) RED_BTN_HI else PLUM_HI)
         val cx = h.x + h.w / 2
         val cy = h.y + h.h / 2
-        for (i in -4..4) rect(cx + i, cy + 1 + (i * dir * 0.5f).roundToInt(), 1, 2, if (on) WHITE else CREAM)
+        for (i in -4..4) rect(cx + i, cy + 1 + (i * dir) / 2, 1, 2, if (on) WHITE else CREAM)
         // the ball has rolled to the low end
         val bx = cx + dir * 3
         rect(bx - 1, cy - 1 + (3 * dir * dir * 0.5f).roundToInt() - 1, 3, 3, if (on) GOLD_HI else MINT)

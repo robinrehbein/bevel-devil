@@ -82,7 +82,8 @@ class GameView(context: Context, private val game: Game) : SurfaceView(context),
     private val sensors = context.getSystemService(Context.SENSOR_SERVICE) as? SensorManager
     private val gravitySensor = sensors?.getDefaultSensor(Sensor.TYPE_GRAVITY)
     private val accelSensor = sensors?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
-    private val hasMotion = accelSensor != null || gravitySensor != null
+    private val hasTiltSensor = accelSensor != null || gravitySensor != null
+    private val hasShakeSensor = accelSensor != null
     @Volatile private var listening = false
     @Volatile private var sensorTilt = 0f
     @Volatile private var shook = false
@@ -117,6 +118,10 @@ class GameView(context: Context, private val game: Game) : SurfaceView(context),
                     game.tap(Ui.hudPause.x + 1f, Ui.hudPause.y + 1f)
                     if (game.screen != Screen.PLAY) touch.cancel()
                 }
+                NodeAction.TiltLeft -> controls.tiltLatch = if (controls.tiltLatch == -1) 0 else -1
+                NodeAction.TiltCenter -> controls.tiltLatch = 0
+                NodeAction.TiltRight -> controls.tiltLatch = if (controls.tiltLatch == 1) 0 else 1
+                NodeAction.Shake -> game.input.shake = true
                 NodeAction.Privacy -> post(::openPrivacy)
             }
             applyInput()
@@ -261,8 +266,9 @@ class GameView(context: Context, private val game: Game) : SurfaceView(context),
         val active = game.screen == Screen.PLAY && level != null && level.usesMotion
         val c = controls
         if (w !== motionWorld) { motionWorld = w; c.tiltLatch = 0 }
-        val sensor = active && game.tiltSensor && hasMotion
-        c.motionButtons = active && !sensor
+        val sensor = active && game.tiltSensor && ((level.usesTilt && hasTiltSensor) || (level.usesShake && hasShakeSensor))
+        val needButtons = active && (!game.tiltSensor || (level.usesTilt && !hasTiltSensor) || (level.usesShake && !hasShakeSensor))
+        c.motionButtons = needButtons
         val keys = (if (keyTiltR) 1f else 0f) - (if (keyTiltL) 1f else 0f)
         game.input.tilt = when {
             !active -> 0f
@@ -274,14 +280,19 @@ class GameView(context: Context, private val game: Game) : SurfaceView(context),
         return sensor
     }
 
-    /** A tap on the on-screen tilt/shake buttons; true if it hit one. */
+    /** A tap on the on-screen tilt/shake buttons (or passive HUD indicators); true if consumed. */
     private fun motionTap(lx: Float, ly: Float): Boolean {
         val c = controls
         val level = game.world?.level ?: return false
-        if (!c.motionButtons) return false
+        if (!level.usesMotion) return false
         fun near(h: Hit) = lx >= h.x - 3 && lx < h.x + h.w + 3 && ly >= h.y - 4 && ly < h.y + h.h + 4
+        if (!c.motionButtons) {
+            return (level.usesTilt && (near(layout.tiltVial) || near(layout.tiltL))) ||
+                (level.usesShake && near(layout.shakeHit(level.usesTilt)))
+        }
         when {
             level.usesTilt && near(layout.tiltL) -> c.tiltLatch = if (c.tiltLatch == -1) 0 else -1
+            level.usesTilt && near(layout.tiltVial) -> c.tiltLatch = 0
             level.usesTilt && near(layout.tiltR) -> c.tiltLatch = if (c.tiltLatch == 1) 0 else 1
             level.usesShake && near(layout.shakeHit(level.usesTilt)) -> game.input.shake = true
             else -> return false
@@ -447,6 +458,15 @@ class GameView(context: Context, private val game: Game) : SurfaceView(context),
         }
     }
 
+    internal fun setMotionButtonsForTest(on: Boolean) = synchronized(lock) { controls.motionButtons = on }
+    internal fun tiltLatchForTest(): Int = synchronized(lock) { controls.tiltLatch }
+    internal fun motionTapForTest(lx: Float, ly: Float): Boolean = synchronized(lock) { motionTap(lx, ly) }
+
+    private fun confirmFromPause() {
+        game.confirm()
+        if (game.screen == Screen.PLAY && axisDir != 0) axisLatched = true
+    }
+
     private fun applyInput() {
         if (touch.jumpPressed) {
             touch.jumpPressed = false
@@ -534,7 +554,9 @@ class GameView(context: Context, private val game: Game) : SurfaceView(context),
                     if (down && first) game.input.jumpPressed = true
                 } else {
                     if (!down) keyJump = false
-                    if (down && first && (code == KeyEvent.KEYCODE_SPACE || code == KeyEvent.KEYCODE_BUTTON_A)) game.confirm()
+                    if (down && first && (code == KeyEvent.KEYCODE_SPACE || code == KeyEvent.KEYCODE_BUTTON_A)) {
+                        if (game.screen == Screen.PAUSE) confirmFromPause() else game.confirm()
+                    }
                 }
             }
             KeyEvent.KEYCODE_Q, KeyEvent.KEYCODE_BUTTON_L1 -> {
@@ -551,10 +573,10 @@ class GameView(context: Context, private val game: Game) : SurfaceView(context),
                 if (game.screen == Screen.PLAY) {
                     game.back()
                     if (game.screen != Screen.PLAY) { resetPlayInput(); return@synchronized true }
-                } else if (game.screen == Screen.PAUSE) game.confirm()
+                } else if (game.screen == Screen.PAUSE) confirmFromPause()
             }
             KeyEvent.KEYCODE_ESCAPE -> if (down && first) {
-                if (game.screen == Screen.PAUSE) game.confirm()
+                if (game.screen == Screen.PAUSE) confirmFromPause()
                 else if (game.screen != Screen.TITLE) {
                     val wasPlay = game.screen == Screen.PLAY
                     game.back()
@@ -562,12 +584,15 @@ class GameView(context: Context, private val game: Game) : SurfaceView(context),
                 }
             }
             KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_DPAD_CENTER -> if (down && first && game.screen != Screen.PLAY) {
-                game.confirm()
+                if (game.screen == Screen.PAUSE) confirmFromPause() else game.confirm()
             }
-            KeyEvent.KEYCODE_BUTTON_B -> if (down && first && game.screen != Screen.TITLE) {
-                val wasPlay = game.screen == Screen.PLAY
-                game.back()
-                if (wasPlay && game.screen != Screen.PLAY) { resetPlayInput(); return@synchronized true }
+            KeyEvent.KEYCODE_BUTTON_B -> if (down && first) {
+                if (game.screen == Screen.PAUSE) confirmFromPause()
+                else if (game.screen != Screen.TITLE) {
+                    val wasPlay = game.screen == Screen.PLAY
+                    game.back()
+                    if (wasPlay && game.screen != Screen.PLAY) { resetPlayInput(); return@synchronized true }
+                }
             }
             else -> return false
         }

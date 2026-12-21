@@ -178,12 +178,14 @@ class AdsBilling(private val activity: Activity, private val progress: Progress)
         billing.startConnection(object : BillingClientStateListener {
             override fun onBillingSetupFinished(result: BillingResult) {
                 billingConnecting = false
-                if (result.responseCode != BillingClient.BillingResponseCode.OK) return
+                if (destroyed || result.responseCode != BillingClient.BillingResponseCode.OK) return
                 queryProduct()
                 queryPurchases()
             }
 
-            override fun onBillingServiceDisconnected() {}
+            override fun onBillingServiceDisconnected() {
+                billingConnecting = false
+            }
         })
     }
 

@@ -185,8 +185,6 @@ class TwistPainter(px: Pixels, private val ui: UiPainter) : Painter(px) {
                     System.arraycopy(src, sy * PW, out, b, PW)
                 }
             }
-        } else if (turn == 0f) {
-            System.arraycopy(src, 0, out, 0, n)
         }
         px.lo.setPixels(out, 0, PW, l.fx, l.fy, PW, PH)
     }

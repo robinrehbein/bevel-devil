@@ -395,5 +395,48 @@ class ThemeVisualTest {
         assertEquals("pit-edge death flash must draw white pixels at room bottom", 0xFFFFFFFF.toInt(), px.lo.getPixel(l.fx + (w.player.box.cx * TS).toInt(), l.fy + PH - 3))
         px.lo.eraseColor(0)
         wp.draw(w, 1.12f, 0f, emptyList(), l, Themes.HELL)
+
+        // Pick an ember present at base count (heat=0), then confirm it moved strictly upward even when heat jumps/changes
+        px.resize(256, 144)
+        px.lo.eraseColor(0)
+        Fx.embers(px, 256, 144, 120f, 0.0f)
+        val probe = (0 until 256).firstNotNullOf { x ->
+            val y = (40..100).firstOrNull { py -> px.lo.getPixel(x, py) != 0 && px.lo.getPixel(x, py - 1) == 0 && px.lo.getPixel(x, py - 2) == 0 }
+            y?.let { x to it }
+        }
+        px.lo.eraseColor(0)
+        Fx.embers(px, 256, 144, 120.25f, 1.0f)
+        val (px0, py0) = probe
+        val movedUp = ((py0 - 12)..(py0 - 1)).any { ny -> ((px0 - 3)..(px0 + 3)).any { nx -> nx in 0 until 256 && ny in 0 until 144 && px.lo.getPixel(nx, ny) != 0 } }
+        assertTrue("ember at ($px0,$py0) must move upward across heat change", movedUp)
+
+        val decoy = Icons.card(Card.DECOY)
+        val red = 0xFFE2344E.toInt()
+        assertEquals(red, decoy.getPixel(8, 6))
+        assertEquals(red, decoy.getPixel(4, 10))
+        assertEquals(red, decoy.getPixel(2, 12))
+        val ink = 0xFF2A0710.toInt()
+        assertTrue("DEVIL_SAW must carry dark outline contrast", (0..15).any { x -> (0..15).any { y -> Icons.card(Card.DEVIL_SAW).getPixel(x, y) == ink } })
+        assertTrue("SPIKE_SEED must carry dark outline contrast", (0..15).any { x -> (0..15).any { y -> Icons.card(Card.SPIKE_SEED).getPixel(x, y) == ink } })
+
+        // size=1 dust particle preserves cyan color instead of BONE_LO
+        px.resize(PW, PH)
+        px.lo.eraseColor(0)
+        val drawParticles = WorldPainter::class.java.getDeclaredMethod("drawParticles", List::class.java).apply { isAccessible = true }
+        val cyan = 0xFF68E8FF.toInt()
+        drawParticles.invoke(wp, listOf(com.robinrehbein.beveldevil.game.Particle(4f, 4f, 0f, 0f, 0.3f, cyan, size = 1, dust = true)))
+        assertEquals("warp/flip dust particle must preserve cyan color", cyan, px.lo.getPixel(32, 32))
+
+        // pw=5 stretched player preserves 1 px mint bridge between separated eyes
+        World::class.java.getDeclaredField("state").apply { isAccessible = true }.set(w, WorldState.PLAYING)
+        World::class.java.getDeclaredField("spawnTime").apply { isAccessible = true }.setFloat(w, -1f)
+        w.player.box.x = 6f; w.player.box.y = 10f; w.player.squash = 1.3f; w.player.grounded = false
+        px.lo.eraseColor(0)
+        val drawPlayer = WorldPainter::class.java.getDeclaredMethod("drawPlayer", World::class.java).apply { isAccessible = true }
+        drawPlayer.invoke(wp, w)
+        val ex = Math.round(w.player.box.cx * TS - 5 / 2f)
+        val ey = Math.round(w.player.box.b * TS) - Math.round(7f * 1.3f) + 2
+        val bridge = px.lo.getPixel(ex + 2, ey)
+        assertTrue("pw=5 stretched eyes must stay separated by mint bridge, got 0x${Integer.toHexString(bridge)} at (${ex + 2}, $ey)", bridge == MINT || bridge == MINT_HI)
     }
 }

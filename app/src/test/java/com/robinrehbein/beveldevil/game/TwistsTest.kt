@@ -325,20 +325,45 @@ class TwistsTest {
         assertTrue("expected jump dust particles in World 2", dustColors.isNotEmpty())
         assertFalse("World 2 dust must not use hardcoded Hell sand", 0xFFEADCCB.toInt() in dustColors)
 
-        // Death hitstop holds particle positions frozen during DEATH_HITSTOP
+        // Death hitstop defers burst() until DEATH_HITSTOP finishes, keeping white flash unobstructed
         gW2.particles.clear()
         val w2 = gW2.world!!
         w2.player.box.y = w2.rows + 6f
         var guard = 0
         while (w2.state != WorldState.DEAD && guard++ < 120) gW2.update(DT)
         assertEquals(WorldState.DEAD, w2.state)
-        val snapX = gW2.particles.map { it.x }
+        assertTrue("burst() must be deferred during death hitstop", gW2.particles.isEmpty())
+        gW2.run(0.06f)
+        assertTrue("burst() chunks must spawn once death hitstop completes", gW2.particles.isNotEmpty())
         val snapY = gW2.particles.map { it.y }
-        gW2.update(0.02f)
-        assertEquals("particles must freeze during death hitstop", snapX, gW2.particles.map { it.x })
-        assertEquals("particles must freeze during death hitstop", snapY, gW2.particles.map { it.y })
         gW2.run(0.08f)
         assertFalse("particles must move after hitstop ends", snapY == gW2.particles.map { it.y })
+
+        // Dir.DOWN stalactite reveal emits downward sparks; Event.Switch suppresses reveal SWITCH SFX
+        val downLevel = Level(
+            T("Down", "Unten"),
+            T(".", "."),
+            legend = mapOf('V' to Glyph(spike = true, dir = Dir.DOWN, hidden = true), 'W' to Glyph(spike = true, hidden = true)),
+            start = listOf(Action.Circuit('a', on = true), Action.Pad('1', at = 3 to 14, circuits = "a", mode = PadMode.TOGGLE)),
+            traps = listOf(
+                trap(Trigger.After(0.1f), Action.Show('V')),
+                trap(Trigger.Pressed('1'), Action.Show('W')),
+            ),
+        ) {
+            border(); floor(); put(2, 14, 'P'); put(29, 14, 'D')
+            put(10, 2, 'V'); put(12, 14, 'W'); put(20, 10, 'a')
+        }
+        sounds.clear()
+        val gd = Game(Prog(), spy)
+        gd.sandbox = downLevel
+        gd.startLevel(0)
+        gd.run(0.05f) // let spawn landing settle
+        gd.particles.clear()
+        sounds.clear()
+        gd.run(0.10f)
+        val spikeSparks = gd.particles.filter { !it.dust }
+        assertTrue("Dir.DOWN reveal sparks must jet downward", spikeSparks.isNotEmpty() && spikeSparks.all { it.vy > 0f })
+        assertEquals(1, sounds.count { it == Sound.SWITCH })
     }
 
     @Test
