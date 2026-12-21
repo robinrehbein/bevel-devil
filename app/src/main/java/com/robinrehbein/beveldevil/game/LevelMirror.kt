@@ -16,6 +16,42 @@ private fun Dir.mirrored(): Dir = when (this) {
     Dir.DOWN -> Dir.DOWN
 }
 
+private val EN_DIR = Regex("\\b(left|right)\\b", RegexOption.IGNORE_CASE)
+private val DE_DIR = Regex("\\b(links|rechts)\\b", RegexOption.IGNORE_CASE)
+private val EN_WORD = Regex("[a-zA-Z]+")
+private val EN_RIGHT_IDIOMS = setOf(
+    "after", "away", "before", "behind", "below", "above", "under", "over",
+    "into", "in", "next", "now", "here", "there", "entry", "one", "way",
+    "spot", "time", "moment", "order", "out",
+)
+private val EN_LEFT_PREV_IDIOMS = setOf(
+    "is", "are", "was", "were", "have", "has", "had", "nothing", "none", "still",
+)
+private val EN_LEFT_NEXT_IDIOMS = setOf("behind", "over", "out", "off")
+
+private fun swapCase(word: String, replacement: String): String = when {
+    word.all { it.isUpperCase() } -> replacement.uppercase()
+    word[0].isUpperCase() -> replacement.replaceFirstChar { it.uppercase() }
+    else -> replacement
+}
+
+private fun mirrorEn(s: String): String = EN_DIR.replace(s) { m ->
+    val word = m.value
+    val lower = word.lowercase()
+    val prev = EN_WORD.findAll(s.substring(0, m.range.first)).lastOrNull()?.value?.lowercase()
+    val next = EN_WORD.find(s, m.range.last + 1)?.value?.lowercase()
+    if (lower == "right" && next in EN_RIGHT_IDIOMS) return@replace word
+    if (lower == "left" && (prev in EN_LEFT_PREV_IDIOMS || next in EN_LEFT_NEXT_IDIOMS)) return@replace word
+    swapCase(word, if (lower == "left") "right" else "left")
+}
+
+private fun mirrorDe(s: String): String = DE_DIR.replace(s) { m ->
+    val word = m.value
+    swapCase(word, if (word.lowercase() == "links") "rechts" else "links")
+}
+
+private fun mirrorHint(t: T): T = T(mirrorEn(t.en), mirrorDe(t.de))
+
 private fun Glyph.mirrored(): Glyph = copy(dir = dir.mirrored())
 
 private fun Trigger.mirrored(cols: Int): Trigger {
@@ -124,7 +160,7 @@ fun Level.mirrored(): Level {
             traps = r.traps.map { it.mirrored(c) },
             start = r.start?.map { it.mirrored(c) },
             legend = r.legend.mapValues { (_, g) -> g.mirrored() },
-            hint = r.hint,
+            hint = r.hint?.let(::mirrorHint),
         ) {
             for (y in rGrid.indices) {
                 for (x in rGrid[y].indices) {
@@ -140,7 +176,7 @@ fun Level.mirrored(): Level {
         traps = traps.map { it.mirrored(c) },
         start = start.map { it.mirrored(c) },
         rematch = mirroredRematch,
-        hint = hint,
+        hint = hint?.let(::mirrorHint),
         rooms = rooms,
     ) {
         for (y in srcGrid.indices) {
@@ -164,7 +200,9 @@ private fun Action.tempoScaled(factor: Float, inv: Float): Action = when (this) 
     is Action.Move -> copy(speed = speed * factor)
     is Action.DoorTo -> copy(speed = speed * factor)
     is Action.Saw -> copy(vx = vx * factor, vy = vy * factor)
-    is Action.Chase -> copy(speed = speed * factor)
+    is Action.Chase -> copy(
+        speed = if (speed < Physics.RUN) minOf(speed * factor, maxOf(speed, Physics.RUN - 0.8f)) else speed * factor,
+    )
     is Action.Blink -> copy(
         on = scaleWindow(on, inv, 0.35f),
         off = scaleWindow(off, inv, 0.35f),
@@ -232,7 +270,7 @@ fun Level.tempoScaled(factor: Float): Level {
             traps = r.traps.map { it.tempoScaled(factor, inv) },
             start = r.start?.map { it.tempoScaled(factor, inv) },
             legend = r.legend,
-            hint = r.hint,
+            hint = r.hint?.let(::mirrorHint),
         ) {
             for (y in rGrid.indices) {
                 for (x in rGrid[y].indices) grid[y][x] = rGrid[y][x]
@@ -246,7 +284,7 @@ fun Level.tempoScaled(factor: Float): Level {
         traps = traps.map { it.tempoScaled(factor, inv) },
         start = start.map { it.tempoScaled(factor, inv) },
         rematch = scaledRematch,
-        hint = hint,
+        hint = hint?.let(::mirrorHint),
         rooms = rooms,
     ) {
         for (y in srcGrid.indices) {

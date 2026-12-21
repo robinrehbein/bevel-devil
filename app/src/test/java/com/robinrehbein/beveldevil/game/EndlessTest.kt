@@ -46,6 +46,7 @@ class EndlessTest {
                 }
                 is TemplateStep.WaitPowered -> waitPowered(step.id)
                 is TemplateStep.WaitSawAbove -> waitFor { w -> w.saws.isNotEmpty() && w.saws.all { it.y <= step.maxY } }
+                is TemplateStep.WaitCooled -> waitCooled(step.group)
             }
         }
     }
@@ -827,5 +828,86 @@ class EndlessTest {
         cg.stepFor(Game.CLEAR_ANYWHERE + 0.1f)
         cg.tap(10f, 10f)
         assertEquals(Screen.PLAY, cg.screen)
+    }
+
+    @Test
+    fun audit11EndlessCraftTurboChaseCapMirrorHintsFlipDurationFloorRampAndWorldBluff() {
+        // 1. Action.Chase capped <= Physics.RUN - 0.8f under TURBO, and 4-47 (Chase + Belt) rejected
+        val chaseLvl = Level(
+            T("Chase", "Jagt"),
+            T(".", "."),
+            traps = listOf(trap(Trigger.PastX(5f), Action.Chase('W', 7.5f, left = 0f, right = 20f))),
+        ) {
+            border(); floor(); fill(2..3, 12..14, 'W'); put(4, 14, 'P'); put(28, 14, 'D')
+        }
+        val scaledChase = chaseLvl.tempoScaled(1.22f).traps.single().actions.single() as Action.Chase
+        assertTrue("scaled chase ${scaledChase.speed} exceeds safe cap", scaledChase.speed <= Physics.RUN - 0.8f + 1e-4f)
+
+        val isEligible = EndlessRun::class.java.getDeclaredMethod("isMutatorEligible", EndlessMutator::class.java, Level::class.java).apply { isAccessible = true }
+        val probeRun = EndlessRun(seed = 1L)
+        assertFalse("4-47 Chase+Belt must not get TURBO", isEligible.invoke(probeRun, EndlessMutator.TURBO, World4.levels[46]) as Boolean)
+
+        // 2. Idiom-safe directional hint mirroring across EN & DE
+        val sw = EndlessTemplates.twoFloorSwitchback(Random(1L)).level.mirrored()
+        assertEquals("Climb the left wall, then watch the ceiling.", sw.hint!!.en)
+        assertEquals("Links hoch, dann auf die Decke achten.", sw.hint!!.de)
+        val stair = EndlessTemplates.sawStaircase(Random(1L)).level.mirrored()
+        assertEquals("Climb left, then hop the gaps and saws going right.", stair.hint!!.en)
+        assertEquals("Links hoch, dann rechts über Lücke und Sägen.", stair.hint!!.de)
+        val l410 = World4.levels[9].mirrored()
+        assertTrue("expected swapped direction in 4-10 hint: ${l410.hint!!.en}", l410.hint!!.en.contains("hold right to move left", ignoreCase = true))
+        val idiomLvl = Level(
+            T("Idioms", "Idiome"),
+            T(".", "."),
+            hint = T("The right entry is right before the right one, right after you are left with the left wall.", "Die linke Tür, dann rechts."),
+        ) {
+            border(); floor(); put(3, 14, 'P'); put(28, 14, 'D')
+        }.mirrored()
+        assertEquals("The right entry is right before the right one, right after you are left with the right wall.", idiomLvl.hint!!.en)
+        assertEquals("Die linke Tür, dann links.", idiomLvl.hint!!.de)
+        assertFalse(EndlessMutator.MIRROR.desc.en.contains("right to left", ignoreCase = true))
+
+        // 3. Full-floor FLIP (>= 900f) and excluded for Action.Swap / Action.FakeWin
+        val swapLvl = Level(T("S", "S"), T(".", "."), traps = listOf(trap(Trigger.PastX(5f), Action.Swap(true)))) {
+            border(); floor(); put(3, 14, 'P'); put(28, 14, 'D')
+        }
+        val fakeLvl = Level(T("F", "F"), T(".", "."), traps = listOf(trap(Trigger.AtDoor, Action.FakeWin(FakeEnd.CLEAR, null)))) {
+            border(); floor(); put(3, 14, 'P'); put(28, 14, 'D')
+        }
+        assertFalse("Swap level must not get FLIP", isEligible.invoke(probeRun, EndlessMutator.FLIP, swapLvl) as Boolean)
+        assertFalse("FakeWin level must not get FLIP", isEligible.invoke(probeRun, EndlessMutator.FLIP, fakeLvl) as Boolean)
+
+        // 4. Heatsink template has real Heatsink, PCB_BLUE template has localLevel == 33, unique Switchback name
+        val hs = EndlessTemplates.heatsinkDash(Random(1L)).level
+        assertTrue("heatsinkDash must contain Action.Heatsink", hs.start.any { it is Action.Heatsink })
+        assertEquals(33, EndlessTemplates.thermalRelayBridge(Random(1L)).localLevel)
+        val campaignNames = Levels.all.map { it.name.en }.toSet()
+        assertFalse("twoFloorSwitchback EN name must not duplicate campaign level", EndlessTemplates.twoFloorSwitchback(Random(1L)).level.name.en in campaignNames)
+
+        // 5. Floor-tier ramp, FLIP duration, and world-scoped BLUFF cards across 30 seeds
+        val w1Cards = setOf(Card.COLLAPSE, Card.SPIKE_SEED, Card.SHY_DOOR, Card.HEADBUTT, Card.DEVIL_SAW, Card.CRUMBLE)
+        var sawFlip = false
+        var sawBluffW1 = false
+        for (seed in 1L..30L) {
+            val r = EndlessRun(seed)
+            for (f in 1..18) {
+                val st = r.current
+                if (f <= 3) assertTrue("floor $f seed $seed got W${st.worldNumber}", st.worldNumber <= 2)
+                if (f <= 6) assertTrue("floor $f seed $seed got W${st.worldNumber}", st.worldNumber <= 3)
+                if (st.mutator == EndlessMutator.FLIP) {
+                    val fl = st.level.traps.flatMap { it.actions }.filterIsInstance<Action.Flip>().single()
+                    assertTrue("FLIP duration ${fl.seconds} should span entire floor", fl.seconds >= 900f)
+                    sawFlip = true
+                }
+                if (st.mutator == EndlessMutator.BLUFF && st.worldNumber == 1) {
+                    val b = st.level.traps.flatMap { it.actions }.filterIsInstance<Action.Bluff>().last()
+                    assertTrue("W1 BLUFF dealt non-W1 card ${b.card}", b.card in w1Cards)
+                    sawBluffW1 = true
+                }
+                r.onClear()
+            }
+        }
+        assertTrue("expected to sample FLIP mutator", sawFlip)
+        assertTrue("expected to sample W1 BLUFF mutator", sawBluffW1)
     }
 }

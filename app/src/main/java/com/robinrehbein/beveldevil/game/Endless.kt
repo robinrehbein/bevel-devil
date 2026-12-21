@@ -13,7 +13,7 @@ enum class EndlessMutator(val title: T, val badge: T, val desc: T) {
     MIRROR(
         T("Mirrored", "Gespiegelt"),
         T("MIRROR", "SPIEGEL"),
-        T("Room runs right to left.", "Der Raum läuft von rechts nach links."),
+        T("Room is horizontally mirrored.", "Der Raum ist horizontal gespiegelt."),
     ),
     TURBO(
         T("Turbo", "Turbo"),
@@ -69,6 +69,7 @@ sealed interface TemplateStep {
     data class WaitUntilSawAway(val minDist: Float) : TemplateStep
     data class WaitPowered(val id: Char) : TemplateStep
     data class WaitSawAbove(val maxY: Float) : TemplateStep
+    data class WaitCooled(val group: Char) : TemplateStep
 }
 
 /** Result of instantiating one parameterized [EndlessTemplates] generator. */
@@ -199,7 +200,7 @@ object EndlessTemplates {
         val cUpper = rng.nextInt(8, 10)
 
         val level = Level(
-            name = T("Switchback", "Kehrtwende"),
+            name = T("Upper Switchback", "Kehrtwende"),
             intro = T("Upstairs is shorter. Allegedly.", "Obenrum ist kürzer. Angeblich."),
             hint = T("Climb the right wall, then watch the ceiling.", "Rechts hoch, dann auf die Decke achten."),
             traps = listOf(
@@ -493,7 +494,7 @@ object EndlessTemplates {
             TemplateStep.HopR(p2 - 1.1f, 0.36f),
             TemplateStep.RightTo(dx + 1.1f),
         )
-        return TemplateResult(level, worldNumber = 3, steps = steps)
+        return TemplateResult(level, worldNumber = 3, steps = steps, localLevel = 33)
     }
 
     fun packetLoop(rng: Random): TemplateResult {
@@ -547,43 +548,42 @@ object EndlessTemplates {
     }
 
     fun heatsinkDash(rng: Random): TemplateResult {
-        val sx = rng.nextInt(2, 4)
+        val sx = 2
         val dx = 29
         val p1 = rng.nextInt(4, 6)
         val padX = p1 + 4
         val wallX = padX + 3
         val bX = wallX + 2
-        val hX = bX + 4
-        val cX = hX + 4
-        val p2 = cX + 3
+        val kX = bX + 3
+        val hX = kX + 2
+        val p2 = hX + 6
 
         val level = Level(
             name = T("Thermal Sprint", "Hitzesprint"),
-            intro = T("Flip the breaker. Outrun the melt.", "Schalter umlegen. Hitze meiden."),
-            hint = T("Hit the pad to cut the trace and power the rail, then bait the slab.", "Schalter treten, über Schiene und Hitze, dann Block locken."),
+            intro = T("Flip the breaker. Chill the floor.", "Schalter umlegen. Boden kühlen."),
+            hint = T("Hit the pad to cut the trace and power the rail, cool the hot floor on the heatsink, then hop the exit pit.", "Schalter treten für Wand und Schiene, am Kühlkörper die heiße Platte kühlen, dann über die letzte Grube."),
             legend = mapOf('T' to Glyph(spike = true)),
             start = listOf(
                 Action.Circuit('T', on = true),
                 Action.Circuit('a', on = false),
                 Action.Pad('1', at = padX to 14, circuits = "Ta", mode = PadMode.TOGGLE),
-                Action.Heat('h', rise = 1.2f),
+                Action.Heat('h', rise = 1.6f, cool = 6f),
+                Action.Heatsink('k', cools = "h"),
             ),
             traps = listOf(
                 trap(Trigger.PastX(p1 - 1.5f), Action.Play(Card.COLLAPSE), Action.Fall('p')),
-                trap(Trigger.PastX(hX - 2.0f), Action.Play(Card.OVERCLOCKED), Action.HeatSpike('h', 1.0f)),
-                trap(Trigger.PastX(cX - 3.6f), Action.Play(Card.HEADBUTT), Action.Fall('c')),
+                trap(Trigger.PastX(bX + 1.0f), Action.Play(Card.OVERCLOCKED), Action.HeatSpike('h', 1.0f)),
                 trap(Trigger.PastX(p2 - 1.5f), Action.Fall('b')),
             ),
         ) {
             border(); floor()
-            fill(wallX + 2..28, 1..6)
             fill(p1..p1 + 1, 15..17, 'p')
             fill(wallX..wallX, 1..10)
             fill(wallX..wallX, 11..14, 'T')
             fill(bX..bX + 2, 15..17, '.')
             fill(bX..bX + 2, 15..15, 'a')
-            fill(hX..hX + 1, 15..17, 'h')
-            fill(cX..cX + 1, 7..8, 'c')
+            fill(kX..kX + 1, 15..17, 'k')
+            fill(hX..hX + 4, 15..17, 'h')
             fill(p2..p2 + 1, 15..17, 'b')
             put(sx, 14, 'P')
             put(dx, 14, 'D')
@@ -591,10 +591,8 @@ object EndlessTemplates {
 
         val steps = listOf(
             TemplateStep.HopR(p1 - 1.1f, 0.34f),
-            TemplateStep.HopR(hX - 1.1f, 0.34f),
-            TemplateStep.RightTo(cX - 2.4f),
-            TemplateStep.WaitGroupLanded('c', minOy = 4f),
-            TemplateStep.HopR(cX - 1.1f, 0.42f),
+            TemplateStep.RightTo(kX + 1.0f),
+            TemplateStep.WaitCooled('h'),
             TemplateStep.HopR(p2 - 1.1f, 0.36f),
             TemplateStep.RightTo(dx + 1.1f),
         )
@@ -862,11 +860,17 @@ class EndlessRun(
     }
 
     private fun generateStage(targetFloor: Int): EndlessStage {
+        val maxWorld = when {
+            targetFloor <= 3 -> 2
+            targetFloor <= 6 -> 3
+            else -> 4
+        }
         val useTemplate = targetFloor % TEMPLATE_INTERVAL == 0
         val baseEntry: PoolEntry
         val isTemplate: Boolean
         if (useTemplate) {
-            val candidates = EndlessTemplates.all.indices.filter { it !in recentTemplates }
+            val tiered = EndlessTemplates.all.indices.filter { TEMPLATE_WORLDS[it] <= maxWorld && it !in recentTemplates }
+            val candidates = tiered.ifEmpty { EndlessTemplates.all.indices.filter { it !in recentTemplates } }
             val idx = candidates[rng.nextInt(candidates.size)]
             recentTemplates.addLast(idx)
             while (recentTemplates.size > TEMPLATE_COOLDOWN) recentTemplates.removeFirst()
@@ -874,8 +878,8 @@ class EndlessRun(
             baseEntry = PoolEntry("T-$idx", tpl.worldNumber, tpl.localLevel, tpl.level)
             isTemplate = true
         } else {
-            val candidates = campaignPool.filter { it.id !in recentIds }
-            val pool = candidates.ifEmpty { campaignPool }
+            val tiered = campaignPool.filter { it.worldNumber <= maxWorld && it.id !in recentIds }
+            val pool = tiered.ifEmpty { campaignPool.filter { it.id !in recentIds } }.ifEmpty { campaignPool }
             baseEntry = pool[rng.nextInt(pool.size)]
             recentIds.addLast(baseEntry.id)
             while (recentIds.size > ANTI_REPEAT_WINDOW) recentIds.removeFirst()
@@ -883,7 +887,7 @@ class EndlessRun(
         }
 
         val mutator = pickMutator(targetFloor, baseEntry.level)
-        val mutatedLevel = applyMutator(baseEntry.level, mutator)
+        val mutatedLevel = applyMutator(baseEntry.level, mutator, baseEntry.worldNumber)
         return EndlessStage(
             floor = targetFloor,
             level = mutatedLevel,
@@ -921,20 +925,26 @@ class EndlessRun(
             EndlessMutator.TURBO -> isTurboSafe(actions)
             EndlessMutator.GHOST -> actions.none { it is Action.Ghost }
             EndlessMutator.BLUFF -> actions.none { it is Action.Bluff }
-            EndlessMutator.FLIP -> actions.none { it is Action.Gravity || it is Action.Flip || it is Action.Roll }
+            EndlessMutator.FLIP -> actions.none {
+                it is Action.Gravity || it is Action.Flip || it is Action.Roll || it is Action.Swap || it is Action.FakeWin
+            }
         }
     }
 
-    private fun isTurboSafe(actions: List<Action>): Boolean = actions.none { a ->
-        when (a) {
-            is Action.Blink -> a.on < 0.7f || a.off < 0.7f
-            is Action.Clock -> a.on < 0.7f || a.off < 0.7f
-            is Action.Laser -> a.off > 0f && a.off < 10f && (a.on < 0.7f || a.off < 0.7f)
-            else -> false
+    private fun isTurboSafe(actions: List<Action>): Boolean {
+        val fastChase = actions.any { it is Action.Chase && it.speed >= 6.5f }
+        if (fastChase && actions.any { it is Action.Belt }) return false
+        return actions.none { a ->
+            when (a) {
+                is Action.Blink -> a.on < 0.7f || a.off < 0.7f
+                is Action.Clock -> a.on < 0.7f || a.off < 0.7f
+                is Action.Laser -> a.off > 0f && a.off < 10f && (a.on < 0.7f || a.off < 0.7f)
+                else -> false
+            }
         }
     }
 
-    private fun applyMutator(level: Level, mutator: EndlessMutator): Level = when (mutator) {
+    private fun applyMutator(level: Level, mutator: EndlessMutator, worldNumber: Int): Level = when (mutator) {
         EndlessMutator.NONE -> level
         EndlessMutator.MIRROR -> level.mirrored()
         EndlessMutator.TURBO -> level.tempoScaled(TURBO_FACTOR)
@@ -943,16 +953,18 @@ class EndlessRun(
             Trap(Trigger.After(0.05f), listOf(Action.Ghost(delay = 0.8f))),
         )
         EndlessMutator.BLUFF -> {
-            val cards = listOf(
-                Card.COLLAPSE, Card.SPIKE_SEED, Card.SHY_DOOR, Card.HEADBUTT, Card.DEVIL_SAW, Card.CRUMBLE,
-                Card.SHORT_CIRCUIT, Card.OVERCLOCKED, Card.BACKDRAFT, Card.UNDO, Card.STALKER,
-            )
+            val cards = when (worldNumber) {
+                1 -> listOf(Card.COLLAPSE, Card.SPIKE_SEED, Card.SHY_DOOR, Card.HEADBUTT, Card.DEVIL_SAW, Card.CRUMBLE)
+                2 -> listOf(Card.COLLAPSE, Card.SPIKE_SEED, Card.SHY_DOOR, Card.HEADBUTT, Card.DEVIL_SAW, Card.CRUMBLE, Card.BACKDRAFT)
+                3 -> listOf(Card.COLLAPSE, Card.SPIKE_SEED, Card.HEADBUTT, Card.SHORT_CIRCUIT, Card.OVERCLOCKED, Card.BACKDRAFT, Card.THROTTLE)
+                else -> listOf(Card.COLLAPSE, Card.SPIKE_SEED, Card.HEADBUTT, Card.DEVIL_SAW, Card.SHORT_CIRCUIT, Card.OVERCLOCKED, Card.BACKDRAFT, Card.UNDO, Card.STALKER)
+            }
             val card = cards[rng.nextInt(cards.size)]
             withExtraTrap(level, Trap(Trigger.After(1.45f), listOf(Action.Bluff(card))))
         }
         EndlessMutator.FLIP -> withExtraTrap(
             level,
-            Trap(Trigger.After(0.75f), listOf(Action.Flip(seconds = 8f))),
+            Trap(Trigger.After(0.75f), listOf(Action.Flip(seconds = 999f))),
         )
     }
 
@@ -1007,6 +1019,7 @@ class EndlessRun(
         private const val TEMPLATE_COOLDOWN = 5
         private const val MUTATOR_START_FLOOR = 4
         private const val TURBO_FACTOR = 1.22f
+        private val TEMPLATE_WORLDS = intArrayOf(1, 1, 1, 1, 2, 3, 2, 3, 2, 3, 4, 4, 4, 4)
 
         fun dailySeed(date: LocalDate = LocalDate.now()): Long {
             var z = date.toEpochDay() * -0x61c8864680b583ebL + 0x424556454C444556L
