@@ -144,7 +144,7 @@ object Ui {
     /** Previous/next tap zones on the zoomed album card's `< i/n >` browse bar. */
     val albumCardPrev = Hit(132, 108, 56, 20)
     val albumCardNext = Hit(188, 108, 58, 20)
-    val endTitle = Hit(88, 112, 80, 16)
+    val endTitle = Hit(88, 102, 80, 16)
     val devilFrame = Hit(212, 4, 38, 38)
     val titleStory = Hit(160, 6, 32, 12)
     val introSkip = Hit(194, 4, 56, 12)

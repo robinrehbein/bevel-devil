@@ -1,7 +1,17 @@
 package com.robinrehbein.beveldevil.render
 
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import com.robinrehbein.beveldevil.game.Audio
+import com.robinrehbein.beveldevil.game.Game
+import com.robinrehbein.beveldevil.game.Intro
 import com.robinrehbein.beveldevil.game.Levels
+import com.robinrehbein.beveldevil.game.Screen
+import com.robinrehbein.beveldevil.game.Sound
+import com.robinrehbein.beveldevil.game.Ui
 import com.robinrehbein.beveldevil.game.World
+import com.robinrehbein.beveldevil.game.WorldState
+import com.robinrehbein.beveldevil.game.Worlds
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -19,7 +29,7 @@ class ThemeVisualTest {
     @Test
     fun doorStylesAndPalettesAreDistinctPerWorld() {
         assertEquals(DoorStyle.ARCH, Themes.HELL.door)
-        assertEquals(DoorStyle.ARCH, Themes.DATA_CENTER.door)
+        assertEquals(DoorStyle.SERVER, Themes.DATA_CENTER.door)
         assertEquals(DoorStyle.USB, Themes.PCB_GREEN.door)
         assertEquals(DoorStyle.USB, Themes.PCB_BLUE.door)
         assertEquals(DoorStyle.KERNEL, Themes.ROOT.door)
@@ -58,7 +68,7 @@ class ThemeVisualTest {
     }
 
     @Test
-    fun worldPainterRendersRootAndRingZeroUprightAndHangingDoors() {
+    fun worldPainterRendersServerRootAndRingZeroUprightAndHangingDoors() {
         val px = Pixels(RuntimeEnvironment.getApplication())
         val l = Layout().apply { update(2400, 1080, 2.75f) }
         px.resize(l.lw, l.lh)
@@ -66,11 +76,51 @@ class ThemeVisualTest {
 
         val level = Levels.all.first { it.name.toString().isNotEmpty() }
         val w = World(level)
-        for (theme in listOf(Themes.ROOT, Themes.ROOT_ZERO)) {
+        for (theme in listOf(Themes.DATA_CENTER, Themes.ROOT, Themes.ROOT_ZERO)) {
             w.door.hanging = false
             painter.draw(w, 1.25f, 0.3f, emptyList(), l, theme)
             w.door.hanging = true
             painter.draw(w, 2.5f, 0.6f, emptyList(), l, theme)
         }
+    }
+
+    @Test
+    fun rendererHandlesThemedTransitionsSelectAndEndingPlaque() {
+        val silent = object : Audio { override fun play(sound: Sound) {} }
+        val prog = MemoryProgress().apply { introSeen = true; unlocked = Levels.all.size }
+        val game = Game(prog, silent)
+        val l = Layout().apply { update(2400, 1080, 2.75f) }
+        val renderer = Renderer(RuntimeEnvironment.getApplication())
+        val canvas = Canvas(Bitmap.createBitmap(2400, 1080, Bitmap.Config.ARGB_8888))
+
+        for (w in Worlds.all) {
+            game.showWorldIntro(w.number)
+            game.update(1.0f)
+            renderer.draw(canvas, game, l)
+        }
+        for (act in 2..3) {
+            game.showActIntro(Intro.actBeat(4, act)!!, Worlds.get(4).firstLevel + (act - 1) * 16)
+            game.update(1.0f)
+            renderer.draw(canvas, game, l)
+        }
+        game.tap(Ui.titlePlay.x + 1f, Ui.titlePlay.y + 1f)
+        game.update(0.5f)
+        renderer.draw(canvas, game, l)
+
+        game.startLevel(Levels.all.lastIndex)
+        val w = game.world!!
+        var guard = 0
+        while (game.screen != Screen.END && guard++ < 600) {
+            if (w.state == WorldState.PLAYING && w.fake == null && !w.panning && !w.door.moving) {
+                val d = w.door.box
+                w.player.box.x = d.x + d.w / 2 - w.player.box.w / 2
+                w.player.box.y = d.y + d.h - w.player.box.h
+            }
+            game.update(1f / 60f)
+        }
+        assertEquals(Screen.END, game.screen)
+        renderer.draw(canvas, game, l)
+        while (game.endAge < Intro.endDuration) game.update(0.5f)
+        renderer.draw(canvas, game, l)
     }
 }

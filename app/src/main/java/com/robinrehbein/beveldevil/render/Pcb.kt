@@ -223,7 +223,7 @@ object Pcb {
             for (x in 0 until w) {
                 val hi = frac > bayer(x, y)
                 var c = p.mask[if (hi) band + 1 else band]
-                if ((x != 0 || y != 0) && Masonry.hash(x, y) and 63 == 0) c = Fx.blend(c, 0x10FFFFFF)
+                if ((x != 0 || (y != 0 && y != h - 1)) && Masonry.hash(x, y) and 63 == 0) c = Fx.blend(c, 0x10FFFFFF)
                 out[y * w + x] = c
             }
         }

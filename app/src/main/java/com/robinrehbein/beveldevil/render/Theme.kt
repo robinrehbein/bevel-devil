@@ -6,8 +6,8 @@ import com.robinrehbein.beveldevil.game.Worlds
 /** A backdrop bitmap plus its blinking lights: [leds] holds x, y, color and phase (0..255) per light. */
 class Backdrop(val bmp: Bitmap, val leds: IntArray = IntArray(0))
 
-/** Exit-door look for a world: gold arch, USB-C socket, or armored kernel bulkhead. */
-enum class DoorStyle { ARCH, USB, KERNEL }
+/** Exit-door look for a world: gold arch, server rack bulkhead, USB-C socket, or armored kernel bulkhead. */
+enum class DoorStyle { ARCH, SERVER, USB, KERNEL }
 
 /**
  * The look of one world: what solid tiles, the surrounding rock and spikes are made of, the far scenery,
@@ -42,7 +42,7 @@ val RING_ZERO_CRACKS = intArrayOf(0xFF2A184A.toInt(), 0xFF6C46A4.toInt(), 0xFFFF
 
 object Themes {
     val HELL = Theme(GOLD_STONE, ROCK_STONE, BONE_SPIKE, intArrayOf(7, 3, 13), true, { w, h -> Backdrop(Fx.backdrop(w, h, 15 * TS)) })
-    val DATA_CENTER = Theme(STEEL_STONE, CHASSIS_STONE, STEEL_SPIKE, intArrayOf(3, 5, 12), false, DataCenter::backdrop)
+    val DATA_CENTER = Theme(STEEL_STONE, CHASSIS_STONE, STEEL_SPIKE, intArrayOf(3, 5, 12), false, DataCenter::backdrop, DoorStyle.SERVER)
     /** World 3, acts 1 and 2: green solder mask. */
     val PCB_GREEN = Theme(CHIP_STONE, BOARD_GREEN_STONE, PIN_SPIKE, intArrayOf(2, 9, 6), false, { w, h -> Pcb.backdrop(w, h, Pcb.GREEN) }, DoorStyle.USB)
     /** World 3, act 3 (the BIOS finale): blue solder mask. */

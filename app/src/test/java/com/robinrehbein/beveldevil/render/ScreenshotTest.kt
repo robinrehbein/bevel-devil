@@ -1168,16 +1168,20 @@ class ScreenshotTest {
             }
             check(g.screen == Screen.END) { "did not reach Screen.END" }
         }
-        val endEn = Game(MemoryProgress().apply { unlocked = 192 }, silent).apply { startLevel(191) }
+        val endEn = Game(MemoryProgress().apply { unlocked = 192; totalDeaths = 57 }, silent).apply { startLevel(191) }
         reachEnd(endEn)
         run(endEn, Intro.endDuration - 0.5f)
         shoot("218-ending-sudo-halt", endEn, one)
+        run(endEn, 0.7f)
+        shoot("221-ending-card-en", endEn, one)
 
         Lang.german = true
-        val endDe = Game(MemoryProgress().apply { unlocked = 192 }, silent).apply { startLevel(191) }
+        val endDe = Game(MemoryProgress().apply { unlocked = 192; totalDeaths = 57 }, silent).apply { startLevel(191) }
         reachEnd(endDe)
         run(endDe, Intro.endDuration - 0.5f)
         shoot("219-ending-sudo-halt-de", endDe, one)
+        run(endDe, 0.7f)
+        shoot("222-ending-card-de", endDe, one)
 
         // README Devil Card screenshot (2400x1080 SIDE HUD matching the other 5 README screenshots)
         Lang.german = false

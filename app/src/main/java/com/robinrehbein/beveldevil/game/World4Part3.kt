@@ -391,7 +391,7 @@ object World4Part3 {
             rooms = 2,
             start = listOf(
                 Fan('f', at = 13 to 12, dir = Dir.LEFT, reach = 11, speed = 2.2f, width = 3),
-                Fan('g', at = 29 to 12, dir = Dir.LEFT, reach = 10, speed = 2.0f, width = 3),
+                Fan('g', at = 30 to 12, dir = Dir.LEFT, reach = 11, speed = 2.0f, width = 3),
                 Laser('L', from = 18 to 1, to = 18 to 14, on = 0.8f, off = 1.8f),
                 Laser('M', from = roomX(1, 11) to 1, to = roomX(1, 11) to 14, on = 0.8f, off = 1.8f),
             ),

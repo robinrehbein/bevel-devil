@@ -73,10 +73,13 @@ class WorldPainter(px: Pixels) : Painter(px) {
     var themeOverride: Theme? = null
     private var theme = Themes.HELL
     private val doorHalo by lazy { Fx.halo(26, 0xFFFF9A48.toInt(), 0x58, 0x30) }
+    private val doorHaloServer by lazy { Fx.halo(26, 0xFF42C8FF.toInt(), 0x52, 0x2B) }
     private val doorHaloCool by lazy { Fx.halo(26, 0xFF48E8C8.toInt(), 0x50, 0x2A) }
     private val doorHaloKernel by lazy { Fx.halo(26, 0xFFFFD068.toInt(), 0x54, 0x2C) }
     private val door by lazy { buildDoor() }
     private val doorFlipped by lazy { flipped(door) }
+    private val serverDoor by lazy { buildServerDoor() }
+    private val serverDoorFlipped by lazy { flipped(serverDoor) }
     private val usbDoor by lazy { buildUsbDoor() }
     private val usbDoorFlipped by lazy { flipped(usbDoor) }
     private val kernelDoor by lazy { buildKernelDoor() }
@@ -166,6 +169,10 @@ class WorldPainter(px: Pixels) : Painter(px) {
             buildRock(l, cols, rows)
             rockFor[0] = l.lw; rockFor[1] = l.lh; rockFor[2] = l.fx; rockFor[3] = l.fy
             open.copyInto(rockOpen)
+        }
+        if (theme !== Themes.HELL) {
+            val p = theme.pit
+            rect(0, 0, l.lw, l.lh, Color.rgb((p[0] * 2 + 4).coerceAtMost(255), (p[1] * 2 + 4).coerceAtMost(255), (p[2] * 2 + 6).coerceAtMost(255)))
         }
         lc.drawBitmap(rockBmp!!, 0f, 0f, null)
         val cc = theme.cracks
@@ -505,6 +512,42 @@ class WorldPainter(px: Pixels) : Painter(px) {
         return Bitmap.createBitmap(out, w + 2, h + 2, Bitmap.Config.ARGB_8888)
     }
 
+    /** World 2's exit gate: brushed blue-steel server rack bulkhead with rack ticks and centered uplink LED housing. */
+    private fun buildServerDoor(): Bitmap {
+        val w = 10
+        val h = 13
+        fun shape(x: Int, y: Int) = x in 0 until w && y in 0 until h
+        fun inside(x: Int, y: Int) = x in 2..7 && y in 3 until h
+        val hi = 0xFFBCCAE2.toInt()
+        val mid = 0xFF6B7A94.toInt()
+        val shell = 0xFF3E4B64.toInt()
+        val lo = 0xFF1A2338.toInt()
+        val trim = 0xFF8898B4.toInt()
+        val out = IntArray((w + 2) * (h + 2))
+        for (y in -1..h) for (x in -1..w) {
+            val c = when {
+                !shape(x, y) -> if (shape(x - 1, y) || shape(x + 1, y) || shape(x, y - 1) || shape(x, y + 1)) INK else 0
+                inside(x, y) -> when {
+                    y == 3 -> 0xFF03050C.toInt()
+                    x == 3 || x == 6 -> 0xFF111B30.toInt()
+                    else -> 0xFF060B16.toInt()
+                }
+                (x == 1 || x == 8) && (y == 3 || y == 6 || y == 9) -> trim
+                y == 1 && x == 3 -> hi
+                y == 1 && x == 6 -> mid
+                y == 1 && (x == 4 || x == 5) -> lo
+                !shape(x - 1, y) || !shape(x, y - 1) -> hi
+                !shape(x + 1, y) -> lo
+                inside(x + 1, y) || inside(x, y + 1) -> lo
+                inside(x - 1, y) -> mid
+                y == h - 1 -> lo
+                else -> shell
+            }
+            out[(y + 1) * (w + 2) + x + 1] = c
+        }
+        return Bitmap.createBitmap(out, w + 2, h + 2, Bitmap.Config.ARGB_8888)
+    }
+
     /** World 3's door: a USB-C socket set upright in the board, silver shell, dark mouth, a contact tongue inside. */
     private fun buildUsbDoor(): Bitmap {
         val w = 10
@@ -601,6 +644,7 @@ class WorldPainter(px: Pixels) : Painter(px) {
         val cy = doorTop(w) + 7
         val halo = when (theme.door) {
             DoorStyle.ARCH -> doorHalo
+            DoorStyle.SERVER -> doorHaloServer
             DoorStyle.USB -> doorHaloCool
             DoorStyle.KERNEL -> doorHaloKernel
         }
@@ -614,6 +658,7 @@ class WorldPainter(px: Pixels) : Painter(px) {
         rect(x + 2, top + 2, 10, 13, SHADOW)
         val bmp = when (theme.door) {
             DoorStyle.ARCH -> if (flip) doorFlipped else door
+            DoorStyle.SERVER -> if (flip) serverDoorFlipped else serverDoor
             DoorStyle.USB -> if (flip) usbDoorFlipped else usbDoor
             DoorStyle.KERNEL -> if (flip) kernelDoorFlipped else kernelDoor
         }
@@ -628,6 +673,11 @@ class WorldPainter(px: Pixels) : Painter(px) {
                 wash = Color.argb((glow * 90).toInt(), 220, 80, 50)
                 warm = Color.argb((glow * 170).toInt(), 255, 150, 60)
                 hot = Color.argb((glow * 220).toInt(), 255, 214, 130)
+            }
+            DoorStyle.SERVER -> {
+                wash = Color.argb((glow * 90).toInt(), 28, 120, 195)
+                warm = Color.argb((glow * 175).toInt(), 66, 200, 255)
+                hot = Color.argb((glow * 225).toInt(), 200, 245, 255)
             }
             DoorStyle.USB -> {
                 wash = Color.argb((glow * 90).toInt(), 40, 170, 150)
@@ -647,6 +697,14 @@ class WorldPainter(px: Pixels) : Painter(px) {
         rect(x + 3, if (flip) top else top + 11, 4, 2, hot)
         when (theme.door) {
             DoorStyle.ARCH -> if (won < 0f) rect(x + 6, if (flip) top + 4 else top + 8, 1, 1, GOLD_HI)
+            DoorStyle.SERVER -> {
+                val led = when {
+                    won >= 0f -> WHITE
+                    (t * 2.5f).toInt() % 2 == 0 -> 0xFF42D8FF.toInt()
+                    else -> 0xFF1A5E82.toInt()
+                }
+                rect(x + 4, if (flip) top + 11 else top + 1, 2, 1, led)
+            }
             DoorStyle.USB -> rect(x + 8, if (flip) top + 10 else top + 2, 1, 1, if (won >= 0f || (t * 2.5f).toInt() % 2 == 0) MINT_HI else TEAL)
             DoorStyle.KERNEL -> {
                 val led = when {

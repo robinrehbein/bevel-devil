@@ -54,7 +54,7 @@ class IntroPainter(px: Pixels, private val ui: UiPainter) : Painter(px) {
     fun ending(game: Game, l: Layout) {
         rect(0, 0, l.lw, l.lh, TERM_BG)
         px.at(l.sx, l.sy) {
-            terminal(game.endAge, game.time, Intro.ending, endTitle.toString(), Intro.END_LINE_T, prompt.toString())
+            terminal(game.endAge, game.time, Intro.ending, endTitle.toString(), Intro.END_LINE_T, prompt.toString(), fullRule = true)
             if (game.endAge >= Intro.endDuration - 0.4f && (game.time * 2).toInt() % 2 == 0) say(Txt.tapContinue.toString(), 244f, 139f, 4f, CREAM, Paint.Align.RIGHT)
         }
     }
@@ -66,14 +66,15 @@ class IntroPainter(px: Pixels, private val ui: UiPainter) : Painter(px) {
         title: String = bootTitle.toString(),
         lineT: Float = Intro.LINE_T,
         cmdPrompt: String = prompt.toString(),
+        fullRule: Boolean = false,
     ) {
         val shown = min(lines.size, (age / lineT).toInt() + 1)
         val total = shown + if (age >= lines.size * lineT) 1 else 0
         val rows = 12
         val first = max(0, total - rows)
         say(title, 8f, 10f, 4f, TERM_DIM, shadow = 0)
-        rect(4, 17, 186, 1, TERM_DIM2)
-        val tagW = textWidth("[WARN]", 5f) + 5f
+        rect(4, 17, if (fullRule) 248 else 186, 1, TERM_DIM2)
+        val tagW = px.fineWidth("[WARN]", 5f) + 5f
         for (row in first until total) {
             val y = 25f + (row - first) * 8.6f
             if (row < lines.size) {
@@ -93,7 +94,7 @@ class IntroPainter(px: Pixels, private val ui: UiPainter) : Painter(px) {
                 say(text, x, y, 5f, fg, shadow = 0)
             } else {
                 say(cmdPrompt.trimEnd(), 8f, y, 5f, TERM_OK, shadow = 0)
-                if ((t * 2.5f).toInt() % 2 == 0) rect(8f + textWidth(cmdPrompt.trimEnd(), 5f) + 4, y - 3, 4, 6, TERM_OK)
+                if ((t * 2.5f).toInt() % 2 == 0) rect(8f + px.fineWidth(cmdPrompt.trimEnd(), 5f) + 4, y - 3, 4, 6, TERM_OK)
             }
         }
     }
@@ -196,7 +197,7 @@ class IntroPainter(px: Pixels, private val ui: UiPainter) : Painter(px) {
         var lines: List<String>
         while (true) {
             lines = wrap(text, size, w - 12f)
-            val fits = lines.maxOf { textWidth(it, size) } <= w - 12f && 8f + lines.size * size * 1.3f <= h
+            val fits = lines.maxOf { px.fineWidth(it, size) } <= w - 12f && 8f + lines.size * size * 1.3f <= h
             if (fits || size <= 3.5f) break
             size -= 0.5f
         }
@@ -220,22 +221,32 @@ class IntroPainter(px: Pixels, private val ui: UiPainter) : Painter(px) {
         val info = game.worldInfo
         val age = game.worldAge
         val t = game.time
+        val theme = Themes.of(info.number)
+        if (theme !== Themes.HELL) {
+            ui.drawWorldBackdrop(theme, t, l)
+            rect(0, 0, l.lw, l.lh, 0x5806040C)
+            if (theme.fire) Fx.embers(px, l.lw, l.lh, t, 0f, theme.embers)
+        }
+        val layerCols = intArrayOf(GOLD, TEAL, 0xFF3FA05F.toInt(), RED_BTN)
+        val layerHis = intArrayOf(GOLD_HI, 0xFF7FD6D0.toInt(), 0xFF8FE0A0.toInt(), RED_BTN_HI)
         px.at(l.sx, l.sy) {
             // depth gauge: which layer we are on
             val worlds = Worlds.all.size
             for (i in 0 until worlds) {
                 val on = i + 1 == info.number
                 val y = 12 + i * 9
+                val col = layerCols[i.coerceIn(0, layerCols.lastIndex)]
+                val hi = layerHis[i.coerceIn(0, layerHis.lastIndex)]
                 rect(9, y + 1, 14, 6, SHADOW); rect(7, y - 1, 16, 8, INK)
-                rect(8, y, 14, 6, if (on) GOLD else ROCK); rect(8, y, 14, 1, if (on) GOLD_HI else ROCK_HI)
+                rect(8, y, 14, 6, if (on) col else ROCK); rect(8, y, 14, 1, if (on) hi else ROCK_HI)
             }
             say(Txt.worldNo.toString().replace("%d", info.number.toString()), 128f, 17f, 8f, GOLD, Paint.Align.CENTER, GOLD_LO)
             val name = info.name.toString().uppercase()
             var size = 13f
-            while (size > 6f && textWidth(name, size) > 220f) size -= 0.5f
+            while (size > 6f && px.fineWidth(name, size) > 220f) size -= 0.5f
             say(name, 128f, 36f, size, GOLD_HI, Paint.Align.CENTER, GOLD_LO)
             val layer = info.layer.toString()
-            val lw = textWidth(layer, 6f)
+            val lw = px.fineWidth(layer, 6f)
             say(layer, 128f, 53f, 6f, MINT, Paint.Align.CENTER, MINT_LO)
             rect(128f - lw / 2, 59f, lw.roundToInt(), 1, MINT_LO)
             ui.devilFrame(14f, 74f, 46f, if ((t % 4f) < 1.0f && age > 1.2f) Mood.LAUGH else Mood.GRIN, t)
@@ -249,16 +260,31 @@ class IntroPainter(px: Pixels, private val ui: UiPainter) : Painter(px) {
         val beat = game.actBeat ?: return
         val age = game.actAge
         val t = game.time
-        rect(0, 0, l.lw, l.lh, TERM_BG)
+        val bg: Int
+        val dimCol: Int
+        val ruleCol: Int
+        val promptCol: Int
+        when {
+            beat.world == 4 && beat.act == 3 -> {
+                bg = 0xFF060410.toInt(); dimCol = 0xFF7A64A6.toInt(); ruleCol = 0xFF322354.toInt(); promptCol = 0xFFFFD98A.toInt()
+            }
+            beat.world == 4 && beat.act == 2 -> {
+                bg = 0xFF0D0408.toInt(); dimCol = 0xFF9E4E62.toInt(); ruleCol = 0xFF4D1A2A.toInt(); promptCol = 0xFFFF6678.toInt()
+            }
+            else -> {
+                bg = TERM_BG; dimCol = TERM_DIM; ruleCol = TERM_DIM2; promptCol = TERM_OK
+            }
+        }
+        rect(0, 0, l.lw, l.lh, bg)
         px.at(l.sx, l.sy) {
             val tag = "${Txt.worldNo.toString().replace("%d", beat.world.toString())} · $actWord ${beat.act}"
-            say(tag, 12f, 11f, 4.5f, TERM_DIM, shadow = 0)
+            say(tag, 12f, 11f, 4.5f, dimCol, shadow = 0)
             val hdr = beat.header.toString()
             var hs = 6.5f
-            while (hs > 4f && textWidth(hdr, hs) > 232f) hs -= 0.5f
+            while (hs > 4f && px.fineWidth(hdr, hs) > 232f) hs -= 0.5f
             say(hdr, 12f, 23f, hs, GOLD_HI, shadow = 0)
-            rect(12, 29, 232, 1, TERM_DIM2)
-            val tagW = textWidth("[WARN]", 4.5f) + 4f
+            rect(12, 29, 232, 1, ruleCol)
+            val tagW = px.fineWidth("[WARN]", 4.5f) + 4f
             val shown = min(beat.lines.size, (age / 0.25f).toInt() + 1)
             for (i in 0 until shown) {
                 val ln = beat.lines[i]
@@ -272,7 +298,7 @@ class IntroPainter(px: Pixels, private val ui: UiPainter) : Painter(px) {
                 val msgX = if (isCmd) 12f else 12f + tagW
                 val msgMaxW = if (isCmd) 232f else 232f - tagW
                 var ms = 4.5f
-                while (ms > 3f && textWidth(msg, ms) > msgMaxW) ms -= 0.3f
+                while (ms > 3f && px.fineWidth(msg, ms) > msgMaxW) ms -= 0.3f
                 val msgColor = when (ln.tag) {
                     Intro.Tag.CMD -> TERM_OK
                     Intro.Tag.FAIL -> 0xFFFFB0B8.toInt()
@@ -282,7 +308,7 @@ class IntroPainter(px: Pixels, private val ui: UiPainter) : Painter(px) {
             }
             ui.devilFrame(14f, 76f, 46f, beat.mood, t)
             speech(beat.quip.toString(), max(0f, age - 0.35f), 68f, 80f, 178f, 38f, tailLeft = true)
-            if (age > 0.5f && (t * 2).toInt() % 2 == 0) say(Txt.tapContinue.toString(), 128f, 136f, 4.5f, TERM_OK, Paint.Align.CENTER, shadow = 0)
+            if (age > 0.5f && (t * 2).toInt() % 2 == 0) say(Txt.tapContinue.toString(), 128f, 136f, 4.5f, promptCol, Paint.Align.CENTER, shadow = 0)
         }
     }
 

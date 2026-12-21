@@ -105,8 +105,9 @@ class StoreAssetsTest {
         Scene("05", T("Lasers, portals, server hell.", "Laser, Portale, Server-Hölle.")) { f ->
             f.game.startLevel(Worlds.get(2).firstLevel + 17)
             f.runTo(9.0f)
-            f.play(8f) { f.world().beams.isNotEmpty() && f.world().beams[0].lit }
-            f.play(0.12f)
+            f.play(4f) { f.game.card != null }
+            f.play(2.35f)
+            check(f.world().state == WorldState.PLAYING && f.world().beams.isNotEmpty() && f.world().beams[0].lit && f.game.bubble != null) { "Scene 05: expected alive under active laser with finished bubble" }
         },
         Scene("06", T("Mephi cheats. Always.", "Mephi schummelt. Immer.")) { f ->
             f.game.startLevel(37)

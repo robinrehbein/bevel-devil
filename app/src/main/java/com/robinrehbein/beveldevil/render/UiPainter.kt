@@ -825,22 +825,31 @@ class UiPainter(px: Pixels) : Painter(px) {
     private var selTheme: Theme? = null
     private var selBackdrop: Backdrop? = null
 
-    /** The shown world's far scenery behind the level select, drifting like the title's; hell keeps the swirl. */
-    private fun worldBackdrop(game: Game, l: Layout) {
-        val theme = Themes.of(game.selWorld.number, game.selPage * Ui.PAGE + 1)
+    /** Draws a world's drifting far scenery and blinking LEDs (reused by Select and World Intro). */
+    fun drawWorldBackdrop(theme: Theme, t: Float, l: Layout) {
         if (theme === Themes.HELL) return
         val width = l.lw + 2 * WorldPainter.PARALLAX
         val bd = selBackdrop?.takeIf { selTheme === theme && it.bmp.width == width }
             ?: theme.build(width, Ui.H).also { selBackdrop = it; selTheme = theme }
-        // above the stage (tall screens) the scenery's top row continues
+        // above and below the stage (tall/wide screens) continue the scenery's edge rows
         rect(0f, 0f, l.lw.toFloat(), l.sy.toFloat() + 1, bd.bmp.getPixel(0, 0))
-        val dx = (-WorldPainter.PARALLAX + sin(game.time * 0.21f) * 12f).roundToInt()
+        val belowY = l.sy + Ui.H
+        if (belowY < l.lh) rect(0f, (belowY - 1).toFloat(), l.lw.toFloat(), (l.lh - belowY + 1).toFloat(), bd.bmp.getPixel(0, bd.bmp.height - 1))
+        val dx = (-WorldPainter.PARALLAX + sin(t * 0.21f) * 12f).roundToInt()
         lc.drawBitmap(bd.bmp, dx.toFloat(), l.sy.toFloat(), null)
         val leds = bd.leds
         for (i in 0 until leds.size / 4) {
-            if (((game.time * 0.22f + leds[4 * i + 3] / 256f) % 1f) > 0.66f) continue
+            if (((t * 0.22f + leds[4 * i + 3] / 256f) % 1f) > 0.66f) continue
             rect((leds[4 * i] + dx).toFloat(), (leds[4 * i + 1] + l.sy).toFloat(), 1f, 1f, leds[4 * i + 2])
         }
+    }
+
+    /** The shown world's far scenery behind the level select, drifting like the title's; hell keeps the swirl. */
+    private fun worldBackdrop(game: Game, l: Layout) {
+        val theme = Themes.of(game.selWorld.number, game.selPage * Ui.PAGE + 1)
+        if (theme === Themes.HELL) return
+        drawWorldBackdrop(theme, game.time, l)
+        if (theme.fire) Fx.embers(px, l.lw, l.lh, game.time, 0f, theme.embers)
     }
 
     fun select(game: Game, l: Layout) {
@@ -1117,10 +1126,10 @@ class UiPainter(px: Pixels) : Painter(px) {
             val bestPart = "${Txt.bestStreak} $best"
             if (newBest) {
                 val gap = "   "
-                val totalW = textWidth("$streakPart$gap$bestPart", 5.5f)
+                val totalW = px.fineWidth("$streakPart$gap$bestPart", 5.5f)
                 val sx = 128f - totalW / 2f
                 say(streakPart, sx, 43f, 5.5f, CREAM, Paint.Align.LEFT)
-                say(bestPart, sx + textWidth("$streakPart$gap", 5.5f), 43f, 5.5f, GOLD_HI, Paint.Align.LEFT, GOLD_LO)
+                say(bestPart, sx + px.fineWidth("$streakPart$gap", 5.5f), 43f, 5.5f, GOLD_HI, Paint.Align.LEFT, GOLD_LO)
             } else {
                 say("$streakPart   $bestPart", 128f, 43f, 5.5f, CREAM, Paint.Align.CENTER)
             }
@@ -1157,12 +1166,12 @@ class UiPainter(px: Pixels) : Painter(px) {
             val bestPart = best?.let { "${Txt.best} $it" }
             if (bestPart != null && !game.skippedLevel && (game.deaths == 0 || game.clearNewBest)) {
                 val gap = "   "
-                val totalW = textWidth("$leftPart$gap$bestPart", 5.5f)
+                val totalW = px.fineWidth("$leftPart$gap$bestPart", 5.5f)
                 val sx = 128f - totalW / 2f
                 say(leftPart, sx, 40f, 5.5f, CREAM, Paint.Align.LEFT)
                 val hi = if (game.deaths == 0) MINT else GOLD_HI
                 val sh = if (game.deaths == 0) MINT_LO else GOLD_LO
-                say(bestPart, sx + textWidth("$leftPart$gap", 5.5f), 40f, 5.5f, hi, Paint.Align.LEFT, sh)
+                say(bestPart, sx + px.fineWidth("$leftPart$gap", 5.5f), 40f, 5.5f, hi, Paint.Align.LEFT, sh)
             } else {
                 say(leftPart + (bestPart?.let { "   $it" } ?: ""), 128f, 40f, 5.5f, CREAM, Paint.Align.CENTER)
             }
@@ -1176,16 +1185,24 @@ class UiPainter(px: Pixels) : Painter(px) {
     fun end(game: Game, l: Layout) {
         dim(l)
         stage(l, Screen.END) {
-            say(Txt.endTitle.toString(), 128f, 26f, 12f, GOLD_HI, Paint.Align.CENTER, GOLD_LO)
-            say(Txt.endSub.toString(), 128f, 42f, 7f, DEVIL_RED, Paint.Align.CENTER)
-            devilFrame(109f, 52f, 38f, Mood.SULK, game.time)
-            say(Txt.endQuote.toString(), 128f, 96f, 5f, DEVIL_RED, Paint.Align.CENTER)
-            say(Txt.endDeaths.toString().replace("%d", game.totalBestDeaths().toString()), 128f, 105f, 5.5f, CREAM, Paint.Align.CENTER)
+            plaque(24f, 8f, 208f, 128f)
+            say(Txt.endTitle.toString(), 128f, 22f, 11f, GOLD_HI, Paint.Align.CENTER, GOLD_LO)
+            val sub = Txt.endSub.toString()
+            var ss = 6f
+            while (ss > 4f && px.fineWidth(sub, ss) > 196f) ss -= 0.5f
+            say(sub, 128f, 34f, ss, DEVIL_RED, Paint.Align.CENTER)
+            devilFrame(110f, 41f, 36f, Mood.SULK, game.time)
+            val quote = Txt.endQuote.toString()
+            var qs = 4.5f
+            while (qs > 3.5f && px.fineWidth(quote, qs) > 196f) qs -= 0.5f
+            say(quote, 128f, 84f, qs, DEVIL_RED, Paint.Align.CENTER)
+            val total = maxOf(game.totalDeaths, game.totalBestDeaths())
+            say(Txt.endDeaths.toString().replace("%d", total.toString()), 128f, 94f, 5.5f, CREAM, Paint.Align.CENTER)
             button(Ui.endTitle, Txt.toTitle.toString(), true)
             val unlockedMsg = Txt.endlessUnlocked.toString()
-            var us = 5.5f
-            while (us > 4f && textWidth(unlockedMsg, us) > 236f) us -= 0.5f
-            say(unlockedMsg, 128f, 135f, us, GOLD_HI, Paint.Align.CENTER, GOLD_LO)
+            var us = 5f
+            while (us > 3.5f && px.fineWidth(unlockedMsg, us) > 196f) us -= 0.5f
+            say(unlockedMsg, 128f, 127f, us, GOLD_HI, Paint.Align.CENTER, GOLD_LO)
         }
     }
 

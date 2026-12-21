@@ -12,6 +12,7 @@ import com.robinrehbein.beveldevil.game.Card
 import com.robinrehbein.beveldevil.game.Game
 import com.robinrehbein.beveldevil.game.Intro
 import com.robinrehbein.beveldevil.game.Screen
+import com.robinrehbein.beveldevil.game.Ui
 import com.robinrehbein.beveldevil.game.World
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -129,14 +130,29 @@ class Renderer(context: Context) {
 
     // ---------- entry ----------
 
+    private fun activeWorldTheme(game: Game): Theme = world.themeOverride
+        ?: game.endless?.current?.let { Themes.of(it.worldNumber, it.localLevel) }
+        ?: Themes.forLevel(game.levelIndex)
+
     fun draw(canvas: Canvas, game: Game, l: Layout) {
         if (l.w == 0) return
         val sameSize = px.lo.width == l.lw && px.lo.height == l.lh
         px.resize(l.lw, l.lh)
         transition(game, l, sameSize)
         px.texts.clear()
-        swirl(game.time, game.heat, l)
-        if (!l.overWorld(game.screen) && game.screen != Screen.PLAY) Fx.embers(px, l.lw, l.lh, game.time, 0f)
+        val s = game.screen
+        val needSwirl = when {
+            s == Screen.ACT_INTRO -> false
+            s == Screen.END && game.endAge < Intro.endDuration -> false
+            s == Screen.PLAY || l.overWorld(s) -> activeWorldTheme(game) === Themes.HELL
+            s == Screen.SELECT -> Themes.of(game.selWorld.number, game.selPage * Ui.PAGE + 1) === Themes.HELL
+            s == Screen.WORLD_INTRO -> Themes.of(game.worldInfo.number) === Themes.HELL
+            else -> true
+        }
+        if (needSwirl) {
+            swirl(game.time, game.heat, l)
+            if (!l.overWorld(s) && s != Screen.PLAY) Fx.embers(px, l.lw, l.lh, game.time, 0f)
+        }
         when (game.screen) {
             Screen.TITLE -> { ui.title(game, l); settings.extras(game, l) }
             Screen.SETTINGS -> { ui.floorStrip(l); settings.screen(game, l) }
