@@ -6,9 +6,12 @@ import com.robinrehbein.beveldevil.game.Worlds
 /** A backdrop bitmap plus its blinking lights: [leds] holds x, y, color and phase (0..255) per light. */
 class Backdrop(val bmp: Bitmap, val leds: IntArray = IntArray(0))
 
+/** Exit-door look for a world: gold arch, USB-C socket, or armored kernel bulkhead. */
+enum class DoorStyle { ARCH, USB, KERNEL }
+
 /**
- * The look of one world: what solid tiles, the surrounding rock and spikes are made of, and the far scenery.
- * Hell CRT frame, HUD, hero and door are shared by all worlds. A new world adds one [Theme] here.
+ * The look of one world: what solid tiles, the surrounding rock and spikes are made of, the far scenery,
+ * ember/fissure palettes, and the exit door style. A new world adds one [Theme] here.
  */
 class Theme(
     val stone: Stone,
@@ -20,24 +23,34 @@ class Theme(
     val fire: Boolean,
     /** Builds the far scenery for a canvas of the given width and height. */
     val build: (Int, Int) -> Backdrop,
-    /** Doors of this world are USB-C sockets instead of the gold arch. */
-    val usbDoor: Boolean = false,
+    /** Exit door style for this world. */
+    val door: DoorStyle = DoorStyle.ARCH,
+    /** Five-step palette for rising embers when [fire] is enabled. */
+    val embers: IntArray = Fx.HELL_EMBERS,
+    /** Three-step palette `[dim, warm, hot]` for glowing fissures in surrounding rock when [fire] is enabled. */
+    val cracks: IntArray = HELL_CRACKS,
 ) {
     /** The scenery behind the playfield, wider than it so it can slide for parallax. */
     val backdrop by lazy { build(PW + 2 * WorldPainter.PARALLAX, PH) }
 }
 
+val HELL_CRACKS = intArrayOf(EMBER, 0xFFC4462C.toInt(), 0xFFFF9A4A.toInt())
+val ROOT_EMBERS = intArrayOf(0xFF4A0E1E.toInt(), 0xFF7D1932.toInt(), 0xFFC02846.toInt(), 0xFFFF5268.toInt(), 0xFFFFD4B8.toInt())
+val ROOT_CRACKS = intArrayOf(0xFF4E0E22.toInt(), 0xFFA82040.toInt(), 0xFFFF5670.toInt())
+val RING_ZERO_EMBERS = intArrayOf(0xFF281844.toInt(), 0xFF482C76.toInt(), 0xFF7E52AC.toInt(), 0xFFE2A84C.toInt(), 0xFFFFF0B8.toInt())
+val RING_ZERO_CRACKS = intArrayOf(0xFF2A184A.toInt(), 0xFF6C46A4.toInt(), 0xFFFFD98A.toInt())
+
 object Themes {
     val HELL = Theme(GOLD_STONE, ROCK_STONE, BONE_SPIKE, intArrayOf(7, 3, 13), true, { w, h -> Backdrop(Fx.backdrop(w, h, 15 * TS)) })
     val DATA_CENTER = Theme(STEEL_STONE, CHASSIS_STONE, STEEL_SPIKE, intArrayOf(3, 5, 12), false, DataCenter::backdrop)
     /** World 3, acts 1 and 2: green solder mask. */
-    val PCB_GREEN = Theme(CHIP_STONE, BOARD_GREEN_STONE, PIN_SPIKE, intArrayOf(2, 9, 6), false, { w, h -> Pcb.backdrop(w, h, Pcb.GREEN) }, true)
+    val PCB_GREEN = Theme(CHIP_STONE, BOARD_GREEN_STONE, PIN_SPIKE, intArrayOf(2, 9, 6), false, { w, h -> Pcb.backdrop(w, h, Pcb.GREEN) }, DoorStyle.USB)
     /** World 3, act 3 (the BIOS finale): blue solder mask. */
-    val PCB_BLUE = Theme(CHIP_STONE_BLUE, BOARD_BLUE_STONE, PIN_SPIKE, intArrayOf(2, 5, 16), false, { w, h -> Pcb.backdrop(w, h, Pcb.BLUE) }, true)
+    val PCB_BLUE = Theme(CHIP_STONE_BLUE, BOARD_BLUE_STONE, PIN_SPIKE, intArrayOf(2, 5, 16), false, { w, h -> Pcb.backdrop(w, h, Pcb.BLUE) }, DoorStyle.USB)
     /** World 4, acts 1 and 2 ("Kernel Panic" / "Root Shell"): high-contrast inverted ivory-obsidian blocks over crimson kernel space. */
-    val ROOT = Theme(ROOT_STONE, KERNEL_ROCK_STONE, ROOT_SPIKE, intArrayOf(12, 2, 6), true, { w, h -> Pcb.backdrop(w, h, Pcb.CRIMSON) }, false)
+    val ROOT = Theme(ROOT_STONE, KERNEL_ROCK_STONE, ROOT_SPIKE, intArrayOf(12, 2, 6), true, { w, h -> Pcb.backdrop(w, h, Pcb.CRIMSON) }, DoorStyle.KERNEL, ROOT_EMBERS, ROOT_CRACKS)
     /** World 4, act 3 ("Ring Zero", 4-33 to 4-48): warm champagne-ivory gilded blocks over deep obsidian-violet kernel void. */
-    val ROOT_ZERO = Theme(RING_ZERO_STONE, ZERO_ROCK_STONE, RING_ZERO_SPIKE, intArrayOf(6, 3, 14), true, { w, h -> Pcb.backdrop(w, h, Pcb.RING_ZERO) }, false)
+    val ROOT_ZERO = Theme(RING_ZERO_STONE, ZERO_ROCK_STONE, RING_ZERO_SPIKE, intArrayOf(6, 3, 14), true, { w, h -> Pcb.backdrop(w, h, Pcb.RING_ZERO) }, DoorStyle.KERNEL, RING_ZERO_EMBERS, RING_ZERO_CRACKS)
 
     /** First world-local level of World 3's last act. */
     const val BLUE_FROM = 33

@@ -1,10 +1,15 @@
 package com.robinrehbein.beveldevil.render
 
 import android.graphics.Bitmap
+import kotlin.math.abs
+import kotlin.math.sqrt
 
-/** Colors of one circuit-board variant: the solder mask, its copper, and the parts on it. */
+/** The far-back centerpiece painted on a [PcbPalette] backdrop. */
+enum class PcbCenter { CPU, FIRMWARE, KERNEL }
+
+/** Colors of one circuit-board or kernel-space variant: the mask, its traces, and the parts on it. */
 class PcbPalette(
-    /** Solder mask, top to bottom (4 bands, dithered into each other). */
+    /** Solder mask or void gradient, top to bottom (4 bands, dithered into each other). */
     val mask: IntArray,
     val trace: Int,
     val via: Int,
@@ -15,14 +20,14 @@ class PcbPalette(
     val pin: Int,
     val cap: Int,
     val ledColors: IntArray,
-    /** The far-back centerpiece: a CPU on the green board, a firmware flash chip and its battery on the blue one. */
-    val firmware: Boolean,
+    /** The far-back centerpiece: CPU (World 3 Acts 1–2), firmware flash chip (World 3 Act 3), or privilege rings (World 4). */
+    val center: PcbCenter,
 )
 
 /**
- * World 3's far scenery: a calm circuit board seen from above. A dark solder mask with faint routed buses,
- * vias, a few SMD parts and one big chip far back. Everything stays within a few steps of the mask color so
- * the playfield reads clearly in front of it; only the status LEDs are bright, and they blink slowly.
+ * World 3's circuit board and World 4's concentric privilege-ring kernel space seen from above.
+ * Everything stays within a few steps of the mask color so the playfield reads clearly in front of it;
+ * only the status LEDs are bright, and they blink slowly.
  */
 object Pcb {
     val GREEN = PcbPalette(
@@ -30,14 +35,14 @@ object Pcb {
         0xFF16392C.toInt(), 0xFF24584A.toInt(), 0xFF040F0A.toInt(), 0xFF6E5A30.toInt(),
         0xFF141C22.toInt(), 0xFF26313A.toInt(), 0xFF5A6258.toInt(), 0xFF2A3A52.toInt(),
         intArrayOf(0xFF49E8A0.toInt(), 0xFF49E8A0.toInt(), 0xFFE8B84A.toInt(), 0xFFE2344E.toInt()),
-        false,
+        PcbCenter.CPU,
     )
     val BLUE = PcbPalette(
         intArrayOf(0xFF09152C.toInt(), 0xFF0A1932.toInt(), 0xFF0C1D39.toInt(), 0xFF0E2140.toInt()),
         0xFF17315C.toInt(), 0xFF27508A.toInt(), 0xFF030A1A.toInt(), 0xFF5A6070.toInt(),
         0xFF121A2A.toInt(), 0xFF26324A.toInt(), 0xFF6A7488.toInt(), 0xFF2A3A5A.toInt(),
         intArrayOf(0xFF6CE8FF.toInt(), 0xFF6CE8FF.toInt(), 0xFFB8F4FF.toInt(), 0xFFE2344E.toInt()),
-        true,
+        PcbCenter.FIRMWARE,
     )
     /** World 4 (ROOT #): crimson-obsidian kernel space with panic-red and terminal-mint LEDs. */
     val CRIMSON = PcbPalette(
@@ -45,7 +50,7 @@ object Pcb {
         0xFF3E1224.toInt(), 0xFF681E38.toInt(), 0xFF090205.toInt(), 0xFF7A5A3A.toInt(),
         0xFF1A0D16.toInt(), 0xFF3A1A2C.toInt(), 0xFF8C6A7A.toInt(), 0xFF3C1628.toInt(),
         intArrayOf(0xFFFF4E5E.toInt(), 0xFFFF4E5E.toInt(), 0xFF5CFF8A.toInt(), 0xFFFFD98A.toInt()),
-        true,
+        PcbCenter.KERNEL,
     )
     /** World 4, act 3 ("Ring Zero", 4-33 to 4-48): deep obsidian-violet void with gilded traces and gold/crimson/mint LEDs. */
     val RING_ZERO = PcbPalette(
@@ -53,7 +58,7 @@ object Pcb {
         0xFF281C44.toInt(), 0xFF4A3472.toInt(), 0xFF040208.toInt(), 0xFF564428.toInt(),
         0xFF120E20.toInt(), 0xFF342652.toInt(), 0xFF5E5246.toInt(), 0xFF2B1C42.toInt(),
         intArrayOf(0xFFFFD98A.toInt(), 0xFFFF4E5E.toInt(), 0xFF5CFF8A.toInt(), 0xFFFFF4CC.toInt()),
-        true,
+        PcbCenter.KERNEL,
     )
 
     private const val MAX_LEDS = 12
@@ -62,6 +67,10 @@ object Pcb {
         val out = IntArray(w * h)
         val leds = ArrayList<Int>()
         mask(out, w, h, p)
+        if (p.center == PcbCenter.KERNEL) {
+            kernelBackdrop(out, leds, w, h, p)
+            return Backdrop(Bitmap.createBitmap(out, w, h, Bitmap.Config.ARGB_8888), leds.toIntArray())
+        }
         pour(out, w, h, w * 0.14f, h * 0.34f, 34, 20, p)
         pour(out, w, h, w * 0.70f, h * 0.22f, 40, 14, p)
         // routed buses: long runs with one 45° jog, far-back and faint
@@ -72,7 +81,7 @@ object Pcb {
         busV(out, w, h, 30, 0, 3, 60, 6, p.trace)
         busV(out, w, h, 232, 40, 4, 70, -6, p.trace)
         // the centerpiece
-        if (p.firmware) firmwareChip(out, w, h, 132, 44, p) else cpu(out, w, h, 176, 26, p)
+        if (p.center == PcbCenter.FIRMWARE) firmwareChip(out, w, h, 132, 44, p) else cpu(out, w, h, 176, 26, p)
         // small parts
         for (i in 0 until 16) {
             val k = Masonry.hash(i, 303)
@@ -87,7 +96,7 @@ object Pcb {
         can(out, w, h, 58, 38, 6, p)
         can(out, w, h, 214, 24, 5, p)
         qfp(out, w, h, 20, 62, 22, p)
-        if (p.firmware) crystal(out, w, h, 186, 100, p) else soic(out, w, h, 196, 96, 16, 10, p)
+        if (p.center == PcbCenter.FIRMWARE) crystal(out, w, h, 186, 100, p) else soic(out, w, h, 196, 96, 16, 10, p)
         // vias, scattered on grid points
         for (i in 0 until 46) {
             val k = Masonry.hash(i, 505)
@@ -103,6 +112,80 @@ object Pcb {
             leds.add(s.first); leds.add(s.second); leds.add(col); leds.add(k ushr 8 and 255)
         }
         return Backdrop(Bitmap.createBitmap(out, w, h, Bitmap.Config.ARGB_8888), leds.toIntArray())
+    }
+
+    /** World 4's symmetric kernel-space scenery: concentric privilege rings, `#` core, cardinal buses and registers. */
+    private fun kernelBackdrop(out: IntArray, leds: ArrayList<Int>, w: Int, h: Int, p: PcbPalette) {
+        val cx = w / 2
+        val cy = h / 2 + 4
+        pour(out, w, h, w * 0.16f, cy.toFloat(), 36, 28, p)
+        pour(out, w, h, w * 0.84f, cy.toFloat(), 36, 28, p)
+        // cardinal kernel bus lanes radiating outward from Ring 1 to the edges
+        for (lane in -1..1) {
+            val o = lane * 3
+            for (x in 0..cx - 28) put(out, w, h, x, cy + o, p.trace)
+            for (x in cx + 28 until w) put(out, w, h, x, cy + o, p.trace)
+            for (y in 0..cy - 28) put(out, w, h, cx + o, y, p.trace)
+            for (y in cy + 28 until h) put(out, w, h, cx + o, y, p.trace)
+        }
+        // symmetric 45° fan-out buses branching off the cardinal bus outside Ring 3 to frame wide screens
+        if (cx > 110) {
+            for (dx in 0..20) {
+                for (sign in intArrayOf(-1, 1)) {
+                    put(out, w, h, cx - 66 - dx, cy + sign * (3 + dx), p.trace)
+                    put(out, w, h, cx + 66 + dx, cy + sign * (3 + dx), p.trace)
+                }
+            }
+            for (x in 0..cx - 86) {
+                for (sign in intArrayOf(-1, 1)) put(out, w, h, x, cy + sign * 23, p.trace)
+            }
+            for (x in cx + 86 until w) {
+                for (sign in intArrayOf(-1, 1)) put(out, w, h, x, cy + sign * 23, p.trace)
+            }
+        }
+        // concentric privilege rings and central # vault
+        kernelCore(out, w, h, cx, cy, p)
+        // flanking register / page-table blocks outside Ring 3
+        val qfpSize = 18
+        if (cx - 104 in 4..(w - qfpSize - 4)) qfp(out, w, h, cx - 104, cy - 9, qfpSize, p)
+        if (cx + 86 in 4..(w - qfpSize - 4)) qfp(out, w, h, cx + 86, cy - 9, qfpSize, p)
+        val regSpots = listOf(
+            (cx - 88) to (cy - 44),
+            (cx + 76) to (cy - 44),
+            (cx - 88) to (cy + 36),
+            (cx + 76) to (cy + 36),
+        )
+        for ((rx, ry) in regSpots) {
+            if (rx in 4..(w - 16) && ry in 4..(h - 12)) soic(out, w, h, rx, ry, 12, 8, p)
+        }
+        // calm grid vias outside the inner protection rings
+        for (i in 0 until 40) {
+            val k = Masonry.hash(i, 719)
+            val vx = 6 + Math.floorMod(k, (w - 12) / 8) * 8
+            val vy = 6 + Math.floorMod(k ushr 10, (h - 12) / 8) * 8
+            val dx = vx - cx
+            val dy = vy - cy
+            if (dx * dx + dy * dy <= 34 * 34) continue
+            via(out, w, h, vx, vy, p)
+        }
+        // symmetric status lights on ring/bus junctions
+        val spots = listOf(
+            (cx - 42) to (cy - 28),
+            (cx + 42) to (cy - 28),
+            (cx - 42) to (cy + 28),
+            (cx + 42) to (cy + 28),
+            (cx - 72) to (cy - 8),
+            (cx + 72) to (cy + 8),
+            (cx - 98) to (cy - 30),
+            (cx + 98) to (cy + 30),
+        )
+        for ((i, s) in spots.withIndex()) {
+            if (leds.size >= 4 * MAX_LEDS || s.first !in 4 until w - 4 || s.second !in 4 until h - 4) continue
+            val k = Masonry.hash(i, 947)
+            val col = p.ledColors[Math.floorMod(k, p.ledColors.size)]
+            led(out, w, h, s.first, s.second, col, p.chip)
+            leds.add(s.first); leds.add(s.second); leds.add(col); leds.add(k ushr 8 and 255)
+        }
     }
 
     // ---------- helpers ----------
@@ -124,7 +207,7 @@ object Pcb {
             for (x in 0 until w) {
                 val hi = frac > bayer(x, y)
                 var c = p.mask[if (hi) band + 1 else band]
-                if (Masonry.hash(x, y) and 63 == 0) c = Fx.blend(c, 0x10FFFFFF)
+                if ((x != 0 || y != 0) && Masonry.hash(x, y) and 63 == 0) c = Fx.blend(c, 0x10FFFFFF)
                 out[y * w + x] = c
             }
         }
@@ -264,6 +347,46 @@ object Pcb {
         }
         for (dy in -12..12) for (dx in -12..12) if (dx * dx + dy * dy <= 100 && (dx + dy) % 6 == 0) put(out, w, h, cx + dx, cy + dy, p.chipRim)
         fill(out, w, h, cx - 2, cy - 2, 5, 5, p.chipRim)
+    }
+
+    /** World 4 centerpiece: four concentric privilege rings (3..0) around a dark `#` vault and diagonal guard vias. */
+    private fun kernelCore(out: IntArray, w: Int, h: Int, cx: Int, cy: Int, p: PcbPalette) {
+        val rings = intArrayOf(56, 42, 28, 16)
+        val ringColors = intArrayOf(p.trace, p.trace, p.chipRim, p.chipRim)
+        for (ri in rings.indices) {
+            val r = rings[ri]
+            val col = ringColors[ri]
+            val notch = ri < 3
+            for (dy in -r - 1..r + 1) for (dx in -r - 1..r + 1) {
+                if (notch && (abs(dx) <= 2 || abs(dy) <= 2)) continue
+                val dist = sqrt((dx * dx + dy * dy).toFloat())
+                if (abs(dist - r) <= 0.55f) put(out, w, h, cx + dx, cy + dy, col)
+            }
+        }
+        // dark Ring 0 vault disc with a subtle dithered inner chamber
+        for (dy in -14..14) for (dx in -14..14) {
+            val d2 = dx * dx + dy * dy
+            if (d2 > 14 * 14) continue
+            val c = if (d2 <= 11 * 11 && (cx + dx + cy + dy) and 1 == 0) p.mask[0] else p.chip
+            put(out, w, h, cx + dx, cy + dy, c)
+        }
+        // etched 9×9 `#` root glyph centered in Ring 0
+        for (i in -4..4) {
+            put(out, w, h, cx - 2, cy + i, p.chipRim)
+            put(out, w, h, cx + 2, cy + i, p.chipRim)
+            put(out, w, h, cx + i, cy - 2, p.chipRim)
+            put(out, w, h, cx + i, cy + 2, p.chipRim)
+        }
+        put(out, w, h, cx - 2, cy - 2, p.via)
+        put(out, w, h, cx + 2, cy - 2, p.via)
+        put(out, w, h, cx - 2, cy + 2, p.via)
+        put(out, w, h, cx + 2, cy + 2, p.via)
+        // diagonal guard vias on Ring 1 (gilded/copper pad) and Ring 2
+        for (sy in intArrayOf(-1, 1)) for (sx in intArrayOf(-1, 1)) {
+            fill(out, w, h, cx + sx * 20 - 1, cy + sy * 20 - 1, 3, 3, p.chipRim)
+            put(out, w, h, cx + sx * 20, cy + sy * 20, p.pad)
+            via(out, w, h, cx + sx * 30, cy + sy * 30, p)
+        }
     }
 
     private fun led(out: IntArray, w: Int, h: Int, x: Int, y: Int, col: Int, body: Int) {

@@ -13,10 +13,10 @@ fun bayer(x: Int, y: Int) = (BAYER[(y and 3) * 4 + (x and 3)] + 0.5f) / 16f
 
 /** Atmosphere that is a pure function of time: no state, no allocations per frame. */
 object Fx {
-    private val EMBERS = intArrayOf(0xFF5C1A22.toInt(), 0xFF8A2E24.toInt(), 0xFFC4462C.toInt(), 0xFFF07A3A.toInt(), 0xFFFFC46A.toInt())
+    val HELL_EMBERS = intArrayOf(0xFF5C1A22.toInt(), 0xFF8A2E24.toInt(), 0xFFC4462C.toInt(), 0xFFF07A3A.toInt(), 0xFFFFC46A.toInt())
 
     /** Sparks rising over a [w]×[h] area, hotter and denser while [heat] is up. */
-    fun embers(px: Pixels, w: Int, h: Int, t: Float, heat: Float) {
+    fun embers(px: Pixels, w: Int, h: Int, t: Float, heat: Float, palette: IntArray = HELL_EMBERS) {
         val n = w * h / 1400 + (heat * 14).toInt()
         val span = h + 16
         for (i in 0 until n) {
@@ -28,9 +28,9 @@ object Fx {
             val life = rise / span
             val flicker = if (((t * 9f).toInt() + i) % 5 == 0) 1 else 0
             val idx = ((1f - life) * 4.2f).toInt() + flicker - (if (life > 0.8f) 1 else 0)
-            val c = EMBERS[idx.coerceIn(0, 4)]
+            val c = palette[idx.coerceIn(0, palette.lastIndex)]
             px.rect(x, y, 1, 1, c)
-            if (k and 3 == 0 && idx >= 2) px.rect(x, y + 1, 1, 1, EMBERS[idx - 2])
+            if (k and 3 == 0 && idx >= 2) px.rect(x, y + 1, 1, 1, palette[(idx - 2).coerceIn(0, palette.lastIndex)])
         }
     }
 

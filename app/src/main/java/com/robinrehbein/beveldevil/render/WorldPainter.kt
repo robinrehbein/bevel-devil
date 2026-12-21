@@ -74,10 +74,13 @@ class WorldPainter(px: Pixels) : Painter(px) {
     private var theme = Themes.HELL
     private val doorHalo by lazy { Fx.halo(26, 0xFFFF9A48.toInt(), 0x58, 0x30) }
     private val doorHaloCool by lazy { Fx.halo(26, 0xFF48E8C8.toInt(), 0x50, 0x2A) }
+    private val doorHaloKernel by lazy { Fx.halo(26, 0xFFFFD068.toInt(), 0x54, 0x2C) }
     private val door by lazy { buildDoor() }
     private val doorFlipped by lazy { flipped(door) }
     private val usbDoor by lazy { buildUsbDoor() }
     private val usbDoorFlipped by lazy { flipped(usbDoor) }
+    private val kernelDoor by lazy { buildKernelDoor() }
+    private val kernelDoorFlipped by lazy { flipped(kernelDoor) }
     private val sawCache = HashMap<Int, Array<Bitmap>>()
     private fun flipped(b: Bitmap) = Bitmap.createBitmap(b, 0, 0, b.width, b.height, Matrix().apply { setScale(1f, -1f) }, false)
 
@@ -104,7 +107,7 @@ class WorldPainter(px: Pixels) : Painter(px) {
         }
         surroundings(w, l, t, heat)
         px.at(l.fx, l.fy) { backdrop(w, t) }
-        if (theme.fire) Fx.embers(px, l.lw, l.lh, t, heat)
+        if (theme.fire) Fx.embers(px, l.lw, l.lh, t, heat, theme.embers)
         // the level is drawn in its own pixels, shifted so the camera's room fills the playfield
         cam = camPx(w)
         px.at(l.fx - cam, l.fy) { drawWorld(w, t, particles) }
@@ -165,11 +168,12 @@ class WorldPainter(px: Pixels) : Painter(px) {
             open.copyInto(rockOpen)
         }
         lc.drawBitmap(rockBmp!!, 0f, 0f, null)
+        val cc = theme.cracks
         for (i in 0 until crackCount) {
             val x = cracks[3 * i]
             val y = cracks[3 * i + 1]
             val v = sin(t * 2.3f + cracks[3 * i + 2] * 0.7f) + heat * 1.5f
-            rect(x, y, 1, 1, if (v > 0.9f) CRACK_HOT else if (v > -0.2f) CRACK_WARM else EMBER)
+            rect(x, y, 1, 1, if (v > 0.9f) cc[2] else if (v > -0.2f) cc[1] else cc[0])
         }
     }
 
@@ -227,7 +231,7 @@ class WorldPainter(px: Pixels) : Painter(px) {
             val len = 4 + (h ushr 7 and 1)
             for (s in 0 until len) {
                 if (cx in 0 until l.lw && cy in 0 until l.lh && crackCount < cracks.size / 3) {
-                    out[cy * l.lw + cx] = ROCK_LO
+                    out[cy * l.lw + cx] = theme.cracks[0]
                     cracks[3 * crackCount] = cx; cracks[3 * crackCount + 1] = cy; cracks[3 * crackCount + 2] = h ushr 9 and 15
                     crackCount++
                 }
@@ -539,6 +543,46 @@ class WorldPainter(px: Pixels) : Painter(px) {
         return Bitmap.createBitmap(out, w + 2, h + 2, Bitmap.Config.ARGB_8888)
     }
 
+    /** World 4's exit gate: chamfered obsidian-slate bulkhead with gilded rivets, lintel bar, and `#` terminal recess. */
+    private fun buildKernelDoor(): Bitmap {
+        val w = 10
+        val h = 13
+        fun shape(x: Int, y: Int): Boolean {
+            if (x !in 0 until w || y !in 0 until h) return false
+            return !(y == 0 && (x == 0 || x == w - 1))
+        }
+        fun inside(x: Int, y: Int) = x in 2..7 && y in 3 until h
+        val hi = 0xFF88769C.toInt()
+        val mid = 0xFF564868.toInt()
+        val shell = 0xFF3A2F48.toInt()
+        val lo = 0xFF20182C.toInt()
+        val rivet = 0xFFFFE096.toInt()
+        val lintel = 0xFFD9A648.toInt()
+        val lintelHi = 0xFFFFF4CC.toInt()
+        val out = IntArray((w + 2) * (h + 2))
+        for (y in -1..h) for (x in -1..w) {
+            val c = when {
+                !shape(x, y) -> if (shape(x - 1, y) || shape(x + 1, y) || shape(x, y - 1) || shape(x, y + 1)) INK else 0
+                inside(x, y) -> when {
+                    y == 3 -> 0xFF050208.toInt()
+                    x == 4 || x == 5 -> 0xFF1A1228.toInt()
+                    else -> 0xFF0A0610.toInt()
+                }
+                (x == 1 || x == 8) && (y == 1 || y == 11) -> rivet
+                y == 1 && x == 3 -> lintelHi
+                y == 1 && x in 4..6 -> lintel
+                !shape(x - 1, y) || !shape(x, y - 1) -> hi
+                !shape(x + 1, y) -> lo
+                inside(x + 1, y) || inside(x, y + 1) -> lo
+                inside(x - 1, y) -> mid
+                y == h - 1 -> lo
+                else -> shell
+            }
+            out[(y + 1) * (w + 2) + x + 1] = c
+        }
+        return Bitmap.createBitmap(out, w + 2, h + 2, Bitmap.Config.ARGB_8888)
+    }
+
     private fun doorX(w: World) = (w.door.box.x * TS).roundToInt() + 1
     private fun doorTop(w: World) = if (w.door.hanging) (w.door.box.y * TS).roundToInt() else (w.door.box.b * TS).roundToInt() - 13
     /** Seconds since Bevel reached the door, for a real win or a fake one alike; -1 otherwise. */
@@ -554,7 +598,11 @@ class WorldPainter(px: Pixels) : Painter(px) {
         glowPaint.alpha = (a * 255).toInt()
         val cx = doorX(w) + 5
         val cy = doorTop(w) + 7
-        val halo = if (theme.usbDoor) doorHaloCool else doorHalo
+        val halo = when (theme.door) {
+            DoorStyle.ARCH -> doorHalo
+            DoorStyle.USB -> doorHaloCool
+            DoorStyle.KERNEL -> doorHaloKernel
+        }
         lc.drawBitmap(halo, (cx - halo.width / 2).toFloat(), (cy - halo.height / 2).toFloat(), glowPaint)
     }
 
@@ -563,19 +611,51 @@ class WorldPainter(px: Pixels) : Painter(px) {
         val x = doorX(w)
         val top = doorTop(w)
         rect(x + 2, top + 2, 10, 13, SHADOW)
-        val usb = theme.usbDoor
-        lc.drawBitmap(if (usb) (if (flip) usbDoorFlipped else usbDoor) else if (flip) doorFlipped else door, x - 1f, top - 1f, null)
+        val bmp = when (theme.door) {
+            DoorStyle.ARCH -> if (flip) doorFlipped else door
+            DoorStyle.USB -> if (flip) usbDoorFlipped else usbDoor
+            DoorStyle.KERNEL -> if (flip) kernelDoorFlipped else kernelDoor
+        }
+        lc.drawBitmap(bmp, x - 1f, top - 1f, null)
         val won = winAge(w)
         val glow = if (won >= 0f) min(1f, 0.5f + won * 3f) else 0.62f + 0.22f * sin(t * 5f)
-        val warm = if (usb) Color.argb((glow * 170).toInt(), 60, 220, 190) else Color.argb((glow * 170).toInt(), 255, 150, 60)
-        val hot = if (usb) Color.argb((glow * 220).toInt(), 190, 255, 236) else Color.argb((glow * 220).toInt(), 255, 214, 130)
-        // light pools at the threshold and fades toward the arch
+        val wash: Int
+        val warm: Int
+        val hot: Int
+        when (theme.door) {
+            DoorStyle.ARCH -> {
+                wash = Color.argb((glow * 90).toInt(), 220, 80, 50)
+                warm = Color.argb((glow * 170).toInt(), 255, 150, 60)
+                hot = Color.argb((glow * 220).toInt(), 255, 214, 130)
+            }
+            DoorStyle.USB -> {
+                wash = Color.argb((glow * 90).toInt(), 40, 170, 150)
+                warm = Color.argb((glow * 170).toInt(), 60, 220, 190)
+                hot = Color.argb((glow * 220).toInt(), 190, 255, 236)
+            }
+            DoorStyle.KERNEL -> {
+                wash = Color.argb((glow * 92).toInt(), 180, 118, 42)
+                warm = Color.argb((glow * 175).toInt(), 255, 200, 96)
+                hot = Color.argb((glow * 225).toInt(), 255, 242, 186)
+            }
+        }
+        // light pools at the threshold and fades toward the lintel
         val y0 = if (flip) top else top + 4
-        rect(x + 2, y0, 6, 9, if (usb) Color.argb((glow * 90).toInt(), 40, 170, 150) else Color.argb((glow * 90).toInt(), 220, 80, 50))
+        rect(x + 2, y0, 6, 9, wash)
         rect(x + 2, if (flip) top else top + 9, 6, 4, warm)
         rect(x + 3, if (flip) top else top + 11, 4, 2, hot)
-        if (won < 0f && !usb) rect(x + 6, if (flip) top + 4 else top + 8, 1, 1, GOLD_HI)
-        if (usb) rect(x + 8, if (flip) top + 10 else top + 2, 1, 1, if (won >= 0f || (t * 2.5f).toInt() % 2 == 0) MINT_HI else TEAL)
+        when (theme.door) {
+            DoorStyle.ARCH -> if (won < 0f) rect(x + 6, if (flip) top + 4 else top + 8, 1, 1, GOLD_HI)
+            DoorStyle.USB -> rect(x + 8, if (flip) top + 10 else top + 2, 1, 1, if (won >= 0f || (t * 2.5f).toInt() % 2 == 0) MINT_HI else TEAL)
+            DoorStyle.KERNEL -> {
+                val led = when {
+                    won >= 0f -> WHITE
+                    (t * 2.5f).toInt() % 2 == 0 -> 0xFF5CFF8A.toInt()
+                    else -> 0xFF28784A.toInt()
+                }
+                rect(x + 8, if (flip) top + 10 else top + 2, 1, 1, led)
+            }
+        }
     }
 
     /** A spirit level set into the top of a tilt group; its bead rolls with the tilt. */
@@ -779,8 +859,6 @@ class WorldPainter(px: Pixels) : Painter(px) {
         const val POP = 0.32f
         const val SUCK = 0.42f
         private const val SAW_FRAMES = 8
-        private const val CRACK_WARM = 0xFFC4462C.toInt()
-        private const val CRACK_HOT = 0xFFFF9A4A.toInt()
         private const val PATH_DOT = 0x8CD9DBE6.toInt()
 
         /** Grows from nothing with a little overshoot. */
