@@ -76,25 +76,32 @@ class Music(context: Context, private val enabled: () -> Boolean) {
     }
 
     private fun render(tune: Tune): ShortArray? = runCatching {
-        Tracker.render(Songs.of(tune)).also {
-            pcm[tune] = it
-            while (pcm.size > Tune.entries.size) pcm.remove(pcm.keys.first { k -> k != tune && k != cur?.tune })
-        }
+        Tracker.render(Songs.of(tune)).also { pcm[tune] = it }
     }.getOrNull()
 
-    private fun start(tune: Tune, data: ShortArray): Slot? = runCatching {
-        val t = AudioTrack.Builder()
-            .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
-            .setAudioFormat(AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_16BIT).setSampleRate(Tracker.RATE).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
-            .setBufferSizeInBytes(data.size * 2)
-            .setTransferMode(AudioTrack.MODE_STATIC)
-            .build()
-        t.write(data, 0, data.size)
-        t.setLoopPoints(0, data.size, -1)
-        t.setVolume(0f)
-        t.play()
-        Slot(tune, t)
-    }.getOrNull()
+    private fun start(tune: Tune, data: ShortArray): Slot? {
+        val t = runCatching {
+            AudioTrack.Builder()
+                .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
+                .setAudioFormat(AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_16BIT).setSampleRate(Tracker.RATE).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
+                .setBufferSizeInBytes(data.size * 2)
+                .setTransferMode(AudioTrack.MODE_STATIC)
+                .build()
+        }.getOrNull() ?: return null
+        if (t.state != AudioTrack.STATE_INITIALIZED) {
+            runCatching { t.release() }
+            return null
+        }
+        return runCatching {
+            t.write(data, 0, data.size)
+            t.setLoopPoints(0, data.size, -1)
+            t.setVolume(0f)
+            t.play()
+            Slot(tune, t)
+        }.onFailure {
+            runCatching { t.release() }
+        }.getOrNull()
+    }
 
     private fun drop(s: Slot?) { s?.let { runCatching { it.track.stop(); it.track.release() } } }
 
@@ -121,6 +128,7 @@ class Music(context: Context, private val enabled: () -> Boolean) {
                 if (o.gain <= 0f) { drop(o); old = null }
             }
             cur?.let { if (it.gain <= 0f && it.target <= 0f) { drop(it); cur = null } }
+            if (cur == null && old == null && (!active || !enabled() || want == null)) abandon()
             if (busy) h.postDelayed(this, STEP_MS) else ticking = false
         }
     }

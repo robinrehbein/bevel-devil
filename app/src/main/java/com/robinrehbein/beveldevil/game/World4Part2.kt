@@ -245,7 +245,7 @@ object World4Part2 {
             traps = listOf(
                 trap(PastX(7.5f), Play(Card.UPSIDE_DOWN), Gravity(true)),
                 trap(PastX(18.5f), Gravity(false)),
-                trap(PastX(19.0f), Play(Card.DEVIL_SAW), PathSaw(3.8f, 26f to 20.5f, r = 0.55f), say("Floor blade waiting at your landing zone.", "Unten wartet schon die Klinge auf deine Landung.")),
+                trap(PastX(19.0f), Play(Card.DEVIL_SAW), PathSaw(3.8f, 26f to 14.5f, 20.5f to 14.5f, r = 0.55f), say("Floor blade waiting at your landing zone.", "Unten wartet schon die Klinge auf deine Landung.")),
             ),
             hint = T("Walk upside down over the wall, hop past the ceiling spike, drop down, and jump the floor saw.", "Lauf kopfüber über die Mauer, überspring den Deckenstachel, fall runter und hüpf über die Bodensäge."),
         ) {

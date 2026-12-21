@@ -175,8 +175,8 @@ class World4DesignTest {
             26 to listOf({
                 rightTo(8.0f).waitFor(2f) { it.player.grounded }.hopR(11.4f, 0.36f)
                     .rightTo(19.2f).waitFor(2f) { it.player.grounded }
-                    .waitFor(3f) { it.saws.isNotEmpty() && it.saws.first().x < 23.0f }
-                    .hopR(20.6f, 0.42f).right(3f)
+                    .waitFor(3f) { it.saws.isNotEmpty() && it.saws.first().x < 24.0f }
+                    .hopR(19.8f, 0.42f).right(3f)
             }),
             27 to listOf(
                 {

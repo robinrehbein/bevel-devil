@@ -71,7 +71,7 @@ object Songs {
         "E5 . E5 . E5 D5 C5 . B4 . A4 . B4 . C5 .",
         "A4 . . . - . A4 C5 E5 . D5 . C5 . B4 .",
         "D5 . F5 . A5 . . . G5 . F5 . D5 . - .",
-        "E5 . . G#5 . . B5 . . . A5 . . G#5 . .",
+        "E5 . . G#5 . . B5 . . . A5 . . G#5 . -",
     )
     private const val CHORDS_A = "Am Am F E Am Am Dm E"
 
@@ -148,7 +148,7 @@ object Songs {
                 else -> Q
             }
         }
-        val lead = gen(p, "4 . . . . . . . 5 . . . 4 . . .", 4)
+        val lead = gen(p, "4 . . . . . . . 5 . . . 4 . - .", 4)
         val quick = Adsr(0.001f, 0.04f, 0.3f, 0.02f)
         return Song(
             120, listOf(

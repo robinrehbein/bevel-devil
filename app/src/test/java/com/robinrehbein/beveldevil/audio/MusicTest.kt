@@ -158,6 +158,18 @@ class MusicTest {
         }
     }
 
+    @Test fun tunesAreDcFreeAndZeroReleaseHasNoNaN() {
+        for ((t, p) in pcm) {
+            val avg = p.average()
+            assertTrue("$t DC offset too high: $avg", abs(avg) < 200.0)
+        }
+        val bar = "A4 . . . - . . . A4 . . . - . . ."
+        val zeroRel = Song(120, listOf(Channel(Wave.PULSE, listOf(bar), 1f, Adsr(0f, 0f, 1f, 0f), duty = 0.25f)))
+        val rendered = Tracker.render(zeroRel)
+        assertTrue("zero-release render must have non-zero output", rendered.any { it.toInt() != 0 })
+        assertTrue("zero-release DC offset too high: ${rendered.average()}", abs(rendered.average()) < 50.0)
+    }
+
     /** Exports the loops for listening: build/music. */
     @Test fun exportWavs() {
         val dirs = listOf(File("build/music"))

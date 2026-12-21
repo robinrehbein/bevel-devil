@@ -67,7 +67,7 @@ object Intro {
                 Line(Tag.WARN, T("Gravity ticket #404 marked \"won't fix\"", "Schwerkraft-Ticket #404: „Wird nicht behoben“")),
                 Line(Tag.FAIL, T("User still alive; escalating to Act 2", "Nutzer lebt noch; eskaliere zu Akt 2")),
             ),
-            T("Not a troll game. Everything here is in the manual I deleted.", "Kein Troll-Spiel. Alles steht im Handbuch, das ich gelöscht habe."),
+            T("Strictly by the book. Everything here is in the manual I deleted.", "Strikt nach Vorschrift. Alles steht im Handbuch, das ich gelöscht habe."),
             Mood.GRIN,
         ),
         ActBeat(
@@ -94,7 +94,7 @@ object Intro {
         ),
         ActBeat(
             2, 3,
-            T("INCIDENT #404: PACKET WON'T DIE", "VORFALL #404: PAKET STIRBT NICHT"),
+            T("INCIDENT #503: PACKET WON'T DIE", "VORFALL #503: PAKET STIRBT NICHT"),
             listOf(
                 Line(Tag.OK, T("Firewall lasers set to \"welcoming\"", "Firewall-Laser auf „einladend“ gestellt")),
                 Line(Tag.WARN, T("Latency spike scheduled right under you", "Latenzspitze genau unter dir eingeplant")),
@@ -105,7 +105,7 @@ object Intro {
         ),
         ActBeat(
             3, 2,
-            T("THERMAL ADVISORY: 98 C", "HITZEWARNUNG: 98 C"),
+            T("THERMAL ADVISORY: 98°C", "HITZEWARNUNG: 98 °C"),
             listOf(
                 Line(Tag.OK, T("Cooling fans wired in reverse (for fun)", "Lüfter rückwärts verkabelt (aus Spaß)")),
                 Line(Tag.WARN, T("Heatsinks rated for 0.4 seconds", "Kühlkörper ausgelegt auf 0,4 Sekunden")),

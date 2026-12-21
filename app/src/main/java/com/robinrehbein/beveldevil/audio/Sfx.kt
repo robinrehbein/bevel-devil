@@ -48,6 +48,7 @@ internal object SfxSynth {
             val n = (voice.len * RATE).toInt()
             val off = (voice.start * RATE).toInt()
             var noise = 0f
+            var lp = 0f
             for (i in 0 until n) {
                 val k = i.toFloat() / n
                 val f = voice.from + (voice.to - voice.from) * k
@@ -55,7 +56,14 @@ internal object SfxSynth {
                 val x = when (voice.wave) {
                     SQUARE -> if (phase % 1.0 < 0.5) 1f else -1f
                     TRI -> (4 * abs(phase % 1.0 - 0.5) - 1).toFloat()
-                    else -> { if (i % 3 == 0) noise = rnd.nextFloat() * 2 - 1; noise }
+                    else -> {
+                        if (i % 3 == 0) noise = rnd.nextFloat() * 2 - 1
+                        if (voice.from > 0f || voice.to > 0f) {
+                            val alpha = (2.0 * Math.PI * f / RATE).toFloat().coerceIn(0.01f, 1f)
+                            lp += alpha * (noise - lp)
+                            (lp * 2.5f).coerceIn(-1f, 1f)
+                        } else noise
+                    }
                 }
                 val env = (1f - k) * (1f - exp(-i / 60f))
                 out[off + i] += x * env * voice.vol
@@ -144,8 +152,12 @@ class Sfx(private val enabled: () -> Boolean) : Audio {
             else -> false
         }
 
-        internal fun poolSize(s: Sound): Int = if (isRapidTactile(s)) 2 else 1
+        internal fun poolSize(s: Sound): Int = if (isRapidTactile(s) || s == Sound.CARD || s == Sound.ZAP) 2 else 1
 
-        internal fun pitchJitter(s: Sound): Float = if (isRapidTactile(s)) 0.04f else 0f
+        internal fun pitchJitter(s: Sound): Float = when {
+            isRapidTactile(s) -> 0.04f
+            s == Sound.ZAP -> 0.03f
+            else -> 0f
+        }
     }
 }

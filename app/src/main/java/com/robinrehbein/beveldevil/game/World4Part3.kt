@@ -23,7 +23,7 @@ object World4Part3 {
             ),
             traps = listOf(
                 trap(PastX(8.5f), Play(Card.COLLAPSE), Fall('a'), say("Floor dropped. Wind says go back.", "Boden weg. Der Wind schickt dich zurück.")),
-                trap(PastX(12.0f), Play(Card.SHORT_CIRCUIT), Power('L', true), Play(Card.THROTTLE), FanSet('f', 3.4f)),
+                trap(PastX(12.0f), Play(Card.SHORT_CIRCUIT), Power('L', true), FanSet('f', 3.4f)),
             ),
             hint = T("Push against the headwind, jump pit one, reach calm air past the fan, wait out the laser, and sprint home.", "Stemm dich gegen den Gegenwind, spring über die Grube bis hinter den Lüfter, pass den Laser ab und lauf ins Ziel."),
         ) {
@@ -217,7 +217,7 @@ object World4Part3 {
             intro = T("Idle process behind you. Until you get near the door.", "Schlafender Prozess hinter dir. Bis du fast am Ziel bist."),
             legend = mapOf('s' to Glyph(spike = true, hidden = true)),
             traps = listOf(
-                trap(PastX(22.0f), Play(Card.UNDO), Undo(1.3f), Play(Card.STALKER), Chase('W', 7.0f, left = 0f, right = 18f), Play(Card.SPIKE_SEED), Show('s'), say("Rewound right in front of the chasing wall.", "Direkt vor die Verfolger-Wand zurückgespult.")),
+                trap(PastX(22.0f), Play(Card.UNDO), Undo(1.3f), Chase('W', 7.0f, left = 0f, right = 18f), Show('s'), say("Rewound right in front of the chasing wall.", "Direkt vor die Verfolger-Wand zurückgespult.")),
             ),
             hint = T("Nearing the door rewinds you in front of a rushing wall: sprint right and hop both newly sprouted spikes.", "Vor dem Tor wirst du vor eine heranrasende Wand zurückgespult: Sprinte nach rechts und spring über beide frischen Stacheln."),
         ) {
@@ -264,7 +264,7 @@ object World4Part3 {
                 Power('L', false),
             ),
             traps = listOf(
-                trap(Zone(12.0f, 6f, 19.5f, 10.5f), Play(Card.BACKDRAFT), Belt('b', -5.4f), Play(Card.SHORT_CIRCUIT), Power('L', true), say("Mid-tier belt flipped, bottom laser armed.", "Mittleres Band gedreht, Laser unten scharf.")),
+                trap(Zone(12.0f, 6f, 19.5f, 10.5f), Play(Card.BACKDRAFT), Belt('b', -5.4f), Power('L', true), say("Mid-tier belt flipped, bottom laser armed.", "Mittleres Band gedreht, Laser unten scharf.")),
             ),
             hint = T("Drop onto the mid belt, jump the gap over the spikes against the reversal, fall below, and time the bottom laser.", "Lass dich aufs mittlere Band fallen, spring gegen den Rückwärtslauf über Lücke und Stacheln, fall runter und pass unten den Laser ab."),
         ) {
@@ -309,7 +309,7 @@ object World4Part3 {
             intro = T("Ticket resolved. Or maybe bounced back.", "Ticket gelöst. Oder zurückgeschickt."),
             legend = mapOf('s' to Glyph(spike = true, hidden = true)),
             traps = listOf(
-                trap(AtDoor, FakeWin(FakeEnd.CLEAR, null, DoorTo(4, 14, 40f), Play(Card.SPIKE_SEED), Show('s'), Play(Card.DEVIL_SAW), PathSaw(4.8f, 30f to 14.5f, 6f to 14.5f, r = 0.55f), say("False positive. Real door bounced back to spawn.", "Fehlalarm. Die echte Tür liegt wieder am Start."))),
+                trap(AtDoor, FakeWin(FakeEnd.CLEAR, null, DoorTo(4, 14, 40f), Show('s'), Play(Card.DEVIL_SAW), PathSaw(4.8f, 30f to 14.5f, 6f to 14.5f, r = 0.55f), say("False positive. Real door bounced back to spawn.", "Fehlalarm. Die echte Tür liegt wieder am Start."))),
             ),
             hint = T("Tag the decoy door on the right, outrun the blade back to the left, and jump both revealed spikes to finish.", "Berühr die Attrappe rechts, lauf der Klinge zurück nach links davon und überspring beide aufgetauchten Stacheln."),
         ) {

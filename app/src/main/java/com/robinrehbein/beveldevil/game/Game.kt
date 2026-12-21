@@ -441,8 +441,10 @@ class Game(private val progress: Progress, private val audio: Audio, private val
             // levels it never played. Clamp it to "World 1 done, World 2 level 1 open". Old best-death counts keep
             // their index and may show on other levels.
             progress.unlocked = progress.unlocked.coerceIn(1, World1.levels.size + 1)
-            progress.saveVersion = SAVE_VERSION
         }
+        progress.saveVersion = SAVE_VERSION
+        val clampedUnlocked = progress.unlocked.coerceIn(1, Levels.all.size)
+        if (progress.unlocked != clampedUnlocked) progress.unlocked = clampedUnlocked
         // saves from before a world was added: a cleared last level unlocks the next world (only that one step,
         // or stale best-death entries would chain-unlock everything behind it)
         for (w in Worlds.all.drop(1)) {
@@ -582,40 +584,43 @@ class Game(private val progress: Progress, private val audio: Audio, private val
 
     fun update(dt: Float) {
         while (true) (inbox.poll() ?: break)()
-        audio.music(if (progress.music) tune() else null, screen == Screen.PAUSE || screen == Screen.WORLD_INTRO || screen == Screen.ACT_INTRO || (screen == Screen.SETTINGS && settingsFrom == Screen.PAUSE))
+        val paused = screen == Screen.PAUSE || (screen == Screen.SETTINGS && settingsFrom == Screen.PAUSE)
+        audio.music(if (progress.music) tune() else null, paused || screen == Screen.WORLD_INTRO || screen == Screen.ACT_INTRO)
         time += dt
-        shake = (shake - dt * 3f).coerceAtLeast(0f)
-        heat = (heat - dt * 0.8f).coerceAtLeast(0f)
-        glitch = (glitch - dt).coerceAtLeast(0f)
-        rematchAge += dt
-        endlessMutatorAge += dt
-        endlessBonusLifeAge += dt
         titleLockAge += dt
         introAge += dt
         worldAge += dt
         actAge += dt
         endAge += dt
-        bubbleAge += dt
-        if (bubble != null && bubbleAge > bubbleLife) clearBubble()
-        if (moodTimer > 0f) {
-            moodTimer -= dt
-            if (moodTimer <= 0f) mood = Mood.GRIN
-        }
-        if (card != null) {
-            val before = cardAge
-            cardAge += dt
-            cardMoveAge += dt
-            if (cardBluff && before < BLUFF_FLIP && cardAge >= BLUFF_FLIP) bluffRevealed()
-            if (cardAge > CARD_LIFE + (if (cardBluff) BLUFF_FLIP else 0f)) card = null
-        }
-        if (screen == Screen.PLAY && hitstop > 0f) {
-            hitstop = (hitstop - dt).coerceAtLeast(0f)
-            if (hitstop <= 0f && pendingBurst) {
-                pendingBurst = false
-                burst(burstX, burstY)
+        if (!paused) {
+            shake = (shake - dt * 3f).coerceAtLeast(0f)
+            heat = (heat - dt * 0.8f).coerceAtLeast(0f)
+            glitch = (glitch - dt).coerceAtLeast(0f)
+            rematchAge += dt
+            endlessMutatorAge += dt
+            endlessBonusLifeAge += dt
+            bubbleAge += dt
+            if (bubble != null && bubbleAge > bubbleLife) clearBubble()
+            if (moodTimer > 0f) {
+                moodTimer -= dt
+                if (moodTimer <= 0f) mood = Mood.GRIN
             }
-        } else {
-            updateParticles(dt)
+            if (card != null) {
+                val before = cardAge
+                cardAge += dt
+                cardMoveAge += dt
+                if (cardBluff && before < BLUFF_FLIP && cardAge >= BLUFF_FLIP) bluffRevealed()
+                if (cardAge > CARD_LIFE + (if (cardBluff) BLUFF_FLIP else 0f)) card = null
+            }
+            if (screen == Screen.PLAY && hitstop > 0f) {
+                hitstop = (hitstop - dt).coerceAtLeast(0f)
+                if (hitstop <= 0f && pendingBurst) {
+                    pendingBurst = false
+                    burst(burstX, burstY)
+                }
+            } else {
+                updateParticles(dt)
+            }
         }
         if (screen != Screen.PLAY) return
 
@@ -669,6 +674,8 @@ class Game(private val progress: Progress, private val audio: Audio, private val
 
     private fun handleEvents(w: World) {
         val hasRevealAudio = w.events.any { it is Event.Played || it is Event.Switch || it is Event.Unfaked }
+        var cardSfx = false
+        var laughSfx = false
         for (e in w.events) when (e) {
             Event.Jump -> { audio.play(Sound.JUMP); dust(w, 3, 2.5f) }
             Event.Land -> { audio.play(Sound.LAND); dust(w, 5, 4f) }
@@ -682,7 +689,7 @@ class Game(private val progress: Progress, private val audio: Audio, private val
             Event.Hum -> audio.play(Sound.HUM)
             Event.Zap -> if (time - zapAt >= 0.15f) { zapAt = time; audio.play(Sound.ZAP) }
             Event.Extended -> {
-                audio.play(Sound.LAUGH)
+                if (!laughSfx) { laughSfx = true; audio.play(Sound.LAUGH) }
                 pulse(Haptic.CARD)
                 setMood(Mood.LAUGH, 1.8f)
                 heat = 1f
@@ -716,7 +723,7 @@ class Game(private val progress: Progress, private val audio: Audio, private val
                 heat = 1f
                 glitch = GLITCH_TIME
                 if (!e.bluff) find(e.card)
-                audio.play(Sound.CARD)
+                if (!cardSfx) { cardSfx = true; audio.play(Sound.CARD) }
                 pulse(Haptic.CARD)
                 setMood(Mood.LAUGH, 1.2f)
                 survivalCheck = 2.2f
@@ -737,7 +744,7 @@ class Game(private val progress: Progress, private val audio: Audio, private val
                 burstY = e.y.coerceIn(0.6f, rows - 0.6f)
                 if (offscreen) shake = maxOf(shake, 1f)
                 audio.play(Sound.DIE)
-                audio.play(Sound.LAUGH)
+                if (!laughSfx) { laughSfx = true; audio.play(Sound.LAUGH) }
                 setMood(Mood.LAUGH, 1.6f)
                 val rare = rareFind
                 val quip = if (rare != null || (bubbleIsTrap && bubble != null)) null else quip()
@@ -758,8 +765,8 @@ class Game(private val progress: Progress, private val audio: Audio, private val
                 glitch = GLITCH_TIME * 1.6f
                 heat = 1f
                 shake = maxOf(shake, 0.8f)
-                audio.play(Sound.CARD)
-                audio.play(Sound.LAUGH)
+                if (!cardSfx && w.events.none { it is Event.Played }) { cardSfx = true; audio.play(Sound.CARD) }
+                if (!laughSfx) { laughSfx = true; audio.play(Sound.LAUGH) }
                 setMood(Mood.LAUGH, 1.6f)
                 say(Twists.nope.toString(), 1.6f)
             }
@@ -967,7 +974,7 @@ class Game(private val progress: Progress, private val audio: Audio, private val
     private fun countDeath() {
         deaths++
         roundDeaths++
-        progress.totalDeaths = progress.totalDeaths + 1
+        if (progress.totalDeaths < Int.MAX_VALUE) progress.totalDeaths = progress.totalDeaths + 1
     }
 
     /** Mephi's quip for the death just counted when it is the 3rd, 6th or 10th in this level; never in the finale. */

@@ -12,7 +12,7 @@ object DevilQuips {
         listOf( // world 1: hell's cellar
             listOf(
                 T("Three already? The cellar is warming up.", "Schon drei? Der Keller wird gerade warm."),
-                T("Hell has a welcome mat. You found the spikes.", "Die Hölle hat eine Fußmatte. Du fandest die Stacheln."),
+                T("Hell has a welcome mat. You found the spikes.", "Die Hölle hat 'ne Matte. Du findest die Stacheln."),
                 T("Three deaths. I've seen sinners do worse.", "Drei Tode. Da hab ich schon Schlimmeres gesehen."),
             ),
             listOf(
@@ -28,7 +28,7 @@ object DevilQuips {
         ),
         listOf( // world 2: hell data center (servers, portals, firewalls)
             listOf(
-                T("Three portals, three exits. None survivable.", "Drei Portale, drei Ausgänge. Keiner überlebbar."),
+                T("Three portals, three exits. None survivable.", "Drei Portale, drei Ausgänge. Keiner davon sicher."),
                 T("The racks hum. The firewall grins. You fall.", "Die Racks brummen. Die Firewall grinst. Du fällst."),
                 T("Packet loss: you. Again.", "Paketverlust: du. Schon wieder."),
             ),
@@ -39,7 +39,7 @@ object DevilQuips {
             ),
             listOf(
                 T("Ten! Still retrying? Respect the uptime.", "Zehn! Immer noch dran? Respekt für die Laufzeit."),
-                T("Ten portal trips. I'm proud. Ish.", "Zehn Reisen durchs Portal. Ich bin stolz. Ungefähr."),
+                T("Ten portal trips. I'm proud. Ish.", "Zehn Reisen durchs Portal. Ich bin stolz. So halb."),
                 T("Ten! You outlasted three backup drives.", "Zehn! Du hast drei Backups überlebt."),
             ),
         ),
@@ -51,7 +51,7 @@ object DevilQuips {
             ),
             listOf(
                 T("segfault #6. Not you. The silicon.", "segfault #6. Liegt nicht an dir. Silizium."),
-                T("Six short circuits. I'd hug you. Sparks.", "Sechs Kurzschlüsse. Ich würd dich drücken. Funken."),
+                T("Six short circuits. I'd hug you. Sparks.", "Sechs Kurzschlüsse. Würd dich drücken — aber es funkt."),
                 T("Error 6: pity not found. Kidding. Mostly.", "Fehler 6: Mitleid nicht gefunden. Scherz. Fast."),
             ),
             listOf(

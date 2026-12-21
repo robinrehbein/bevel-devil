@@ -266,14 +266,16 @@ class GameView(context: Context, private val game: Game) : SurfaceView(context),
         val active = game.screen == Screen.PLAY && level != null && level.usesMotion
         val c = controls
         if (w !== motionWorld) { motionWorld = w; c.tiltLatch = 0 }
-        val sensor = active && game.tiltSensor && ((level.usesTilt && hasTiltSensor) || (level.usesShake && hasShakeSensor))
-        val needButtons = active && (!game.tiltSensor || (level.usesTilt && !hasTiltSensor) || (level.usesShake && !hasShakeSensor))
+        val useTiltSensor = active && game.tiltSensor && level.usesTilt && hasTiltSensor
+        val useShakeSensor = active && game.tiltSensor && level.usesShake && hasShakeSensor
+        val sensor = useTiltSensor || useShakeSensor
+        val needButtons = active && ((level.usesTilt && !useTiltSensor) || (level.usesShake && !useShakeSensor))
         c.motionButtons = needButtons
         val keys = (if (keyTiltR) 1f else 0f) - (if (keyTiltL) 1f else 0f)
         game.input.tilt = when {
             !active -> 0f
             keys != 0f -> keys
-            c.motionButtons -> c.tiltLatch.toFloat()
+            c.motionButtons && (!useTiltSensor || c.tiltLatch != 0) -> c.tiltLatch.toFloat()
             else -> sensorTilt
         }
         if (shook) { shook = false; if (active) game.input.shake = true }

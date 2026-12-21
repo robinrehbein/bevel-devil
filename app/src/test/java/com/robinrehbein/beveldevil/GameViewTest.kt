@@ -1,5 +1,6 @@
 package com.robinrehbein.beveldevil
 
+import android.content.Context
 import android.os.Looper
 import android.view.InputDevice
 import android.view.KeyEvent
@@ -11,6 +12,7 @@ import com.robinrehbein.beveldevil.game.Card
 import com.robinrehbein.beveldevil.game.Game
 import com.robinrehbein.beveldevil.game.Intro
 import com.robinrehbein.beveldevil.game.Levels
+import com.robinrehbein.beveldevil.game.SAVE_VERSION
 import com.robinrehbein.beveldevil.game.Screen
 import com.robinrehbein.beveldevil.game.Sound
 import com.robinrehbein.beveldevil.game.Txt
@@ -282,5 +284,80 @@ class GameViewTest {
         assertEquals(Screen.PAUSE, game.screen)
         view.onKeyDown(KeyEvent.KEYCODE_BUTTON_B, KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_BUTTON_B))
         assertEquals("BUTTON_B on PAUSE must resume instead of abandoning Endless", Screen.PLAY, game.screen)
+    }
+
+    @Test
+    fun freshInstallPersistsSaveVersionAcrossColdRelaunchAndHardensCorruptPrefs() {
+        val ctx = RuntimeEnvironment.getApplication()
+        val prefs = ctx.getSharedPreferences("progress", Context.MODE_PRIVATE)
+        prefs.edit().clear().commit()
+
+        val p1 = PrefsProgress(ctx)
+        Game(p1, silent)
+        assertEquals(SAVE_VERSION, prefs.getInt("save_version", -1))
+        p1.unlocked = 120
+        val p2 = PrefsProgress(ctx)
+        Game(p2, silent)
+        assertEquals("fresh install progress must survive cold relaunch", 120, p2.unlocked)
+        assertEquals(SAVE_VERSION, p2.saveVersion)
+
+        // Legacy v1 save (unlocked present, save_version absent) migrates to World1+1 and stamps SAVE_VERSION
+        prefs.edit().clear().putInt("unlocked", 80).commit()
+        val legacy = PrefsProgress(ctx)
+        Game(legacy, silent)
+        assertEquals(49, legacy.unlocked)
+        assertEquals(SAVE_VERSION, prefs.getInt("save_version", -1))
+
+        // Corrupt negative values clamp safely, overflow saturates, and saveBest clears skipped flag
+        prefs.edit()
+            .putInt("unlocked", -5)
+            .putInt("total_deaths", -3)
+            .putInt("cp_round_4", -1)
+            .putInt("cp_deaths_4", -2)
+            .putInt("card_deaths_${Card.COLLAPSE.name}", Int.MAX_VALUE)
+            .putInt("endless_best", -4)
+            .putInt("daily_best", -7)
+            .putBoolean("skipped_4", true)
+            .commit()
+        val hardened = PrefsProgress(ctx)
+        assertEquals(1, hardened.unlocked)
+        assertEquals(0, hardened.totalDeaths)
+        assertEquals(0 to 0, hardened.checkpoint(4))
+        hardened.addCardDeath(Card.COLLAPSE)
+        assertEquals(Int.MAX_VALUE, hardened.cardDeaths(Card.COLLAPSE))
+        assertEquals(0, hardened.endlessBestStreak)
+        assertEquals(0, hardened.dailyBestStreak)
+        assertTrue(hardened.skipped(4))
+        hardened.saveBest(4, 2)
+        assertFalse("saveBest must clear stale skipped flag", hardened.skipped(4))
+        assertEquals(2, hardened.bestDeaths(4))
+    }
+
+    @Test
+    fun mixedSensorDeviceStillReadsTiltSensorOnDualMotionLevel() {
+        val (game, view) = makeView(unlocked = 192)
+        val dualLevel = com.robinrehbein.beveldevil.game.Level(
+            com.robinrehbein.beveldevil.game.T("Dual", "Dual"),
+            com.robinrehbein.beveldevil.game.T(".", "."),
+            start = listOf(com.robinrehbein.beveldevil.game.Action.Tilt('t', -1f, 1f, 4f)),
+            traps = listOf(com.robinrehbein.beveldevil.game.trap(com.robinrehbein.beveldevil.game.Trigger.Shaken, com.robinrehbein.beveldevil.game.Action.Hide('t'))),
+        ) {
+            border(); floor(); fill(10..14, 12..12, 't'); put(3, 14, 'P'); put(28, 14, 'D')
+        }
+        game.sandbox = dualLevel
+        game.startLevel(0)
+        GameView::class.java.getDeclaredField("hasTiltSensor").apply { isAccessible = true }.setBoolean(view, true)
+        GameView::class.java.getDeclaredField("hasShakeSensor").apply { isAccessible = true }.setBoolean(view, false)
+        GameView::class.java.getDeclaredField("sensorTilt").apply { isAccessible = true }.setFloat(view, 0.7f)
+        val motionInput = GameView::class.java.getDeclaredMethod("motionInput").apply { isAccessible = true }
+        val sensorActive = motionInput.invoke(view) as Boolean
+        assertTrue("tilt sensor should stay active even when shake sensor is absent", sensorActive)
+        assertEquals(0.7f, game.input.tilt, 0.001f)
+
+        // Manual button latch overrides sensorTilt when tapped
+        val layout = GameView::class.java.getDeclaredField("layout").apply { isAccessible = true }.get(view) as Layout
+        layout.controls.tiltLatch = -1
+        motionInput.invoke(view)
+        assertEquals(-1f, game.input.tilt, 0.001f)
     }
 }

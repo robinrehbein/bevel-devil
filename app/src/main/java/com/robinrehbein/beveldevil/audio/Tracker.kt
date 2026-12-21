@@ -112,6 +112,10 @@ object Tracker {
             if (ch.lp < 1f) lowpass(buf, ch.lp)
             for (i in 0 until n) mix[i] += buf[i] * ch.vol
         }
+        var mean = 0.0
+        for (v in mix) mean += v
+        val dc = (mean / n).toFloat()
+        if (dc != 0f) for (i in 0 until n) mix[i] -= dc
         var peak = 0f
         var sumSq = 0.0
         for (v in mix) {
@@ -158,7 +162,11 @@ object Tracker {
         var hold = 0f
         for (i in 0 until len) {
             val t = i.toFloat() / RATE
-            val env = if (t < gate) ad.held(t) else endLevel * (1f - (t - gate) / ad.r).coerceAtLeast(0f)
+            val env = when {
+                t < gate -> ad.held(t)
+                ad.r <= 0f -> 0f
+                else -> endLevel * (1f - (t - gate) / ad.r).coerceAtLeast(0f)
+            }
             var f = f0
             if (ch.glide != 0f) f *= 2.0.pow((ch.glide * t).toDouble())
             val abst = (s0 + i).toDouble() / RATE
@@ -168,7 +176,7 @@ object Tracker {
             val x = when (ch.wave) {
                 Wave.PULSE -> {
                     val d = (ch.duty + ch.pwm * sin(2 * PI * abst / 4.0)).coerceIn(0.05, 0.95)
-                    if (p < d) 1f else -1f
+                    if (p < d) (2.0 * (1.0 - d)).toFloat() else (-2.0 * d).toFloat()
                 }
                 Wave.TRI -> (4 * abs(p - 0.5) - 1).toFloat()
                 Wave.SAW -> (2 * p - 1).toFloat()

@@ -16,7 +16,7 @@ object Txt {
     val cleared = T("CLEARED!", "GESCHAFFT!")
     /** The clear screen after a skip; [skippedMark] marks such a level in the select. */
     val skippedTitle = T("SKIPPED.", "ÜBERSPRUNGEN.")
-    val skippedMark = T("skip", "übspr.")
+    val skippedMark = T("skip", "skip")
     val skippedQuip = T("Giving up suits you.", "Aufgeben steht dir.")
     val next = T("NEXT", "WEITER")
     /** Banner when Mephi deals another round in the same room. */
@@ -58,7 +58,7 @@ object Txt {
     val skipLevel = T("SKIP LEVEL", "LEVEL ÜBERSPRINGEN")
     val skipAd = T("SKIP: WATCH AD", "ÜBERSPR.: WERBUNG")
     val adLoading = T("AD LOADING...", "WERBUNG LÄDT...")
-    val adChoices = T("AD CHOICES", "WERBE-WAHL")
+    val adChoices = T("AD CHOICES", "ANZEIGEN")
     val worldNo = T("WORLD %d", "WELT %d")
     val endless = T("ENDLESS", "ENDLOS")
     val daily = T("DAILY", "TAGESLAUF")

@@ -31,8 +31,25 @@ class SfxTest {
             assertTrue("$s poolSize < 2", Sfx.poolSize(s) >= 2)
             assertTrue("$s pitchJitter ${Sfx.pitchJitter(s)}", Sfx.pitchJitter(s) in 0.01f..0.06f)
         }
+        assertEquals(2, Sfx.poolSize(Sound.CARD))
+        assertEquals(2, Sfx.poolSize(Sound.ZAP))
+        assertEquals(0.03f, Sfx.pitchJitter(Sound.ZAP), 0f)
         for (s in listOf(Sound.WIN, Sound.BONUS, Sound.CARD, Sound.LAUGH, Sound.DIE)) {
             assertEquals("$s pitchJitter should be 0", 0f, Sfx.pitchJitter(s), 0f)
         }
+    }
+
+    @Test fun pitchedNoiseSoundsAreDarkerThanBroadbandSizzle() {
+        fun zcr(s: Sound): Double {
+            val p = SfxSynth.synth(s)
+            var crossings = 0
+            for (i in 1 until p.size) if ((p[i - 1] < 0) != (p[i] < 0)) crossings++
+            return crossings.toDouble() / p.size
+        }
+        val sizzleZcr = zcr(Sound.SIZZLE)
+        val landZcr = zcr(Sound.LAND)
+        val crashZcr = zcr(Sound.CRASH)
+        assertTrue("LAND zcr ($landZcr) should be lower than SIZZLE ($sizzleZcr)", landZcr < sizzleZcr)
+        assertTrue("CRASH zcr ($crashZcr) should be lower than SIZZLE ($sizzleZcr)", crashZcr < sizzleZcr)
     }
 }

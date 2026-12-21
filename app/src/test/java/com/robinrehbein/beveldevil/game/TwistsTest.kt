@@ -7,8 +7,10 @@ import com.robinrehbein.beveldevil.game.Action.Flip
 import com.robinrehbein.beveldevil.game.Action.Ghost
 import com.robinrehbein.beveldevil.game.Action.Hide
 import com.robinrehbein.beveldevil.game.Action.PauseTrap
+import com.robinrehbein.beveldevil.game.Action.Play
 import com.robinrehbein.beveldevil.game.Action.Roll
 import com.robinrehbein.beveldevil.game.Action.Say
+import com.robinrehbein.beveldevil.render.MemoryProgress
 import com.robinrehbein.beveldevil.game.Trigger.After
 import com.robinrehbein.beveldevil.game.Trigger.AtDoor
 import com.robinrehbein.beveldevil.game.Trigger.PastX
@@ -788,6 +790,84 @@ class TwistsTest {
         assertTrue("W1 and W2 crumble palettes should differ", w1 != w2)
         assertTrue("W2 and W4 Ring Zero crumble palettes should differ", w2 != w4z)
         assertTrue("W1 and W4 Ring Zero crumble palettes should differ", w1 != w4z)
+    }
+
+    @Test
+    fun pauseFreezesCardsBubblesAndFxAndDeduplicatesUnfakedCardSfx() {
+        val played = ArrayList<Sound>()
+        val recorder = object : Audio { override fun play(sound: Sound) { played += sound } }
+        val fakeWinLevel = Level(
+            name = T("FakeWin Dedup", "Dedup"),
+            intro = T(".", "."),
+            traps = listOf(
+                trap(After(0.05f), Play(Card.COLLAPSE), Say(T("Wait!", "Warte!"))),
+                trap(AtDoor, FakeWin(FakeEnd.CLEAR, null, Play(Card.DEVIL_SAW), DoorTo(4, 14, 40f))),
+            ),
+        ) {
+            border(); floor(); put(3, 14, 'P'); put(28, 14, 'D')
+        }
+        val g = Game(MemoryProgress().apply { introSeen = true }, recorder).apply {
+            sandbox = fakeWinLevel
+            startLevel(0)
+        }
+        repeat(6) { g.update(DT) }
+        assertNotNull("card should be visible", g.card)
+        assertNotNull("bubble should be visible", g.bubble)
+        g.pause()
+        assertEquals(Screen.PAUSE, g.screen)
+        val cAge = g.cardAge
+        val bAge = g.bubbleAge
+        val shake0 = g.shake
+        val p0 = g.particles.map { it.x to it.y }
+        repeat(60) { g.update(DT) }
+        assertEquals("cardAge must freeze while paused", cAge, g.cardAge, 0f)
+        assertEquals("bubbleAge must freeze while paused", bAge, g.bubbleAge, 0f)
+        assertEquals("shake must freeze while paused", shake0, g.shake, 0f)
+        assertEquals("particles must freeze while paused", p0, g.particles.map { it.x to it.y })
+
+        // Resume and trigger FakeWin whose .then includes Action.Play: Sound.CARD must fire only once on Unfaked
+        val fakeOnly = Level(
+            name = T("FakeOnly", "Fake"),
+            intro = T(".", "."),
+            traps = listOf(
+                trap(AtDoor, FakeWin(FakeEnd.CLEAR, null, Play(Card.DEVIL_SAW), DoorTo(4, 14, 40f))),
+            ),
+        ) {
+            border(); floor(); put(24, 14, 'P'); put(26, 14, 'D')
+        }
+        played.clear()
+        val g2 = Game(MemoryProgress().apply { introSeen = true }, recorder).apply {
+            sandbox = fakeOnly
+            startLevel(0)
+            input.right = true
+        }
+        g2.run(4.5f)
+        assertNull("FakeWin should have unfaked within 4.5s", g2.world?.fake)
+        assertEquals("Unfaked + Play must play Sound.CARD once", 1, played.count { it == Sound.CARD })
+    }
+
+    @Test
+    fun allCampaignPathSawsHaveValidPathsAndTrapsHaveAtMostOneCard() {
+        val problems = ArrayList<String>()
+        fun checkActions(tag: String, actions: List<Action>) {
+            val cards = actions.count { it is Action.Play || it is Action.Bluff }
+            if (cards > 1) problems += "$tag has $cards Play/Bluff actions"
+            for (a in actions) {
+                if (a is Action.PathSaw) {
+                    if (a.points.size < 2) problems += "$tag PathSaw has only ${a.points.size} waypoint(s): ${a.points}"
+                    if (a.points.none { it.second in 0f..17.5f }) problems += "$tag PathSaw has no in-bounds waypoint: ${a.points}"
+                }
+                if (a is Action.FakeWin) checkActions("$tag.then", a.then)
+            }
+        }
+        Levels.all.forEachIndexed { li, lvl ->
+            val label = Worlds.label(li)
+            lvl.rounds.forEachIndexed { ri, r ->
+                checkActions("$label r${ri + 1} start", r.start)
+                r.traps.forEachIndexed { ti, t -> checkActions("$label r${ri + 1} trap#$ti", t.actions) }
+            }
+        }
+        assertTrue("Campaign PathSaw/Card violations:\n" + problems.joinToString("\n"), problems.isEmpty())
     }
 
     private companion object {
