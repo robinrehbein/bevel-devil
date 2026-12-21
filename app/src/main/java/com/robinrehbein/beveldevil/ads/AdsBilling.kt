@@ -46,6 +46,7 @@ class AdsBilling(private val activity: Activity, private val progress: Progress)
     @Volatile private var product: ProductDetails? = null
     @Volatile private var adsStarted = false
     @Volatile private var billingStarted = false
+    @Volatile private var billingConnecting = false
     @Volatile private var destroyed = false
     private var interstitialLoading = false
     private var rewardedLoading = false
@@ -143,7 +144,7 @@ class AdsBilling(private val activity: Activity, private val progress: Progress)
         main.post {
             val ad = interstitial
             interstitial = null
-            if (ad == null || destroyed || activity.isFinishing) { closed(); return@post }
+            if (ad == null || destroyed || activity.isFinishing || activity.isDestroyed) { closed(); return@post }
             ad.fullScreenContentCallback = object : FullScreenContentCallback() {
                 override fun onAdDismissedFullScreenContent() { loadInterstitial(); closed() }
                 override fun onAdFailedToShowFullScreenContent(error: AdError) { loadInterstitial(); closed() }
@@ -158,7 +159,7 @@ class AdsBilling(private val activity: Activity, private val progress: Progress)
         main.post {
             val ad = rewarded
             rewarded = null
-            if (ad == null || destroyed || activity.isFinishing) { closed(false); return@post }
+            if (ad == null || destroyed || activity.isFinishing || activity.isDestroyed) { closed(false); return@post }
             var earned = false
             ad.fullScreenContentCallback = object : FullScreenContentCallback() {
                 override fun onAdDismissedFullScreenContent() { loadRewarded(); closed(earned) }
@@ -173,8 +174,10 @@ class AdsBilling(private val activity: Activity, private val progress: Progress)
 
     private fun connectBilling() {
         billingStarted = true
+        billingConnecting = true
         billing.startConnection(object : BillingClientStateListener {
             override fun onBillingSetupFinished(result: BillingResult) {
+                billingConnecting = false
                 if (result.responseCode != BillingClient.BillingResponseCode.OK) return
                 queryProduct()
                 queryPurchases()
@@ -195,7 +198,7 @@ class AdsBilling(private val activity: Activity, private val progress: Progress)
     /** Re-queries owned purchases (and missing product details) on resume; lets BillingClient auto-reconnect. */
     fun refreshPurchases() {
         main.post {
-            if (destroyed || !billingStarted) return@post
+            if (destroyed || !billingStarted || billingConnecting) return@post
             if (product == null && !removed) queryProduct()
             queryPurchases()
         }
@@ -214,7 +217,7 @@ class AdsBilling(private val activity: Activity, private val progress: Progress)
     override fun purchaseRemoveAds() {
         main.post {
             val details = product ?: return@post
-            if (removed || destroyed || activity.isFinishing) return@post
+            if (removed || destroyed || activity.isFinishing || activity.isDestroyed) return@post
             val params = BillingFlowParams.newBuilder()
                 .setProductDetailsParamsList(listOf(BillingFlowParams.ProductDetailsParams.newBuilder().setProductDetails(details).build()))
                 .build()

@@ -20,7 +20,7 @@ object Worlds {
         WorldInfo(
             2, World2.name,
             T("Layer 2: Network & Servers", "Schicht 2: Netzwerk & Server"),
-            T("99.9% uptime. The 0.1% is you.", "99,9 % Verfügbarkeit. Die 0,1 % sind du."),
+            T("99.9% uptime. The 0.1% is you.", "99,9 % Verfügbarkeit. Die 0,1 % bist du."),
             World2.levels,
             listOf(T("Handshake", "Handshake"), T("Traffic", "Traffic"), T("Root", "Root")),
         ),

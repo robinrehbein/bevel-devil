@@ -64,7 +64,7 @@ object World2Part3C {
                     legend = mapOf('E' to hidden),
                     traps = listOf(
                         trap(PastX(4.5f), Bluff(Card.CRUMBLE), say("Command: make hole. (Not this time.)", "Befehl: Loch machen. (Diesmal nicht.)")),
-                        trap(PastX(6.5f), Show('E'), say("Spikes grow where your hop lands.", "Spikes wachsen, wo dein Hüpfer landet.")),
+                        trap(PastX(6.5f), Show('E'), say("Spikes grow where your hop lands.", "Stacheln wachsen, wo dein Hüpfer landet.")),
                         trap(Landed(12.2f, 15f), Fall('b'), say("sudo !!  The echo is late.", "sudo !!  Das Echo kommt spät.")),
                         trap(Zone(12.5f, 11f, 15f, 15.5f), Fall('g'), say("And the deck sheds a plank. sudo make me a ceiling.", "Und das Deck verliert ein Brett. sudo mach mir eine Decke."), delay = 0.3f),
                         trap(Landed(25.2f, 29.8f), Fall('f'), say("rm -rf ./step. Recursively. With you.", "rm -rf ./stufe. Rekursiv. Mit dir."), delay = 0.8f),

@@ -334,7 +334,7 @@ object World2Part2 {
             // walk again, until the floor in front of the door is back, and then over it at once: its maintenance window is shorter (hop off its end)
             rematch = listOf(
                 Round(
-                    T("Rebalanced. Your favourite node is busy.", "Neu verteilt. Dein Lieblingsknoten ist beschäftigt."),
+                    T("Rebalanced. Your favorite node is busy.", "Neu verteilt. Dein Lieblingsknoten ist beschäftigt."),
                     hint = T("The second node sinks, and the third runs back to the pit: keep walking against it until the floor ahead is back, then run and hop off its end.", "Der zweite Knoten sinkt, und der dritte läuft zur Grube: Lauf gegen ihn an, bis der Boden vorn zurück ist, dann renn und spring von seinem Ende."),
                     traps = listOf(
                         trap(Touch('b'), Move('b', 0f, 3f, 2.4f), say("Node 2 is overloaded today.", "Knoten 2 ist heute überlastet.")),
@@ -499,9 +499,9 @@ object World2Part2 {
                 trap(Trigger.AtDoor, Play(Card.ANNEX), Action.Extend(into = 1, top = 6, bottom = 8, door = roomX(1, 30f).toInt() to 14)),
                 trap(Zone(roomX(1, 6f), 1f, roomX(1, 9.5f), 9f), Reroute('b', roomX(1, 20) to 16), say("Hop 2 of 3: the obvious route was deprecated. It goes to /dev/null now.", "Hop 2 von 3: Die offensichtliche Route wurde abgekündigt. Sie führt jetzt nach /dev/null.")),
                 trap(Zone(roomX(1, 6f), 1f, roomX(1, 9.5f), 9f), Reroute('c', roomX(1, 20) to 16), say("TTL 0. The backup route is gone, too.", "TTL 0. Die Ersatzroute ist auch weg."), delay = 2.5f),
-                trap(Landed(roomX(1, 24.5f), roomX(1, 27.5f)), Show('A'), say("Hop 3 of 3: spikes. Right where the link drops you.", "Hop 3 von 3: Spikes. Genau da, wo der Link dich absetzt."), delay = 0.4f),
+                trap(Landed(roomX(1, 24.5f), roomX(1, 27.5f)), Show('A'), say("Hop 3 of 3: spikes. Right where the link drops you.", "Hop 3 von 3: Stacheln. Genau da, wo der Link dich absetzt."), delay = 0.4f),
             ),
-            hint = T("Jump the ledge gap before the door breaks through. Next room, the front portal goes home—take the back one under the ledge, then hop the spikes.", "Spring oben über die Lücke, bevor die Tür durchbricht. Im nächsten Raum führt das vordere Portal heim – nimm das hintere unterm Sims, dann über die Spikes."),
+            hint = T("Jump the ledge gap before the door breaks through. Next room, the front portal goes home—take the back one under the ledge, then hop the spikes.", "Spring oben über die Lücke, bevor die Tür durchbricht. Im nächsten Raum führt das vordere Portal heim – nimm das hintere unterm Sims, dann über die Stacheln."),
         ) {
             border(); floor()
             room(0) {

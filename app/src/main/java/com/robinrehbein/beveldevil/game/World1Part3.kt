@@ -446,7 +446,7 @@ object World1Part3 {
             traps = listOf(
                 trap(Pressed('1'), Play(Card.SPIKE_SEED), Laser('A', 25 to 1, 25 to 14, on = 0.6f, off = 1.8f, delay = 0.3f),
                     Say(T("Oh, you found the button. Boo.", "Oh, du hast den Knopf gefunden. Buh."))),
-                trap(Pressed('1'), Show('X'), Say(T("Spikes grow where you step. You stepped.", "Stacheln wachsen, wo du hintrittst. Du bist getreten.")), delay = 0.4f),
+                trap(Pressed('1'), Show('X'), Say(T("Spikes grow where you step. You stepped.", "Stacheln wachsen, wo du hintrittst. Du bist hingetreten.")), delay = 0.4f),
                 trap(Pressed('1'), Laser('E', 30 to 1, 30 to 15, on = 0.5f, off = 60f, delay = 1.1f)),
                 trap(BeforeX(18.8f), Laser('C', 11 to 1, 11 to 14, on = 1.4f, off = 1.8f, delay = 0.1f), Say(T("Customer service. Please hold the line.", "Kundendienst. Bitte bleiben Sie in der Leitung."))),
                 trap(BeforeX(9f), Laser('B', 4 to 1, 4 to 14, on = 1f, off = 1.6f, delay = 0.3f)),

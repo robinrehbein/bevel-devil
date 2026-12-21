@@ -1,6 +1,7 @@
 package com.robinrehbein.beveldevil.render
 
 import android.graphics.Paint
+import com.robinrehbein.beveldevil.game.Card
 import com.robinrehbein.beveldevil.game.CreditLine
 import com.robinrehbein.beveldevil.game.FakeEnd
 import com.robinrehbein.beveldevil.game.Game
@@ -114,7 +115,9 @@ class TwistPainter(px: Pixels, private val ui: UiPainter) : Painter(px) {
         // hollow eyes
         rect(x + 1, y + 2, 2, 2, GHOST_EYE); rect(x + 4, y + 2, 2, 2, GHOST_EYE)
         rect(x + 1, y + 3, 1, 1, GHOST_EDGE); rect(x + 4, y + 3, 1, 1, GHOST_EDGE)
-        if (s % 9 != 0) say("CTRL+Z", x + 3f, y - 5f, 3.5f, GHOST_TAG, Paint.Align.CENTER, GHOST_EDGE)
+        if (s % 9 != 0 && w.viewTurn() == 0f && w.viewRoll() == 0f) {
+            say(Card.UNDO.title.toString().uppercase(), x + 3f, y - 5f, 3.5f, GHOST_TAG, Paint.Align.CENTER, GHOST_EDGE)
+        }
     }
 
     // ---------- credits as platforms ----------
@@ -129,7 +132,7 @@ class TwistPainter(px: Pixels, private val ui: UiPainter) : Painter(px) {
             val n = g.pieces.count { it.hy.toInt() == row && !it.spike }
             val s = text(line, deaths)
             var size = 5f
-            while (size > 3f && textWidth(s, size) > n * TS - 3) size -= 0.5f
+            while (size > 3f && px.fineWidth(s, size) > n * TS - 3) size -= 0.5f
             say(s, (line.x + g.ox) * TS, (stop + g.oy) * TS + 0.5f, size, INK_TEXT, Paint.Align.CENTER, GOLD_HI)
         }
     }
@@ -166,7 +169,7 @@ class TwistPainter(px: Pixels, private val ui: UiPainter) : Painter(px) {
                     out[b + x] = if (dim) (c ushr 1 and 0x7F7F7F) or (0xFF shl 24) else c
                 }
             }
-            System.arraycopy(out, 0, src, 0, n)
+            if (roll > 0f) System.arraycopy(out, 0, src, 0, n)
         }
         if (roll > 0f) {
             val off = (roll * PH).toInt()
@@ -182,7 +185,7 @@ class TwistPainter(px: Pixels, private val ui: UiPainter) : Painter(px) {
                     System.arraycopy(src, sy * PW, out, b, PW)
                 }
             }
-        } else {
+        } else if (turn == 0f) {
             System.arraycopy(src, 0, out, 0, n)
         }
         px.lo.setPixels(out, 0, PW, l.fx, l.fy, PW, PH)

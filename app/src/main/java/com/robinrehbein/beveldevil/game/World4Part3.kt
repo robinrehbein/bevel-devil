@@ -256,7 +256,7 @@ object World4Part3 {
 
         // 4-43 — Null Pointer: top-to-bottom 3-tier descent past a split reversing belt over floor spikes and a bottom-tier laser gate.
         Level(
-            name = T("Null Pointer", "Nullzeiger"),
+            name = T("Null Deref", "Null-Deref"),
             intro = T("Falling straight down the call stack.", "Freier Fall durch den Call-Stack."),
             start = listOf(
                 Belt('b', speed = 4.2f),
@@ -278,7 +278,7 @@ object World4Part3 {
 
         // 4-44 — Thermal Runaway: hot plates + suspended heatsink island + hot island over pit + cycling laser.
         Level(
-            name = T("Thermal Runaway", "Hitzestau"),
+            name = T("Meltdown", "Kernschmelze"),
             intro = T("Hot islands over nothing. Cool off on the middle ledge.", "Heiße Inseln über dem Nichts. Abkühlung gibt's in der Mitte."),
             start = listOf(
                 Heat('h', rise = 1.9f, load = true),

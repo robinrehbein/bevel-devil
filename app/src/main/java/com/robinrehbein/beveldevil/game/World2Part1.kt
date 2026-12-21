@@ -84,7 +84,7 @@ object World2Part1 {
             ),
             traps = listOf(
                 trap(Zone(16.5f, 13.9f, 18f, 15.5f), Reroute('h', 20 to 2), say("Loopback again? Rerouted to the server room ceiling.", "Schon wieder Loopback? Umgeleitet an die Serverraumdecke."), delay = 0.1f),
-                trap(Landed(18.5f, 24.5f), Play(Card.SPIKE_SEED), Show('A'), say("Port 80 open. Port 9: a spike.", "Port 80 offen. Port 9: ein Spike."), delay = 0.45f),
+                trap(Landed(18.5f, 24.5f), Play(Card.SPIKE_SEED), Show('A'), say("Port 80 open. Port 9: a spike.", "Port 80 offen. Port 9: ein Stachel."), delay = 0.45f),
                 trap(Zone(20f, 8f, 21.5f, 11f), Power('g', true), say("Port 22 opens. For a moment.", "Port 22 geht auf. Für einen Moment."), delay = 0.45f),
             ),
             hint = T("The door is upstairs. The way up is at the far end.", "Die Tür ist oben. Der Weg nach oben liegt ganz hinten."),

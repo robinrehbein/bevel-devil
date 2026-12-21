@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import com.robinrehbein.beveldevil.game.Action
 import com.robinrehbein.beveldevil.game.Audio
+import com.robinrehbein.beveldevil.game.Card
 import com.robinrehbein.beveldevil.game.EndlessRun
 import com.robinrehbein.beveldevil.game.Game
 import com.robinrehbein.beveldevil.game.Intro
@@ -14,10 +15,12 @@ import com.robinrehbein.beveldevil.game.Monetization
 import com.robinrehbein.beveldevil.game.Screen
 import com.robinrehbein.beveldevil.game.Sound
 import com.robinrehbein.beveldevil.game.T
+import com.robinrehbein.beveldevil.game.Trigger
 import com.robinrehbein.beveldevil.game.Ui
 import com.robinrehbein.beveldevil.game.World
 import com.robinrehbein.beveldevil.game.WorldState
 import com.robinrehbein.beveldevil.game.Worlds
+import com.robinrehbein.beveldevil.game.trap
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -257,6 +260,86 @@ class ThemeVisualTest {
             uiTitle.title(titleGame, lA)
             assertFalse("backdrop must rebuild when cached backdropSy differs from l.sy", field.get(uiTitle) === bdA)
         }
+        } finally {
+            Lang.german = prevGerman
+        }
+    }
+
+    @Test
+    fun uniqueLevelNamesLocalizedGhostTagAndCompactHintBubbles() {
+        // 1. All 192 campaign levels have unique EN and DE names
+        val enNames = Levels.all.map { it.name.en }
+        val deNames = Levels.all.map { it.name.de }
+        assertEquals("duplicate EN level names: ${enNames.groupingBy { it }.eachCount().filter { it.value > 1 }}", enNames.size, enNames.toSet().size)
+        assertEquals("duplicate DE level names: ${deNames.groupingBy { it }.eachCount().filter { it.value > 1 }}", deNames.size, deNames.toSet().size)
+
+        val app = RuntimeEnvironment.getApplication()
+        val px = Pixels(app)
+        val silent = object : Audio { override fun play(sound: Sound) {} }
+        val prevGerman = Lang.german
+        try {
+            // 2. TwistPainter.ghost draws localized STRG+Z in German upright, omits tag when flipped
+            Lang.german = true
+            val ghostLevel = Level(
+                T("G", "G"),
+                T(".", "."),
+                traps = listOf(trap(Trigger.After(0f), Action.Ghost()), trap(Trigger.After(0.2f), Action.Flip(10f))),
+            ) {
+                border(); floor(); put(2, 14, 'P'); put(29, 14, 'D')
+            }
+            val g = Game(MemoryProgress().apply { introSeen = true }, silent)
+            g.startCustom(ghostLevel)
+            val w = g.world!!
+            val ghostField = World::class.java.getDeclaredField("ghost").apply { isAccessible = true }
+            g.update(0.1f)
+            ghostField.set(w, w.player.box)
+            val lOverlay = Layout().apply { update(1920, 1080, 2.75f) }
+            px.resize(lOverlay.lw, lOverlay.lh)
+            val ui = UiPainter(px)
+            val tw = TwistPainter(px, ui)
+            px.texts.clear()
+            tw.inWorld(g, lOverlay, Themes.HELL)
+            assertTrue("expected localized STRG+Z tag, got ${px.texts.map { it.s }}", px.texts.any { it.s == "STRG+Z" })
+
+            repeat(30) { g.update(1f / 60f) }
+            ghostField.set(w, w.player.box)
+            assertTrue("expected playfield to be flipping/flipped, viewTurn=${w.viewTurn()}", w.viewTurn() > 0f)
+            px.texts.clear()
+            tw.inWorld(g, lOverlay, Themes.HELL)
+            assertFalse("ghost tag must be hidden while playfield is flipped", px.texts.any { it.s == "STRG+Z" })
+
+            // 3. Adaptive hint bubbles stay compact in 1920x1080 OVERLAY and within slot height in 2240x1080 SIDE
+            val lSide = Layout().apply { update(2240, 1080, 2.75f) }
+            val bubbleMethod = UiPainter::class.java.getDeclaredMethod("bubble", String::class.java, Float::class.java, Float::class.java, Float::class.java, Float::class.java, Boolean::class.java).apply { isAccessible = true }
+            val belowMethod = UiPainter::class.java.getDeclaredMethod("bubbleBelow", String::class.java, Float::class.java, Float::class.java, com.robinrehbein.beveldevil.game.Hit::class.java).apply { isAccessible = true }
+            val longestHints = Levels.all.flatMap { it.rounds }.mapNotNull { it.hint }.flatMap { listOf(it.en, it.de) }.sortedByDescending { it.length }.take(6)
+            for (hint in longestHints) {
+                px.resize(lOverlay.lw, lOverlay.lh)
+                px.lo.eraseColor(0)
+                bubbleMethod.invoke(ui, hint, 99f, lOverlay.bubble.x.toFloat(), lOverlay.bubble.y.toFloat(), lOverlay.bubble.w.toFloat(), false)
+                var maxY = 0
+                for (y in 0 until lOverlay.lh) {
+                    var any = false
+                    for (x in 0 until lOverlay.lw) if ((px.lo.getPixel(x, y) ushr 24) > 0) { any = true; break }
+                    if (any) maxY = y
+                }
+                val height = maxY - lOverlay.bubble.y + 1
+                assertTrue("OVERLAY hint bubble too tall ($height px) for: $hint", height <= 44)
+
+                px.resize(lSide.lw, lSide.lh)
+                px.lo.eraseColor(0)
+                belowMethod.invoke(ui, hint, 99f, lSide.frame.x + lSide.frame.w / 2f, lSide.bubble)
+                var sideMaxY = lSide.bubble.y
+                for (y in lSide.bubble.y until lSide.lh) {
+                    var any = false
+                    for (x in lSide.bubble.x until minOf(lSide.lw, lSide.bubble.x + lSide.bubble.w)) {
+                        if ((px.lo.getPixel(x, y) ushr 24) > 0) { any = true; break }
+                    }
+                    if (any) sideMaxY = y
+                }
+                val sideHeight = sideMaxY - lSide.bubble.y + 1
+                assertTrue("SIDE hint bubble ($sideHeight px) overflowed slot (${lSide.bubble.h} px) for: $hint", sideHeight <= lSide.bubble.h + 4)
+            }
         } finally {
             Lang.german = prevGerman
         }

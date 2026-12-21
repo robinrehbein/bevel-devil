@@ -53,7 +53,8 @@ class Renderer(context: Context) {
     private var swirlHot = FloatArray(0)
     private var scanStep = -1
     private val scanPaint = Paint()
-    private var vignetteFor = ""
+    private var vignetteW = 0
+    private var vignetteH = 0
     private val vignettePaint = Paint()
 
     // screen transitions: the last frame before a change, dissolved away with a dither pattern
@@ -279,9 +280,9 @@ class Renderer(context: Context) {
         val w = l.w.toFloat()
         val h = l.h.toFloat()
         canvas.drawRect(0f, 0f, w, h, scanPaint)
-        val key = "${l.w}x${l.h}"
-        if (vignetteFor != key) {
-            vignetteFor = key
+        if (vignetteW != l.w || vignetteH != l.h) {
+            vignetteW = l.w
+            vignetteH = l.h
             vignettePaint.shader = RadialGradient(w / 2, h / 2, hypot(w, h) * 0.54f, intArrayOf(0, 0, 0x80000000.toInt()), floatArrayOf(0f, 0.55f, 1f), Shader.TileMode.CLAMP)
         }
         canvas.drawRect(0f, 0f, w, h, vignettePaint)

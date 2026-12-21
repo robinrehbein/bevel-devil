@@ -261,13 +261,16 @@ class World(val level: Level, private val past: Trail? = null) {
 
     // ---------- meta twists (see Twists.kt) ----------
 
+    /** Every action the level can run: its start, its traps, and what fake endings go on with. */
+    private val allActions = (level.start + level.traps.flatMap { it.actions }).flatMap { it.flat() }
+
     /** Where Bevel stood in the last [HISTORY] seconds, one entry per step: what [Action.Undo] goes back to. */
     private val history = ArrayDeque<Long>()
-    private val undoable = level.traps.any { t -> t.actions.any { it is Action.Undo } }
+    private val undoable = allActions.any { it is Action.Undo }
 
     /** This attempt's path, recorded only in levels with a ghost: the next attempt's ghost. */
     val trail = Trail()
-    private val recording = level.traps.any { t -> t.actions.any { it is Action.Ghost } }
+    private val recording = allActions.any { it is Action.Ghost }
     /** Simulation steps so far. */
     var ticks = 0
         private set
@@ -305,8 +308,7 @@ class World(val level: Level, private val past: Trail? = null) {
         val crumble get() = extend != null
     }
     val cracks = ArrayList<Crack>()
-    /** Every action the level can run: its start, its traps, and what fake endings go on with. */
-    private val allActions = (level.start + level.traps.flatMap { it.actions }).flatMap { it.flat() }
+    /** Every action the level can run (precomputed above for [undoable]/[recording]). */
     private val crackRects = allActions.filterIsInstance<Action.FrameCrack>().distinct()
     private val crackGroups = HashMap<Action.FrameCrack, Group>()
 
@@ -621,6 +623,8 @@ class World(val level: Level, private val past: Trail? = null) {
         player.vy = -12f * gravity
         player.facing = dir
         player.grounded = false
+        player.ground = null
+        player.coyote = 0f
         spawnTime = time
         doorLock = time + Twists.DOOR_LOCK
     }
@@ -895,7 +899,7 @@ class World(val level: Level, private val past: Trail? = null) {
 
     /** Walking into a portal tile pops the player out of the other end, same velocity, same spot within the tile. */
     private fun hop() {
-        if (state != WorldState.PLAYING) return
+        if (state != WorldState.PLAYING || links.isEmpty()) return
         val b = player.box
         val here = Net.cell(b)
         if (hopBlock != null && here != hopBlock) hopBlock = null
@@ -1052,6 +1056,9 @@ class World(val level: Level, private val past: Trail? = null) {
                 player.box.y = y
                 player.vx = 0f
                 player.vy = 0f
+                player.grounded = false
+                player.ground = null
+                player.coyote = 0f
                 history.clear()
                 events += Event.Rewind
                 events += Event.Shake(0.3f)

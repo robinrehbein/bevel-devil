@@ -37,8 +37,10 @@ class SettingsPainter(px: Pixels) : Painter(px) {
                         !game.skipNeedsAd -> Txt.skipLevel
                         ready -> Txt.skipAd
                         else -> Txt.adLoading
-                    }
-                    say(label.toString(), Ui.pauseSkip.x + Ui.pauseSkip.w / 2f, Ui.pauseSkip.y + 6.8f, 5f, if (ready) CREAM else 0xFFB9A6CF.toInt(), Paint.Align.CENTER)
+                    }.toString()
+                    var sz = 5f
+                    while (sz > 3.5f && px.fineWidth(label, sz) > Ui.pauseSkip.w - 6f) sz -= 0.5f
+                    say(label, Ui.pauseSkip.x + Ui.pauseSkip.w / 2f, Ui.pauseSkip.y + 6.8f, sz, if (ready) CREAM else 0xFFB9A6CF.toInt(), Paint.Align.CENTER)
                 }
             }
         }
@@ -55,18 +57,13 @@ class SettingsPainter(px: Pixels) : Painter(px) {
             button(Ui.back, "<", false)
             if (game.noAdsOffered) noAdsButton(Ui.noAdsSettings)
             say(Txt.settings.toString(), 128f, 14f, 7f, GOLD_HI, Paint.Align.CENTER, GOLD_LO)
-            val labels = listOf(Txt.controls, Txt.btnSize, Txt.haptics, Txt.sound, Txt.music, Txt.leftHanded, Txt.tilt)
-            val opts = listOf<List<T>>(
-                listOf(Txt.schemeButtons, Txt.schemeStick), listOf(T("S", "S"), T("M", "M"), T("L", "L")),
-                listOf(Txt.on, Txt.off), listOf(Txt.on, Txt.off), listOf(Txt.on, Txt.off), listOf(Txt.on, Txt.off), listOf(Txt.on, Txt.off),
-            )
             for (row in 0 until Ui.SET_ROWS) {
-                say(labels[row].toString(), 14f, Ui.SET_TOP + 7f + row * Ui.SET_STEP, 5f, CREAM)
-                for (i in opts[row].indices) {
-                    val h = Ui.setOpt(row, i, opts[row].size)
+                say(LABELS[row].toString(), 14f, Ui.SET_TOP + 7f + row * Ui.SET_STEP, 5f, CREAM)
+                for (i in OPTS[row].indices) {
+                    val h = Ui.setOpt(row, i, OPTS[row].size)
                     val on = game.optionOf(row) == i
                     box(h, if (on) RED_BTN else PLUM, if (on) RED_BTN_HI else PLUM_HI)
-                    say(opts[row][i].toString(), h.x + h.w / 2f, h.y + 7f, 6f, if (on) CREAM else 0xFFB9A6CF.toInt(), Paint.Align.CENTER)
+                    say(OPTS[row][i].toString(), h.x + h.w / 2f, h.y + 7f, 6f, if (on) CREAM else 0xFFB9A6CF.toInt(), Paint.Align.CENTER)
                 }
             }
             if (game.adChoicesOffered) {
@@ -74,7 +71,21 @@ class SettingsPainter(px: Pixels) : Painter(px) {
                 say(Txt.adChoices.toString(), Ui.adChoices.x + Ui.adChoices.w / 2f, 135f, 5f, CREAM, Paint.Align.CENTER)
             }
             box(Ui.privacy, PLUM, PLUM_HI)
-            say(T("PRIVACY", "DATENSCHUTZ").toString(), 128f, 135f, 5f, CREAM, Paint.Align.CENTER)
+            say(PRIVACY.toString(), 128f, 135f, 5f, CREAM, Paint.Align.CENTER)
         }
+    }
+
+    private companion object {
+        val LABELS = listOf(Txt.controls, Txt.btnSize, Txt.haptics, Txt.sound, Txt.music, Txt.leftHanded, Txt.tilt)
+        val OPTS = listOf(
+            listOf(Txt.schemeButtons, Txt.schemeStick),
+            listOf(T("S", "S"), T("M", "M"), T("L", "L")),
+            listOf(Txt.on, Txt.off),
+            listOf(Txt.on, Txt.off),
+            listOf(Txt.on, Txt.off),
+            listOf(Txt.on, Txt.off),
+            listOf(Txt.on, Txt.off),
+        )
+        val PRIVACY = T("PRIVACY", "DATENSCHUTZ")
     }
 }

@@ -213,7 +213,7 @@ class GameViewTest {
         view.onKeyDown(KeyEvent.KEYCODE_D, KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_D))
         assertTrue(game.input.right)
 
-        // Gamepad steady-state axis jitter must NOT re-engage movement after inputReset
+        // Gamepad steady-state axis jitter AND jump press must NOT resurrect movement after inputReset
         val props = arrayOf(MotionEvent.PointerProperties().apply { id = 0; toolType = MotionEvent.TOOL_TYPE_UNKNOWN })
         val right1 = arrayOf(MotionEvent.PointerCoords().apply { setAxisValue(MotionEvent.AXIS_X, 0.9f) })
         val right2 = arrayOf(MotionEvent.PointerCoords().apply { setAxisValue(MotionEvent.AXIS_X, 0.95f) })
@@ -224,14 +224,24 @@ class GameViewTest {
         view.onKeyUp(KeyEvent.KEYCODE_D, KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_D))
         view.onGenericMotionEvent(evR1)
         assertTrue(game.input.right)
+        // Hold tilt L1 too and ensure inputReset clears it
+        view.onKeyDown(KeyEvent.KEYCODE_BUTTON_L1, KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_BUTTON_L1))
         game.inputReset = true
         view.consumeInputResetForTest()
         assertFalse(game.input.right)
         view.onGenericMotionEvent(evR2)
         assertFalse("unchanged stick direction must not resurrect movement after inputReset", game.input.right)
+        view.onKeyDown(KeyEvent.KEYCODE_BUTTON_A, KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_BUTTON_A))
+        view.onKeyUp(KeyEvent.KEYCODE_BUTTON_A, KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_BUTTON_A))
+        assertFalse("pressing jump while stick is still latched must not resurrect movement", game.input.right)
         view.onGenericMotionEvent(evN)
         view.onGenericMotionEvent(evR1)
         assertTrue(game.input.right)
+        // Pause via KEYCODE_P resets held keys immediately
+        view.onKeyDown(KeyEvent.KEYCODE_D, KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_D))
+        view.onKeyDown(KeyEvent.KEYCODE_P, KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_P))
+        assertEquals(Screen.PAUSE, game.screen)
+        assertFalse("KEYCODE_P pause must immediately clear held keys and axis", game.input.right)
         evR1.recycle()
         evR2.recycle()
         evN.recycle()

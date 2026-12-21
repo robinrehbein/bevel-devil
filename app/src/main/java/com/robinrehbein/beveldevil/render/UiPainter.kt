@@ -95,26 +95,43 @@ class UiPainter(px: Pixels) : Painter(px) {
 
     private var cachedBubbleMsg: String? = null
     private var cachedBubbleMaxW = 0f
+    private var cachedBubbleMaxWideW = 0f
+    private var cachedBubbleSize = 5.5f
     private var cachedBubbleLines: List<String> = emptyList()
     private var cachedBubbleW = 0f
+    private var cachedAvoidKey = 0L
+    private var cachedAvoidKey2 = 0L
+    private var cachedAvoidArea: Area? = null
 
-    private fun bubbleLayout(msg: String, maxW: Float): Pair<List<String>, Float> {
-        if (msg == cachedBubbleMsg && maxW == cachedBubbleMaxW) return cachedBubbleLines to cachedBubbleW
-        val size = 5.5f
-        val lines = wrapFine(msg, size, maxW - 10f)
+    private fun refreshBubbleLayout(msg: String, maxW: Float, maxWideW: Float = maxW) {
+        if (msg == cachedBubbleMsg && maxW == cachedBubbleMaxW && maxWideW == cachedBubbleMaxWideW) return
+        var size = 5.5f
+        var lines = wrapFine(msg, size, maxW - 10f)
+        if (lines.size > 3) {
+            for (step in BUBBLE_SIZES) {
+                size = step
+                lines = wrapFine(msg, size, maxWideW - 10f)
+                if (lines.size <= 3) break
+            }
+        }
         val w = lines.maxOf { max(textWidth(it, size), px.fineWidth(it, size)) } + 12f
         cachedBubbleMsg = msg
         cachedBubbleMaxW = maxW
+        cachedBubbleMaxWideW = maxWideW
+        cachedBubbleSize = size
         cachedBubbleLines = lines
         cachedBubbleW = w
-        return lines to w
     }
 
-    /** Speech bubble whose right edge (with tail) ends at [right]. Wraps to two lines. */
+    /** Speech bubble whose right edge (with tail) ends at [right]. Wraps cleanly, stepping down for long hints. */
     private fun bubble(text: String, age: Float, right: Float, top: Float, maxW: Float = 118f, tailLeft: Boolean = false) {
-        val size = 5.5f
-        val (lines, w) = bubbleLayout(text, maxW)
-        val h = 6f + lines.size * 7f
+        val maxWideW = if (tailLeft) maxW else max(maxW, min(152f, right - 12f))
+        refreshBubbleLayout(text, maxW, maxWideW)
+        val size = cachedBubbleSize
+        val lines = cachedBubbleLines
+        val w = cachedBubbleW
+        val lh = size * 1.27f
+        val h = 6f + lines.size * lh
         // tailLeft: [right] is the bubble's left edge incl. tail (Mephi sits to its left)
         val x = if (tailLeft) right + 5 else right - 5 - w
         box(x, top, w, h, CREAM, WHITE)
@@ -123,7 +140,7 @@ class UiPainter(px: Pixels) : Painter(px) {
         } else {
             rect(x + w, top + 4, 3, 3, CREAM); rect(x + w + 3, top + 5, 2, 2, CREAM)
         }
-        bubbleText(lines, age, x + 5, top + 6.5f, size, 7f)
+        bubbleText(lines, age, x + 5, top + 3f + lh / 2f, size, lh)
     }
 
     private var cachedBelowMsg: String? = null
@@ -147,7 +164,7 @@ class UiPainter(px: Pixels) : Painter(px) {
                     if (px.fineWidth(line, size) <= maxTextW) listOf(line) else hyphenate(line, size, maxTextW)
                 }
                 val fits = lines.maxOf { max(textWidth(it, size), px.fineWidth(it, size)) } <= maxTextW && 5f + lines.size * size * 1.27f <= area.h
-                if (fits || size <= 3.0f) break
+                if (fits || size <= 2.5f) break
                 size -= 0.5f
             }
             cachedBelowMsg = text
@@ -199,18 +216,29 @@ class UiPainter(px: Pixels) : Painter(px) {
             game.setBubbleAvoid(null)
             bubbleBelow(msg, game.bubbleAge, f.x + f.w / 2f, l.bubble)
         } else {
-            val (lines, w) = bubbleLayout(msg, l.bubble.w.toFloat())
-            val h = 6f + lines.size * 7f
-            val bx0 = l.bubble.x - 5f - w
-            val bx1 = l.bubble.x.toFloat()
-            val by0 = l.bubble.y.toFloat()
-            val by1 = by0 + h + 3f
-            val tx0 = ((bx0 - l.fx) / TS).coerceIn(0f, PW / TS.toFloat())
-            val tx1 = ((bx1 - l.fx) / TS).coerceIn(0f, PW / TS.toFloat())
-            val ty0 = ((by0 - l.fy) / TS).coerceIn(0f, PH / TS.toFloat())
-            val ty1 = ((by1 - l.fy) / TS).coerceIn(0f, PH / TS.toFloat())
-            game.setBubbleAvoid(if (tx1 > tx0 && ty1 > ty0) Area(tx0, ty0, tx1, ty1) else null)
-            bubble(msg, game.bubbleAge, l.bubble.x.toFloat(), l.bubble.y.toFloat(), l.bubble.w.toFloat())
+            val maxW = l.bubble.w.toFloat()
+            val maxWideW = max(maxW, min(152f, l.bubble.x - 12f))
+            refreshBubbleLayout(msg, maxW, maxWideW)
+            val w = cachedBubbleW
+            val lh = cachedBubbleSize * 1.27f
+            val h = 6f + cachedBubbleLines.size * lh
+            val k1 = (w.toRawBits().toLong() shl 32) or (cachedBubbleLines.size.toLong() shl 16) or (cachedBubbleSize * 2f).toInt().toLong()
+            val k2 = (l.bubble.x.toLong() shl 48) or (l.bubble.y.toLong() shl 32) or (l.fx.toLong() shl 16) or l.fy.toLong()
+            if (k1 != cachedAvoidKey || k2 != cachedAvoidKey2) {
+                cachedAvoidKey = k1
+                cachedAvoidKey2 = k2
+                val bx0 = l.bubble.x - 5f - w
+                val bx1 = l.bubble.x.toFloat()
+                val by0 = l.bubble.y.toFloat()
+                val by1 = by0 + h + 3f
+                val tx0 = ((bx0 - l.fx) / TS).coerceIn(0f, PW / TS.toFloat())
+                val tx1 = ((bx1 - l.fx) / TS).coerceIn(0f, PW / TS.toFloat())
+                val ty0 = ((by0 - l.fy) / TS).coerceIn(0f, PH / TS.toFloat())
+                val ty1 = ((by1 - l.fy) / TS).coerceIn(0f, PH / TS.toFloat())
+                cachedAvoidArea = if (tx1 > tx0 && ty1 > ty0) Area(tx0, ty0, tx1, ty1) else null
+            }
+            game.setBubbleAvoid(cachedAvoidArea)
+            bubble(msg, game.bubbleAge, l.bubble.x.toFloat(), l.bubble.y.toFloat(), maxW)
         }
         // the banner gives way to a trap card: never both at once
         if (game.mode == GameMode.ENDLESS && game.endless != null) {
@@ -328,10 +356,8 @@ class UiPainter(px: Pixels) : Painter(px) {
     private var cachedSideSize = 4f
     private var cachedSideLines: List<String> = emptyList()
 
-    private fun sideTitleLayout(rawName: String, maxW: Float): Pair<Float, List<String>> {
-        if ((rawName === cachedSideRaw || rawName == cachedSideRaw) && maxW == cachedSideMaxW) {
-            return cachedSideSize to cachedSideLines
-        }
+    private fun refreshSideTitle(rawName: String, maxW: Float) {
+        if ((rawName === cachedSideRaw || rawName == cachedSideRaw) && maxW == cachedSideMaxW) return
         val name = rawName.uppercase()
         var size = 4f
         while (size > 2.5f && name.split(' ').any { px.fineWidth(it, size) > maxW }) size -= 0.5f
@@ -341,7 +367,6 @@ class UiPainter(px: Pixels) : Painter(px) {
         cachedSideMaxW = maxW
         cachedSideSize = size
         cachedSideLines = lines
-        return size to lines
     }
 
     /** Level plaque and death counter stacked in a narrow side column. */
@@ -350,10 +375,12 @@ class UiPainter(px: Pixels) : Painter(px) {
         val w = col.w.toFloat()
         val cx = x + w / 2
         val maxW = w - 8
-        val (size, lines) = sideTitleLayout(game.level.name.toString(), maxW)
+        refreshSideTitle(game.level.name.toString(), maxW)
+        val size = cachedSideSize
+        val lines = cachedSideLines
         val lh = size * 1.3f
         // a rematch round gets its own line under the name, so the level number keeps its full width
-        val roundLine = if (game.round > 0) T("ROUND ${game.round + 1}", "RUNDE ${game.round + 1}").toString() else null
+        val roundLine = if (game.round > 0) "${Txt.round} ${game.round + 1}" else null
         val bh = (17f + lines.size * lh + 3 + (if (roundLine != null) 7 else 0)).roundToInt().toFloat()
         var y = col.y.toFloat()
         plaque(x, y, w, bh)
@@ -448,7 +475,9 @@ class UiPainter(px: Pixels) : Painter(px) {
         val w = col.w.toFloat()
         val cx = x + w / 2f
         val maxW = w - 8
-        val (size, lines) = sideTitleLayout(stage.level.name.toString(), maxW)
+        refreshSideTitle(stage.level.name.toString(), maxW)
+        val size = cachedSideSize
+        val lines = cachedSideLines
         val lh = size * 1.3f
         val dailyTag = if (run.isDaily) Txt.daily.toString().uppercase() else null
         val bh = (17f + lines.size * lh + 3 + (if (dailyTag != null) 7 else 0)).roundToInt().toFloat()
@@ -560,12 +589,13 @@ class UiPainter(px: Pixels) : Painter(px) {
     }
 
     private var headerBmp: Bitmap? = null
-    private var headerFor = 0L
+    private var headerLw = -1
+    private var headerFy = -1
+    private var headerFx = -1
 
     /** TOP mode: the band above the playfield is a croupier's table edge: velvet with a diamond weave and a gold rail. */
     private fun header(l: Layout) {
-        val key = l.lw.toLong() shl 32 or l.fy.toLong()
-        if (headerBmp == null || headerFor != key) {
+        if (headerBmp == null || headerLw != l.lw || headerFy != l.fy || headerFx != l.fx) {
             val w = l.lw
             val h = l.fy
             val out = IntArray(w * h)
@@ -586,7 +616,9 @@ class UiPainter(px: Pixels) : Painter(px) {
                 out[y * w + x] = c
             }
             headerBmp = Bitmap.createBitmap(out, w, h, Bitmap.Config.ARGB_8888)
-            headerFor = key
+            headerLw = l.lw
+            headerFy = l.fy
+            headerFx = l.fx
         }
         lc.drawBitmap(headerBmp!!, 0f, 0f, null)
     }
@@ -605,7 +637,8 @@ class UiPainter(px: Pixels) : Painter(px) {
         val sx = fr.x + fr.w / 2f
         val sy = fr.y + fr.h / 2f
         // settle high and to the side of the player, then fade to a ghost: the trap below must stay readable
-        val (side, lift) = game.cardSlot()
+        val side = game.cardSlotSide()
+        val lift = game.cardSlotLift()
         val tx = l.fx + 128f + side * CardSlot.SIDE * TS
         val ty = l.fy + 52f + lift * TS
         val k = min(1f, f * 1.4f)
@@ -849,7 +882,10 @@ class UiPainter(px: Pixels) : Painter(px) {
                 button(Ui.titleDaily, dLabel, false)
             } else lockedButton(Ui.titleDaily, Txt.daily.toString())
             box(Ui.sound, PLUM, PLUM_HI)
-            say(if (game.soundOn) Txt.soundOn.toString() else Txt.soundOff.toString(), Ui.sound.x + Ui.sound.w / 2f, Ui.sound.y + 6.3f, 4f, CREAM, Paint.Align.CENTER)
+            val sLabel = if (game.soundOn) Txt.soundOn.toString() else Txt.soundOff.toString()
+            var ss = 4f
+            while (ss > 3f && px.fineWidth(sLabel, ss) > Ui.sound.w - 4f) ss -= 0.5f
+            say(sLabel, Ui.sound.x + Ui.sound.w / 2f, Ui.sound.y + 6.3f, ss, CREAM, Paint.Align.CENTER)
             // Bevel strolls along the floor, bobbing and blinking
             val bx = (40f + ((t * 20f) % 170f)).roundToInt().toFloat()
             val by = 129f - (if (sin(t * 16f) > 0.2f) 1 else 0)
@@ -1274,6 +1310,7 @@ class UiPainter(px: Pixels) : Painter(px) {
 
     private companion object {
         val DIGRAPHS = setOf("ch", "ck", "ph", "th", "qu", "st", "sp")
+        val BUBBLE_SIZES = floatArrayOf(5.0f, 4.5f, 4.0f)
         /** Seconds the locked Endless/Daily hint stays visible after tapping a locked button on Title. */
         const val TITLE_LOCK_HINT = 2.6f
         /** Where the dodging pause button hops to, in logical pixels from home. */

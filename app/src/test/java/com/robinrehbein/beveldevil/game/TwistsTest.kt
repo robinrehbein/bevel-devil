@@ -249,6 +249,36 @@ class TwistsTest {
     }
 
     @Test
+    fun undoAndUnfakeClearStaleGroundAndCoyote() {
+        val undoLevel = Level(T("Undo", "Zurück"), T(".", "."), traps = listOf(trap(PastX(12f), Action.Undo(0.5f)))) {
+            border(); floor(); put(2, 14, 'P'); put(29, 14, 'D')
+        }
+        val wu = World(undoLevel)
+        // Jump into the air for 0.35s, then land and cross PastX(12f) to rewind back into mid-air
+        wu.player.box.x = 9.5f
+        wu.player.box.y = 10f
+        wu.player.grounded = false
+        repeat(10) { wu.step(DT, Controls()) }
+        wu.player.box.x = 12.1f
+        wu.player.box.y = 15f - wu.player.box.h
+        wu.player.grounded = true
+        wu.player.coyote = 0.1f
+        wu.step(DT, Controls())
+        assertFalse("undo into mid-air must clear grounded", wu.player.grounded)
+        assertEquals(null, wu.player.ground)
+        assertTrue("undo must clear coyote", wu.player.coyote <= 0f)
+
+        val wf = World(TwistDemos.clear)
+        while (wf.fake == null) wf.step(DT, Controls().apply { right = true })
+        wf.player.ground = wf.pieces.first { it.solid }
+        wf.player.coyote = 0.1f
+        while (wf.fake != null) wf.step(DT, Controls())
+        assertFalse(wf.player.grounded)
+        assertEquals(null, wf.player.ground)
+        assertEquals(0f, wf.player.coyote)
+    }
+
+    @Test
     fun doorIsLockedWhileBevelIsSpatOut() {
         val w = World(Level(T("", ""), T("", ""), traps = listOf(trap(AtDoor, FakeWin()))) { border(); floor(); put(2, 14, 'P'); put(5, 14, 'D') })
         val c = Controls().apply { right = true }

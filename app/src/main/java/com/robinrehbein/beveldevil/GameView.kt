@@ -57,6 +57,7 @@ class GameView(context: Context, private val game: Game) : SurfaceView(context),
     private var lastScreen: Screen? = null
     private var screenOn = false
     private var axisDir = 0
+    private var axisLatched = false
     private var thread: Thread? = null
 
     private val vsync = object : Choreographer.FrameCallback {
@@ -225,7 +226,7 @@ class GameView(context: Context, private val game: Game) : SurfaceView(context),
         synchronized(lock) {
             game.pause()
             touch.cancel()
-            keyLeft = false; keyRight = false; keyJump = false; keyTiltL = false; keyTiltR = false; axisDir = 0
+            keyLeft = false; keyRight = false; keyJump = false; keyTiltL = false; keyTiltR = false; axisDir = 0; axisLatched = false
             applyInput()
         }
         listen(false)
@@ -342,8 +343,8 @@ class GameView(context: Context, private val game: Game) : SurfaceView(context),
                 }
                 lastScreen = game.screen
                 val poll = a11y.pollChange()
-                a11yChanged = poll.first
-                a11yReset = poll.second
+                a11yChanged = poll != 0
+                a11yReset = poll == 2
                 cue = game.haptic
                 game.haptic = null
                 wantKeepOn = game.screen == Screen.PLAY || game.screen == Screen.INTRO || game.screen == Screen.END
@@ -433,9 +434,10 @@ class GameView(context: Context, private val game: Game) : SurfaceView(context),
 
     private fun resetPlayInput() {
         touch.cancel()
-        keyLeft = false; keyRight = false; keyJump = false
+        keyLeft = false; keyRight = false; keyJump = false; keyTiltL = false; keyTiltR = false
+        if (axisDir != 0) axisLatched = true
         syncControlVisuals()
-        game.input.left = false; game.input.right = false; game.input.jump = false; game.input.jumpPressed = false
+        game.input.left = false; game.input.right = false; game.input.jump = false; game.input.jumpPressed = false; game.input.tilt = 0f
     }
 
     internal fun consumeInputResetForTest() = synchronized(lock) {
@@ -452,8 +454,9 @@ class GameView(context: Context, private val game: Game) : SurfaceView(context),
             if (game.haptics) performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
         }
         syncControlVisuals()
-        game.input.left = touch.left || keyLeft || axisDir < 0
-        game.input.right = touch.right || keyRight || axisDir > 0
+        val activeAxis = if (axisLatched) 0 else axisDir
+        game.input.left = touch.left || keyLeft || activeAxis < 0
+        game.input.right = touch.right || keyRight || activeAxis > 0
         game.input.jump = touch.jump || keyJump
     }
 
@@ -481,6 +484,7 @@ class GameView(context: Context, private val game: Game) : SurfaceView(context),
         val dir = if (x < -0.5f) -1 else if (x > 0.5f) 1 else 0
         synchronized(lock) {
             if (dir != axisDir) {
+                axisLatched = false
                 axisDir = dir
                 if (dir != 0) {
                     if (game.screen == Screen.SELECT) game.page(dir)
@@ -544,18 +548,26 @@ class GameView(context: Context, private val game: Game) : SurfaceView(context),
             KeyEvent.KEYCODE_S, KeyEvent.KEYCODE_BUTTON_Y -> if (down && first && game.screen == Screen.PLAY) game.input.shake = true
             KeyEvent.KEYCODE_R, KeyEvent.KEYCODE_BUTTON_X -> if (down && first) game.quickRestart()
             KeyEvent.KEYCODE_P, KeyEvent.KEYCODE_BUTTON_START -> if (down && first) {
-                if (game.screen == Screen.PLAY) { game.back(); touch.cancel() }
-                else if (game.screen == Screen.PAUSE) game.confirm()
+                if (game.screen == Screen.PLAY) {
+                    game.back()
+                    if (game.screen != Screen.PLAY) { resetPlayInput(); return@synchronized true }
+                } else if (game.screen == Screen.PAUSE) game.confirm()
             }
             KeyEvent.KEYCODE_ESCAPE -> if (down && first) {
                 if (game.screen == Screen.PAUSE) game.confirm()
-                else if (game.screen != Screen.TITLE) { game.back(); touch.cancel() }
+                else if (game.screen != Screen.TITLE) {
+                    val wasPlay = game.screen == Screen.PLAY
+                    game.back()
+                    if (wasPlay && game.screen != Screen.PLAY) { resetPlayInput(); return@synchronized true }
+                }
             }
             KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_DPAD_CENTER -> if (down && first && game.screen != Screen.PLAY) {
                 game.confirm()
             }
             KeyEvent.KEYCODE_BUTTON_B -> if (down && first && game.screen != Screen.TITLE) {
-                game.back(); touch.cancel()
+                val wasPlay = game.screen == Screen.PLAY
+                game.back()
+                if (wasPlay && game.screen != Screen.PLAY) { resetPlayInput(); return@synchronized true }
             }
             else -> return false
         }

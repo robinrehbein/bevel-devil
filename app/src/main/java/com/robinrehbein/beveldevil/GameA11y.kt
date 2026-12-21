@@ -99,8 +99,8 @@ internal class GameA11y(
         k
     }
 
-    /** Returns (changed, resetFocus) when polled from [GameView]; advances tracked key/screen/zoom. */
-    internal fun pollChange(): Pair<Boolean, Boolean> = synchronized(lock) {
+    /** Returns 0 if unchanged, 1 if changed, or 2 if changed with focus reset. */
+    internal fun pollChange(): Int = synchronized(lock) {
         val key = stateKey()
         val s = game.screen
         val zoom = s == Screen.ALBUM && game.albumSelection >= 0
@@ -111,7 +111,7 @@ internal class GameA11y(
             lastScreen = s
             lastZoom = zoom
         }
-        changed to reset
+        if (!changed) 0 else if (reset) 2 else 1
     }
 
     internal fun nodes(): List<A11yNode> = synchronized(lock) {

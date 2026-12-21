@@ -832,7 +832,7 @@ class WorldPainter(px: Pixels) : Painter(px) {
                 rect(ex + 1, ey + 1, 2, 1, HERO_OUT); rect(ex + pw - 3, ey + 1, 2, 1, HERO_OUT)
             } else {
                 val look = if (p.facing > 0) 1 else 0
-                val up = if (p.vy < -5f) 0 else 1
+                val up = if (flip) (if (p.vy > 5f) 1 else 0) else (if (p.vy < -5f) 0 else 1)
                 rect(ex + 1, ey, 2, 2, WHITE); rect(ex + pw - 3, ey, 2, 2, WHITE)
                 rect(ex + 1 + look, ey + up, 1, 1, DOOR_DARK); rect(ex + pw - 3 + look, ey + up, 1, 1, DOOR_DARK)
             }

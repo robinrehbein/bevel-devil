@@ -14,7 +14,7 @@ enum class Rarity(val label: T) {
 enum class Card(val title: T, val flavor: T, val rarity: Rarity, val how: T) {
     COLLAPSE(T("Collapse", "Einsturz"), T("The floor was only borrowed.", "Der Boden war nur geliehen."), Rarity.COMMON,
         T("The ground drops away at once. No warning.", "Der Boden fällt sofort weg. Ohne Vorwarnung.")),
-    SPIKE_SEED(T("Spike Seed", "Stachelsaat"), T("Spikes grow where you step.", "Spikes wachsen, wo du hintrittst."), Rarity.COMMON,
+    SPIKE_SEED(T("Spike Seed", "Stachelsaat"), T("Spikes grow where you step.", "Stacheln wachsen, wo du hintrittst."), Rarity.COMMON,
         T("Hidden spikes shoot up where you land.", "Versteckte Stacheln schießen hoch, wo du landest.")),
     SHY_DOOR(T("Shy Door", "Türflucht"), T("The door has better plans.", "Die Tür hat Besseres vor."), Rarity.RARE,
         T("The real door flees to a new spot.", "Die echte Tür flieht an eine neue Stelle.")),

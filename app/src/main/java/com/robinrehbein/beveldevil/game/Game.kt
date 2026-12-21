@@ -236,13 +236,22 @@ class Game(private val progress: Progress, private val audio: Audio, private val
     private var hudBubbleAvoid: Area? = null
     private var bubbleReported = false
 
-    /** Side (-1..1) and lift (tiles) of the card right now: its slot, or on the way there. */
-    fun cardSlot(): Pair<Float, Float> {
+    /** Side (-1..1) of the card right now: its slot, or on the way there. */
+    fun cardSlotSide(): Float {
         val f = (cardMoveAge / CARD_GLIDE).coerceIn(0f, 1f)
         val e = f * f * (3f - 2f * f)
-        val (fs, fl) = cardFrom
-        return (fs + (cardSide - fs) * e) to (fl + (cardLift - fl) * e)
+        return cardFrom.first + (cardSide - cardFrom.first) * e
     }
+
+    /** Lift (tiles) of the card right now: its slot, or on the way there. */
+    fun cardSlotLift(): Float {
+        val f = (cardMoveAge / CARD_GLIDE).coerceIn(0f, 1f)
+        val e = f * f * (3f - 2f * f)
+        return cardFrom.second + (cardLift - cardFrom.second) * e
+    }
+
+    /** Side (-1..1) and lift (tiles) of the card right now: its slot, or on the way there. */
+    fun cardSlot(): Pair<Float, Float> = cardSlotSide() to cardSlotLift()
 
     /** Maps a viewport-relative playfield area through the 180° screen flip when [cardFlipped] is active. */
     private fun viewArea(a: Area) = if (cardFlipped) Area(32f - a.x1, 18f - a.y1, 32f - a.x0, 18f - a.y0) else a
@@ -370,8 +379,8 @@ class Game(private val progress: Progress, private val audio: Audio, private val
     /** The "NO ADS" button is offered: the store is ready and the player has not bought yet. */
     val noAdsOffered get() = ads.canPurchase && !ads.adsRemoved
     val adChoicesOffered get() = ads.privacyOptionsRequired
-    /** The pause menu offers skipping this level: stuck for a while, campaign only, and not the finale. */
-    val skipOffered get() = mode == GameMode.CAMPAIGN && screen == Screen.PAUSE && deaths >= AdRules.SKIP_AFTER_DEATHS && levelIndex != Levels.all.lastIndex
+    /** The pause menu offers skipping this level: stuck for a while, campaign only, and not the finale or already won. */
+    val skipOffered get() = mode == GameMode.CAMPAIGN && screen == Screen.PAUSE && world?.state != WorldState.WON && deaths >= AdRules.SKIP_AFTER_DEATHS && levelIndex != Levels.all.lastIndex
     /** The skip can start now: free after the purchase, otherwise needs a loaded rewarded ad. */
     val skipReady get() = !adShowing && (ads.adsRemoved || ads.rewardedReady())
     /** The skip costs watching an ad (drives the button's label). */
@@ -1413,7 +1422,7 @@ class Game(private val progress: Progress, private val audio: Audio, private val
 
     /** App went to background. */
     fun pause() {
-        if (screen == Screen.PLAY) { screen = Screen.PAUSE; pausedAt = time }
+        if (screen == Screen.PLAY && world?.state != WorldState.WON) { screen = Screen.PAUSE; pausedAt = time }
         input.left = false; input.right = false; input.jump = false; input.jumpPressed = false; input.shake = false
     }
 

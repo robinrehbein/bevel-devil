@@ -163,7 +163,7 @@ class HardwarePainter(px: Pixels) : Painter(px) {
                     val glow = alpha(DANGER, if (warnPulse) 0.14f else 0.3f)
                     rect(x0, y + 1, x1 - x0, 1, glow); rect(x0, y + 6, x1 - x0, 1, glow)
                 } else if (c.soon) {
-                    val glow = alpha(DANGER, if (soonPulse) 0.35f else 0.15f)
+                    val glow = alpha(DANGER, if (soonPulse) 0.24f else 0.12f)
                     rect(x0, y + 1, x1 - x0, 1, glow); rect(x0, y + 6, x1 - x0, 1, glow)
                 }
             }
@@ -176,7 +176,7 @@ class HardwarePainter(px: Pixels) : Painter(px) {
                     val glow = alpha(DANGER, if (warnPulse) 0.14f else 0.3f)
                     rect(x + 1, y0, 1, y1 - y0, glow); rect(x + 6, y0, 1, y1 - y0, glow)
                 } else if (c.soon) {
-                    val glow = alpha(DANGER, if (soonPulse) 0.35f else 0.15f)
+                    val glow = alpha(DANGER, if (soonPulse) 0.24f else 0.12f)
                     rect(x + 1, y0, 1, y1 - y0, glow); rect(x + 6, y0, 1, y1 - y0, glow)
                 }
             }

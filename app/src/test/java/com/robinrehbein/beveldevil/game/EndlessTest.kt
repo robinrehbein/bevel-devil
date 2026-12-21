@@ -793,13 +793,16 @@ class EndlessTest {
         while (w.state != WorldState.WON && guard++ < 60) g.update(Bot.DT)
         assertEquals(WorldState.WON, w.state)
 
-        // Pause tap, back(), and quickRestart() during WON must all be ignored
+        // Pause tap, back(), quickRestart(), and Activity pause() during WON must all be ignored
         g.tap(Ui.hudPause.x + 1f, Ui.hudPause.y + 1f)
         assertEquals(Screen.PLAY, g.screen)
         assertTrue(g.back())
         assertEquals(Screen.PLAY, g.screen)
         g.quickRestart()
         assertEquals(Screen.PLAY, g.screen)
+        g.pause()
+        assertEquals(Screen.PLAY, g.screen)
+        assertFalse(g.skipOffered)
         assertEquals(livesBefore, g.endless!!.lives)
         assertEquals(deathsBefore, g.deaths)
         assertEquals(WorldState.WON, w.state)

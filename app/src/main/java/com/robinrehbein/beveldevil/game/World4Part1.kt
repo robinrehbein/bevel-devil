@@ -252,9 +252,9 @@ object World4Part1 {
             spawn(3, 14); door(28, 14)
         },
 
-        // 4-11 — Updraft: vertical fan lifts you to an upper ledge whose bridge crumbles, plus a Bluff+Collapse rematch!
+        // 4-11 — Vent Shaft: vertical fan lifts you to an upper ledge whose bridge crumbles, plus a Bluff+Collapse rematch!
         Level(
-            name = T("Updraft", "Aufwind"),
+            name = T("Vent Shaft", "Luftschacht"),
             intro = T("Fan curve set to aggressive.", "Lüfterkurve auf aggressiv gestellt."),
             start = listOf(
                 Fan('f', at = 11 to 15, dir = Dir.UP, reach = 10, speed = 7.5f, width = 3),

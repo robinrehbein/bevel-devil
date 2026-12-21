@@ -92,7 +92,7 @@ object World3PartB {
         // along that one past a cable that comes alive, and off its other end onto the floor, where the landing plate warms up again
         // and one more cable wakes in front of the door. The way down is the way round.
         Level(
-            name = T("Loose Cables", "Kabelsalat"),
+            name = T("Loose Cables", "Lose Kabel"),
             intro = T("Tidy cabling. I did it myself.", "Saubere Verkabelung. Hab ich selbst gemacht."),
             start = listOf(Circuit('Z', on = false), Circuit('Y', on = false)),
             traps = listOf(

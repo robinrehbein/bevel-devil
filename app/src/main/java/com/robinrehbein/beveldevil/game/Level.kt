@@ -287,7 +287,7 @@ sealed interface Action {
      */
     data class Clock(val group: Char, val on: Float, val off: Float, val phase: Float = 0f) : Action {
         /** The same timing as a blinking platform, telegraph included. */
-        val timing get() = Blink(group, on, off, phase)
+        val timing = Blink(group, on, off, phase)
     }
 
     /**
@@ -550,7 +550,7 @@ class Level(
     val cols get() = map.cols
     val rows get() = map.rows
 
-    private val actions get() = start + traps.flatMap { it.actions }
+    private val actions get() = (start + traps.flatMap { it.actions }).flatMap { it.flat() }
     /** Tilting the phone does something here. */
     val usesTilt: Boolean by lazy { actions.any { it is Action.Tilt || it is Action.Slope } }
     /** Shaking the phone does something here. */

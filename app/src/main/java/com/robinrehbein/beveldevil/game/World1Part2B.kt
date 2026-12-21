@@ -34,7 +34,7 @@ object World1Part2B {
                     T("Rematch. The cuts have been restructured.", "Revanche. Die K\u00fcrzungen wurden umstrukturiert."),
                     hint = T("Don't hop on the ground floor this time: walk until the upper slab drops in front of you, then jump it. Keep moving upstairs.", "Hüpf diesmal unten nicht: Geh weiter, bis die obere Platte vor dir fällt, dann spring drüber. Oben nicht stehen bleiben."),
                     traps = listOf(
-                        trap(Airborne(3f, 8.5f), Fall('a'), Fall('b'), Say(T("Hopping is a cost centre. Cut.", "H\u00fcpfen ist eine Kostenstelle. Gestrichen."))),
+                        trap(Airborne(3f, 8.5f), Fall('a'), Fall('b'), Say(T("Hopping is a cost center. Cut.", "H\u00fcpfen ist eine Kostenstelle. Gestrichen."))),
                         trap(Zone(9.0f, 12f, 10.0f, 15.5f), Move('k', 0f, 5f, 20f), Say(T("Cuts go where you are going.", "Gek\u00fcrzt wird dort, wo du hinwillst."))),
                         trap(Touch('p'), Move('p', -3f, 0f, 12f), Say(T("This one is on probation.", "Diese hier ist in der Probezeit.")), delay = 0.2f),
                         trap(Touch('x'), Play(Card.SINKING), Fall('x'), Say(T("The ladder to management is short.", "Die Karriereleiter ist kurz.")), delay = 0.4f),

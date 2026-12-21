@@ -205,7 +205,7 @@ object World4Part2 {
 
         // 4-24 — Race Condition: door flees UP onto a high catwalk while a chasing wall pushes you toward the stairs (distinct from 4-14!).
         Level(
-            name = T("Race Condition", "Wettlauf"),
+            name = T("Livelock", "Livelock"),
             intro = T("Whoever reaches the catwalk first wins.", "Wer zuerst oben auf dem Steg ist, gewinnt."),
             traps = doorTrail(
                 PastX(19.5f), 25, 14, listOf(DoorTo(25, 4, 34f), DoorTo(5, 4, 34f), DoorTo(5, 10, 34f)),
