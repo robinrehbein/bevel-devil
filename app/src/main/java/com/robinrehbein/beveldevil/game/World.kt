@@ -415,6 +415,8 @@ class World(val level: Level, private val past: Trail? = null) {
         // (time included), so the new room is fully in view before anything in it moves. Input stays held.
         if (panning) {
             pan(dt)
+            input.jumpPressed = false
+            input.shake = false
             return
         }
         time += dt
@@ -615,7 +617,8 @@ class World(val level: Level, private val past: Trail? = null) {
         fake = null
         events += Event.Unfaked
         f.platforms?.let { if (f.end == FakeEnd.CREDITS) { group(it).visible = true; creditPlatforms = it } }
-        f.then.forEach(::run)
+        springing = Area.union(f.then.map(::footprint))
+        try { f.then.forEach(::run) } finally { springing = null }
         // spat out of the door, back toward the start
         val d = door.box
         val b = player.box
@@ -629,7 +632,7 @@ class World(val level: Level, private val past: Trail? = null) {
         player.ground = null
         player.coyote = 0f
         spawnTime = time
-        doorLock = time + Twists.DOOR_LOCK
+        doorLock = max(doorLock, time + Twists.DOOR_LOCK)
     }
 
     // ---------- traps ----------
@@ -916,6 +919,9 @@ class World(val level: Level, private val past: Trail? = null) {
         if (time < hopReady || here == hopBlock) return
         for (l in links) {
             val to = l.exit(here) ?: continue
+            val nx = (to.first + b.cx - here.first - b.w / 2).coerceIn(to.first.toFloat(), to.first + 1 - b.w)
+            val ny = (to.second + b.cy - here.second - b.h / 2).coerceIn(to.second.toFloat(), to.second + 1 - b.h)
+            if (pieces.any { it.solid && it.box.overlaps(nx, ny, b.w, b.h) }) continue
             Net.place(b, here, to)
             l.hopTime = time
             l.hopA = here
@@ -942,7 +948,7 @@ class World(val level: Level, private val past: Trail? = null) {
         return g.visible && g.pieces.any { it.solid && b.overlaps(it.box.x - 0.06f, it.box.y - 0.06f, 1.12f, 1.12f) }
     }
 
-    private fun standingOn(g: Group) = state == WorldState.PLAYING && player.grounded && player.ground?.group === g
+    private fun standingOn(g: Group) = state == WorldState.PLAYING && fake == null && player.grounded && player.ground?.group === g
 
     private fun updateHardware(dt: Float) {
         if (state == WorldState.PLAYING && fake == null) updatePads()
@@ -1069,6 +1075,9 @@ class World(val level: Level, private val past: Trail? = null) {
                 player.grounded = false
                 player.ground = null
                 player.coyote = 0f
+                player.buffer = 0f
+                val cell = Net.cell(player.box)
+                if (links.any { it.exit(cell) != null }) hopBlock = cell
                 history.clear()
                 events += Event.Rewind
                 events += Event.Shake(0.3f)
@@ -1089,7 +1098,7 @@ class World(val level: Level, private val past: Trail? = null) {
      * stops at walls and the group slides on underneath instead of crushing them.
      */
     private fun shift(g: Group, mx: Float, my: Float, soft: Boolean = false) {
-        val carried = player.grounded && player.ground?.group === g
+        val carried = g.visible && fake == null && player.grounded && player.ground?.group === g
         g.ox += mx
         g.oy += my
         g.pieces.forEach { it.sync() }
@@ -1097,7 +1106,7 @@ class World(val level: Level, private val past: Trail? = null) {
             if (soft) moveX(mx, skip = g) else player.box.x += mx
             player.box.y += my
         }
-        pushPlayer(g, mx, my)
+        pushPlayer(g, mx, my, carried)
     }
 
     private fun fall(g: Group, dt: Float) {
@@ -1130,19 +1139,30 @@ class World(val level: Level, private val past: Trail? = null) {
     }
 
     /** A moving group shoves the player out of its way; being shoved into something solid is fatal. */
-    private fun pushPlayer(g: Group, dx: Float, dy: Float) {
+    private fun pushPlayer(g: Group, dx: Float, dy: Float, carried: Boolean = false) {
         if (state != WorldState.PLAYING || fake != null || !g.visible) return
         val b = player.box
+        var pushed = false
         for (p in g.pieces) {
             if (!p.solid || !b.overlaps(p.box)) continue
+            pushed = true
             when {
+                dx != 0f && dy != 0f -> {
+                    val ox = if (dx > 0f) p.box.r - b.x else b.r - p.box.x
+                    val oy = if (dy > 0f) p.box.b - b.y else b.b - p.box.y
+                    if (ox < oy) {
+                        b.x = if (dx > 0f) p.box.r else p.box.x - b.w
+                    } else {
+                        b.y = if (dy > 0f) p.box.b else p.box.y - b.h
+                    }
+                }
                 dy > 0f -> b.y = p.box.b
                 dy < 0f -> b.y = p.box.y - b.h
                 dx > 0f -> b.x = p.box.r
                 dx < 0f -> b.x = p.box.x - b.w
             }
         }
-        if (pieces.any { it.solid && b.overlaps(it.box) }) die()
+        if ((pushed || carried) && pieces.any { it.solid && b.overlaps(it.box) }) die()
     }
 
     private fun updateDoor(dt: Float) {
@@ -1210,12 +1230,15 @@ class World(val level: Level, private val past: Trail? = null) {
 
         // fans: sideways they drift, up or down they take over from gravity
         var drift = 0f
-        var grip = 0f
-        var lift = 0f
+        var gripSum = 0f
+        var liftSum = 0f
         for (f in fans) if (f.blows(p.box)) {
             drift += f.drift
-            if (f.grip > grip) { grip = f.grip; lift = f.lift }
+            gripSum += f.grip
+            liftSum += f.grip * f.lift
         }
+        val grip = min(1f, gripSum)
+        val lift = if (gripSum > 0f) liftSum / gripSum else 0f
 
         val rising = p.vy * gravity < 0f
         val g = Physics.GRAVITY * (if (rising && !input.jump) Physics.JUMP_CUT else 1f)
@@ -1262,7 +1285,7 @@ class World(val level: Level, private val past: Trail? = null) {
         for (s in pieces) {
             if (!s.solid || (skip != null && s.group === skip) || !b.overlaps(s.box)) continue
             if (dx > 0f) b.x = s.box.x - b.w else b.x = s.box.r
-            player.vx = 0f
+            if (player.vx * dx > 0f) player.vx = 0f
         }
     }
 
@@ -1273,11 +1296,14 @@ class World(val level: Level, private val past: Trail? = null) {
         val impactVy = abs(p.vy)
         p.grounded = false
         p.ground = null
+        val prevY = b.y
+        val prevB = b.b
         b.y += dy
         if (dy * gravity < 0f) {
             for (s in pieces) {
                 val g = s.group ?: continue
-                if (g.bonk && !g.visible && !s.spike && b.overlaps(s.box)) {
+                val fromUnder = if (gravity > 0f) prevY >= s.box.b - EPS else prevB <= s.box.y + EPS
+                if (g.bonk && !g.visible && !s.spike && fromUnder && b.overlaps(s.box)) {
                     g.visible = true
                     events += Event.Bonk
                 }

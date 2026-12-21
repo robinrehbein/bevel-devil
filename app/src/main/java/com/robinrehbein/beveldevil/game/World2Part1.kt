@@ -495,10 +495,10 @@ object World2Part1 {
             legend = (bridgeTiles + 'a' + 'b').associateWith { hiddenSolid },
             start = listOf(Pad('1', at = 4 to 14), Pad('2', at = 26 to 14), Pad('3', at = 15 to 14)),
             traps = listOf(
-                trap(Pressed('1'), *(listOf<Action>(Play(Card.GHOST_BLOCK), say("SYN. A port opened over there. The cookie is good for 8 seconds.", "SYN. Drüben ging ein Port auf. Das Cookie hält 8 Sekunden.")) +
+                trap(Pressed('1'), *(listOf<Action>(Play(Card.GHOST_BLOCK), say("SYN. A port opened over there. The cookie is good for 14 seconds.", "SYN. Drüben ging ein Port auf. Das Cookie hält 14 Sekunden.")) +
                     bridgeTiles.map { Show(it) }).toTypedArray()),
                 trap(Pressed('1'), Move('i', 0f, 12f, 20f), say("The client socket closes behind you. Politely.", "Der Client-Socket schließt hinter dir. Höflich."), delay = 0.9f),
-                trap(Pressed('1'), *bridgeTiles.map { Move(it, 0f, 12f, 30f) }.toTypedArray(), say("SYN cookie expired.", "SYN-Cookie abgelaufen."), delay = 8f),
+                trap(Pressed('1'), *bridgeTiles.map { Move(it, 0f, 12f, 30f) }.toTypedArray(), say("SYN cookie expired.", "SYN-Cookie abgelaufen."), delay = 14f),
                 trap(Touch('k'), Move('h', 0f, 11f, 40f), say("RST. Connection reset. The cooling rack too.", "RST. Verbindung zurückgesetzt. Das Kühlrack auch."), delay = 0.05f),
                 trap(Touch('k'), Move('h', 0f, -11f, 40f), delay = 0.75f),
                 trap(Pressed('2'), Show('a'), say("SYN-ACK. The server is building you a staircase. ACK it.", "SYN-ACK. Der Server baut dir eine Treppe. Bestätige sie."), delay = 0.5f),

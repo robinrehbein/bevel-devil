@@ -80,7 +80,16 @@ class ControlsPainter {
         for (i in -n..n) {
             val hw = sqrt(maxOf(0f, rad * rad - (i * s) * (i * s)))
             val w = (hw / s).toInt() * s
-            rect(canvas, cx - w, cy + i * s, cx + w, cy + (i + 1) * s, color, alpha)
+            if (w > 0f) rect(canvas, cx - w, cy + (i - 0.5f) * s, cx + w, cy + (i + 0.5f) * s, color, alpha)
+        }
+    }
+
+    private fun capsule(canvas: Canvas, bx: Float, by: Float, rr: Float, rad: Float, s: Float, color: Int, alpha: Int) {
+        val n = (rad / s).toInt()
+        for (i in -n..n) {
+            val hw = sqrt(maxOf(0f, rad * rad - (i * s) * (i * s)))
+            val w = (hw / s).toInt() * s
+            rect(canvas, bx - rr - w, by + (i - 0.5f) * s, bx + rr + w, by + (i + 0.5f) * s, color, alpha)
         }
     }
 
@@ -94,16 +103,12 @@ class ControlsPainter {
         val rr = c.stickR
         val kr = c.r * 0.55f
         val h = kr * 1.25f
-        // capsule track: ink outline, gold rim, plum fill
-        fun cap(pad: Float, color: Int, alpha: Int) {
-            rect(canvas, bx - rr - pad, by - h - pad, bx + rr + pad, by + h + pad, color, alpha)
-            disc(canvas, bx - rr, by, h + pad, s, color, alpha); disc(canvas, bx + rr, by, h + pad, s, color, alpha)
-        }
+        // capsule track: ink outline, gold rim, plum fill (single non-overlapping scanline pass per layer)
         val rim = if (c.swapped) DEVIL_RED else GOLD
-        if (active) cap(3 * s, if (c.swapped) DEVIL_RED else GOLD_HI, 24)
-        cap(2 * s, INK, (a * k + 40).toInt().coerceAtMost(200))
-        cap(s, rim, (a * k + 60).toInt().coerceAtMost(220))
-        cap(0f, if (active) PLUM else INK, if (active) 170 else 90)
+        if (active) capsule(canvas, bx, by, rr, h + 3 * s, s, if (c.swapped) DEVIL_RED else GOLD_HI, 24)
+        capsule(canvas, bx, by, rr, h + 2 * s, s, INK, (a * k + 40).toInt().coerceAtMost(200))
+        capsule(canvas, bx, by, rr, h + s, s, rim, (a * k + 60).toInt().coerceAtMost(220))
+        capsule(canvas, bx, by, rr, h, s, if (active) PLUM else INK, if (active) 170 else 90)
         for (k in 0..1) { // small direction chevrons
             val d = if (k == 0) -1 else 1
             val ax = bx + d * (rr + h * 0.35f)

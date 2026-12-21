@@ -52,7 +52,13 @@ object Intro {
     /** Seconds until page [i] has finished typing. */
     fun duration(i: Int): Float {
         val p = pages[i]
-        return if (p.kind == Kind.BOOT) (boot.size + 2) * LINE_T + 0.4f else p.text.toString().length / CPS + 0.3f
+        if (p.kind == Kind.BOOT) return (boot.size + 2) * LINE_T + 0.4f
+        val textDur = p.text.toString().length / CPS + 0.3f
+        return when (p.kind) {
+            Kind.PACKET -> maxOf(textDur, 3.25f)
+            Kind.ROOT -> maxOf(textDur, 2.25f)
+            else -> textDur
+        }
     }
 
     /** Short mid-world story beat shown between acts (level 17 and 33 of each world). */

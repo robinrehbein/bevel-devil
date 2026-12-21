@@ -360,4 +360,56 @@ class GameViewTest {
         motionInput.invoke(view)
         assertEquals(-1f, game.input.tilt, 0.001f)
     }
+
+    @Test
+    fun motionTapAdjacentButtonsNeverOverlapAndSensorModeDoesNotSwallowDrawnButton() {
+        val (game, view) = makeView(unlocked = 192)
+        val dualLevel = com.robinrehbein.beveldevil.game.Level(
+            com.robinrehbein.beveldevil.game.T("Dual", "Dual"),
+            com.robinrehbein.beveldevil.game.T(".", "."),
+            start = listOf(com.robinrehbein.beveldevil.game.Action.Tilt('t', -1f, 1f, 4f)),
+            traps = listOf(com.robinrehbein.beveldevil.game.trap(com.robinrehbein.beveldevil.game.Trigger.Shaken, com.robinrehbein.beveldevil.game.Action.Hide('t'))),
+        ) {
+            border(); floor(); fill(10..14, 12..12, 't'); put(3, 14, 'P'); put(28, 14, 'D')
+        }
+        game.sandbox = dualLevel
+        game.startLevel(0)
+        val layout = GameView::class.java.getDeclaredField("layout").apply { isAccessible = true }.get(view) as Layout
+        // In button mode, tapping boundary between tiltL and tiltVial hits only tiltVial (latch resets to 0)
+        view.setMotionButtonsForTest(true)
+        assertTrue(view.motionTapForTest(layout.tiltL.x + 2f, layout.tiltL.y + 5f))
+        assertEquals(-1, view.tiltLatchForTest())
+        val boundary = layout.tiltL.x + layout.tiltL.w + 1f
+        assertTrue(view.motionTapForTest(boundary, layout.tiltL.y + 5f))
+        assertEquals("boundary should activate tiltVial (0), not tiltL (-1)", 0, view.tiltLatchForTest())
+
+        // On 4:3 left-handed with L button size, tilt row lifts above overlapping touch buttons
+        val tablet = Layout().apply {
+            controls.mirror = true
+            controls.sizeScale = 1.25f
+            update(1024, 768, 1.5f)
+        }
+        val btnTop = ((tablet.controls.y - tablet.controls.r) / tablet.sc).toInt()
+        val overlapsDefault = tablet.controls.let { c ->
+            val my = tablet.fy + Ui.H - 15
+            my + 11 > btnTop && my < ((c.y + c.r) / tablet.sc).toInt() &&
+                listOf(c.leftX, c.rightX, c.jumpX).any { bx ->
+                    tablet.fx + 181 > (bx - c.r) / tablet.sc && tablet.fx + 95 < (bx + c.r) / tablet.sc
+                }
+        }
+        if (overlapsDefault) {
+            assertTrue("tilt HUD row must lift above overlapping touch buttons", tablet.tiltVial.y + tablet.tiltVial.h <= btnTop)
+        }
+
+        // In sensor mode, taps inside a drawn touch button must NOT be swallowed by passive motion indicator
+        view.setMotionButtonsForTest(false)
+        layout.controls.r = 30f
+        layout.controls.leftX = (layout.tiltL.x + 4) * layout.sc.toFloat()
+        layout.controls.rightX = layout.controls.leftX + 100f
+        layout.controls.jumpX = 1800f
+        layout.controls.y = (layout.tiltL.y + 5) * layout.sc.toFloat()
+        layout.controls.stick = false
+        assertFalse("sensor-mode passive indicator must not swallow drawn touch button taps",
+            view.motionTapForTest(layout.tiltL.x + 4f, layout.tiltL.y + 5f))
+    }
 }

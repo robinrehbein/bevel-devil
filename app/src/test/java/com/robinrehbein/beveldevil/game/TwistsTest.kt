@@ -909,6 +909,96 @@ class TwistsTest {
         assertEquals(11, ghostStartField.getInt(w))
     }
 
+    @Test
+    fun ringZeroDoesNotSoftlockPlayerAgainstLeftWallInHeadwind() {
+        val w = World(World4Part3.levels[0])
+        val idle = Controls()
+        repeat((1.0f / DT).toInt()) { w.step(DT, idle) }
+        val runRight = Controls().apply { right = true }
+        repeat((1.2f / DT).toInt()) { w.step(DT, runRight) }
+        assertTrue("Bevel should escape left wall against headwind (got cx=${w.player.box.cx})", w.player.box.cx > 5.0f)
+    }
+
+    @Test
+    fun unfakePreservesLongerDoorLockAndEmitsThenCardArea() {
+        val lvl = Level(
+            name = T("UnfakeMeta", "UnfakeMeta"),
+            intro = T(".", "."),
+            traps = listOf(
+                trap(AtDoor, FakeWin(FakeEnd.CLEAR, null, Hide('f'), Play(Card.COLLAPSE))),
+            ),
+        ) {
+            border(); floor()
+            fill(12..14, 15..17, 'f')
+            put(24, 14, 'P'); put(26, 14, 'D')
+        }
+        val w = World(lvl)
+        val c = Controls().apply { right = true }
+        repeat(60) {
+            w.step(DT, c)
+            if (w.fake != null) return@repeat
+        }
+        assertNotNull("expected FakeWin to trigger", w.fake)
+        val doorLockField = World::class.java.getDeclaredField("doorLock").apply { isAccessible = true }
+        val farLock = w.time + 10f
+        doorLockField.setFloat(w, farLock)
+        var cardArea: Area? = null
+        repeat(480) {
+            w.step(DT, idleControls())
+            w.events.filterIsInstance<Event.Played>().firstOrNull()?.let { cardArea = it.area }
+            w.events.clear()
+            if (w.fake == null) return@repeat
+        }
+        assertNull("expected FakeWin to unfake", w.fake)
+        assertNotNull("FakeWin.then card must carry footprint area", cardArea)
+        assertTrue("area should cover hidden floor x=12..15", cardArea!!.x0 <= 12f && cardArea!!.x1 >= 15f)
+        assertTrue("unfake must not shorten an existing doorLock", doorLockField.getFloat(w) >= farLock - 0.01f)
+    }
+
+    private fun idleControls() = Controls()
+
+    @Test
+    fun hiddenBonkBlockOnlyTriggersFromUndersideAndPortalSkipsBlockedExit() {
+        val bonkLvl = Level(
+            name = T("BonkSide", "BonkSide"),
+            intro = T(".", "."),
+            legend = mapOf('g' to Glyph(spike = false, hidden = true, bonk = true)),
+        ) {
+            border(); floor()
+            put(10, 12, 'g')
+            put(2, 14, 'P'); put(28, 14, 'D')
+        }
+        val bw = World(bonkLvl)
+        // Starting inside the hidden block rising upward must NOT bonk it
+        bw.player.box.x = 10.1f; bw.player.box.y = 12.1f; bw.player.vy = -8f
+        bw.step(DT, idleControls())
+        assertFalse("rising from inside hidden block must not trigger bonk", bw.group('g').visible)
+        // Jumping cleanly from underneath triggers bonk and reveals the block
+        bw.player.box.x = 10.1f; bw.player.box.y = 13.05f; bw.player.vy = -14f
+        var bonked = false
+        repeat(20) {
+            bw.step(DT, idleControls())
+            if (Event.Bonk in bw.events) bonked = true
+            bw.events.clear()
+        }
+        assertTrue("jumping from underneath must reveal hidden bonk block", bw.group('g').visible && bonked)
+
+        val portalLvl = Level(
+            name = T("BlockedPortal", "BlockedPortal"),
+            intro = T(".", "."),
+            start = listOf(Action.Portal('p', from = 5 to 14, to = 12 to 14, twoWay = false)),
+        ) {
+            border(); floor()
+            put(12, 13, 'b')
+            put(3, 14, 'P'); put(28, 14, 'D')
+        }
+        val pw = World(portalLvl)
+        pw.group('b').let { g -> g.oy = 1f; g.pieces.forEach { it.sync() } }
+        val right = Controls().apply { right = true }
+        repeat(40) { pw.step(DT, right) }
+        assertTrue("portal must not teleport player into a solid block (cx=${pw.player.box.cx})", pw.player.box.cx < 10f)
+    }
+
     private companion object {
         const val DT = Bot.DT
     }

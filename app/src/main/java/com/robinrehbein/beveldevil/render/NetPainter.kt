@@ -111,7 +111,8 @@ class NetPainter(px: Pixels) : Painter(px) {
             else -> LASER_IDLE
         }
         val lo = if (l.vertical) l.from.second <= l.to.second else l.from.first <= l.to.first
-        val (a, z) = if (lo) l.from to l.to else l.to to l.from
+        val a = if (lo) l.from else l.to
+        val z = if (lo) l.to else l.from
         val glow = if (b.lit) 1f else warn
         emitter(a, if (l.vertical) Dir.UP else Dir.LEFT, lens, glow)
         emitter(z, if (l.vertical) Dir.DOWN else Dir.RIGHT, lens, glow)

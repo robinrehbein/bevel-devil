@@ -119,13 +119,29 @@ class Layout {
                 frame = Hit(min(fx + Ui.W + (right - fs) / 2, vw - ir - fs - 1), fy + 4, fs, fs)
             }
         }
-        val my = fy + Ui.H - 15
+        placeControls(density, cutL, cutR, cutB)
+        var my = fy + Ui.H - 15
+        val c = controls
+        if (c.r > 0f) {
+            val btnTop = (c.y - c.r) / sc
+            val btnBot = (c.y + c.r) / sc
+            val hitRow = my + 11f > btnTop && my < btnBot
+            val x0 = fx + 95f
+            val x1 = fx + 181f
+            fun overlapsBtn(bx: Float): Boolean {
+                val bl = (bx - c.r) / sc
+                val br = (bx + c.r) / sc
+                return x1 > bl && x0 < br
+            }
+            if (hitRow && (overlapsBtn(c.leftX) || overlapsBtn(c.rightX) || overlapsBtn(c.jumpX))) {
+                my = min(my, btnTop.toInt() - 14).coerceAtLeast(fy + 16)
+            }
+        }
         tiltVial = Hit(fx + Ui.W / 2 - 15, my, 30, 11)
         tiltL = Hit(tiltVial.x - 17, my, 15, 11)
         tiltR = Hit(tiltVial.x + tiltVial.w + 2, my, 15, 11)
         shakeBtn = Hit(tiltR.x + tiltR.w + 5, my, 15, 11)
         shakeSolo = Hit(fx + Ui.W / 2 - 8, my, 15, 11)
-        placeControls(density, cutL, cutR, cutB)
         if (hud == HudMode.SIDE) {
             val top = frame.y + frame.h + 6
             val bottom = ((controls.y - controls.r) / sc).toInt() - 6

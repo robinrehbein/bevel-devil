@@ -5,6 +5,7 @@ import com.robinrehbein.beveldevil.game.Card
 import com.robinrehbein.beveldevil.game.CreditLine
 import com.robinrehbein.beveldevil.game.FakeEnd
 import com.robinrehbein.beveldevil.game.Game
+import com.robinrehbein.beveldevil.game.Lang
 import com.robinrehbein.beveldevil.game.Twists
 import com.robinrehbein.beveldevil.game.World
 import kotlin.math.PI
@@ -21,6 +22,8 @@ import kotlin.math.sin
 class TwistPainter(px: Pixels, private val ui: UiPainter) : Painter(px) {
     private var src = IntArray(0)
     private var out = IntArray(0)
+    private var undoTagLang: Boolean? = null
+    private var undoTag = ""
 
     /** Everything that lives in the level, drawn over it (playfield coordinates). */
     fun inWorld(game: Game, l: Layout, theme: Theme = Themes.HELL) {
@@ -31,8 +34,8 @@ class TwistPainter(px: Pixels, private val ui: UiPainter) : Painter(px) {
             lc.save()
             lc.clipRect(cam, 0, cam + PW, PH)
             cracks(w, theme)
-            ghost(w)
-            if (w.viewTurn() == 0f && w.viewRoll() == 0f) creditPlatforms(w, game.deaths)
+            ghost(w, cam)
+            if (w.viewTurn() == 0f && w.viewRoll() == 0f) creditPlatforms(w, game.deaths, cam)
             lc.restore()
         }
     }
@@ -90,7 +93,7 @@ class TwistPainter(px: Pixels, private val ui: UiPainter) : Painter(px) {
     // ---------- ghost ----------
 
     /** The last attempt as a translucent, scanlined, RGB-split Bevel with its undo tag. */
-    private fun ghost(w: World) {
+    private fun ghost(w: World, cam: Int) {
         val g = w.ghost ?: return
         val t = w.time
         val x = (g.cx * TS - 3).roundToInt()
@@ -116,24 +119,35 @@ class TwistPainter(px: Pixels, private val ui: UiPainter) : Painter(px) {
         rect(x + 1, y + 2, 2, 2, GHOST_EYE); rect(x + 4, y + 2, 2, 2, GHOST_EYE)
         rect(x + 1, y + 3, 1, 1, GHOST_EDGE); rect(x + 4, y + 3, 1, 1, GHOST_EDGE)
         if (s % 9 != 0 && w.viewTurn() == 0f && w.viewRoll() == 0f) {
-            say(Card.UNDO.title.toString().uppercase(), x + 3f, y - 5f, 3.5f, GHOST_TAG, Paint.Align.CENTER, GHOST_EDGE)
+            val tx = x + 3f
+            val ty = y - 5f
+            if (tx in (cam + 4f)..(cam + PW - 4f) && ty in 6f..(PH - 4f)) {
+                if (undoTagLang != Lang.german) {
+                    undoTagLang = Lang.german
+                    undoTag = Card.UNDO.title.toString().uppercase()
+                }
+                say(undoTag, tx, ty, 3.5f, GHOST_TAG, Paint.Align.CENTER, GHOST_EDGE)
+            }
         }
     }
 
     // ---------- credits as platforms ----------
 
-    private fun creditPlatforms(w: World, deaths: Int) {
+    private fun creditPlatforms(w: World, deaths: Int, cam: Int) {
         val id = w.creditPlatforms ?: return
         val g = w.group(id)
         if (!g.visible) return
         for (line in w.credits) {
             val stop = line.stop ?: continue
+            val tx = (line.x + g.ox) * TS
+            val ty = (stop + g.oy) * TS + 0.5f
+            if (tx !in (cam + 4f)..(cam + PW - 4f) || ty !in 6f..(PH - 4f)) continue
             val row = (stop - 0.5f).toInt()
             val n = g.pieces.count { it.hy.toInt() == row && !it.spike }
             val s = text(line, deaths)
             var size = 5f
             while (size > 3f && px.fineWidth(s, size) > n * TS - 3) size -= 0.5f
-            say(s, (line.x + g.ox) * TS, (stop + g.oy) * TS + 0.5f, size, INK_TEXT, Paint.Align.CENTER, GOLD_HI)
+            say(s, tx, ty, size, INK_TEXT, Paint.Align.CENTER, GOLD_HI)
         }
     }
 

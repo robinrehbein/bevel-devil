@@ -628,7 +628,11 @@ class Game(private val progress: Progress, private val audio: Audio, private val
 
         val w = world ?: return
         // a new round holds still under the banner: the player sees the room again before anything moves
-        if (rematchAge < REMATCH_FREEZE) return
+        if (rematchAge < REMATCH_FREEZE) {
+            input.jumpPressed = false
+            input.shake = false
+            return
+        }
         val wasGrounded = w.player.grounded
         val preVx = w.player.vx
         w.step(dt, input)

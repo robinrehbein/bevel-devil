@@ -76,4 +76,10 @@ class IntroFlowTest {
         assertEquals(Screen.TITLE, g.screen)
         assertFalse(g.screen == Screen.WORLD_INTRO)
     }
+
+    @Test
+    fun packetAndRootDurationsCoverAnimations() {
+        assertTrue("PACKET duration should cover packet animation", Intro.duration(2) >= 3.2f)
+        assertTrue("ROOT duration should cover hop animation", Intro.duration(3) >= 2.2f)
+    }
 }

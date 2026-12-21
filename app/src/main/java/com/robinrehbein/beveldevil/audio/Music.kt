@@ -94,7 +94,7 @@ class Music(context: Context, private val enabled: () -> Boolean) {
             return null
         }
         return runCatching {
-            if (t.write(data, 0, data.size) < 0 || t.setLoopPoints(0, data.size, -1) != AudioTrack.SUCCESS) {
+            if (t.write(data, 0, data.size) != data.size || t.setLoopPoints(0, data.size, -1) != AudioTrack.SUCCESS) {
                 error("AudioTrack init failed")
             }
             t.setVolume(0f)
@@ -130,7 +130,7 @@ class Music(context: Context, private val enabled: () -> Boolean) {
                 if (o.gain <= 0f) { drop(o); old = null }
             }
             cur?.let { if (it.gain <= 0f && it.target <= 0f) { drop(it); cur = null } }
-            if (cur == null && old == null && (!active || !enabled() || want == null)) abandon()
+            if (cur == null && old == null) abandon()
             if (busy) h.postDelayed(this, STEP_MS) else ticking = false
         }
     }

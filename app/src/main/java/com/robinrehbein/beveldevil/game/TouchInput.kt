@@ -73,13 +73,16 @@ class TouchInput {
 
     private fun update() {
         var l = 0; var r = 0
-        var top: P? = null
+        var topActive: P? = null
+        var topAny: P? = null
         jump = false
         for (p in ps.values) {
             if (p.jump) { jump = true; continue }
-            if (top == null || p.seq > top.seq) top = p
+            if (topAny == null || p.seq > topAny.seq) topAny = p
+            if (p.dir != 0 && (topActive == null || p.seq > topActive.seq)) topActive = p
             if (p.dir < 0) l = max(l, p.seq) else if (p.dir > 0) r = max(r, p.seq)
         }
+        val top = topActive ?: topAny
         left = l > r
         right = r > l
         stickActive = scheme == Scheme.STICK && top != null

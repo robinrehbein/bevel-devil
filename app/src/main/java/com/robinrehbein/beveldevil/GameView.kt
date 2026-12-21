@@ -86,6 +86,8 @@ class GameView(context: Context, private val game: Game) : SurfaceView(context),
     private val hasTiltSensor = accelSensor != null || gravitySensor != null
     private val hasShakeSensor = accelSensor != null
     @Volatile private var listening = false
+    @Volatile private var wantKeepOnState = false
+    @Volatile private var wantSensorState = false
     @Volatile private var sensorTilt = 0f
     @Volatile private var shook = false
     private val shakes = ShakeDetector()
@@ -144,30 +146,35 @@ class GameView(context: Context, private val game: Game) : SurfaceView(context),
     override fun surfaceDestroyed(holder: SurfaceHolder) = stop()
 
     override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
-        surfaceW = width; surfaceH = height
-        relayout()
+        synchronized(lock) {
+            surfaceW = width; surfaceH = height
+            relayout()
+        }
     }
 
     var onTitleChanged: ((Boolean) -> Unit)? = null
     private var wasOnTitle: Boolean? = null
 
     override fun onApplyWindowInsets(insets: WindowInsets): WindowInsets {
-        cut.fill(0)
+        var c0 = 0; var c1 = 0; var c2 = 0; var c3 = 0
         if (Build.VERSION.SDK_INT >= 28) insets.displayCutout?.let { c ->
-            cut[0] = c.safeInsetLeft; cut[1] = c.safeInsetTop
-            cut[2] = c.safeInsetRight; cut[3] = c.safeInsetBottom
+            c0 = c.safeInsetLeft; c1 = c.safeInsetTop
+            c2 = c.safeInsetRight; c3 = c.safeInsetBottom
         }
         if (Build.VERSION.SDK_INT >= 30) {
             val caption = insets.getInsets(WindowInsets.Type.captionBar())
-            cut[0] = max(cut[0], caption.left); cut[1] = max(cut[1], caption.top)
-            cut[2] = max(cut[2], caption.right); cut[3] = max(cut[3], caption.bottom)
+            c0 = max(c0, caption.left); c1 = max(c1, caption.top)
+            c2 = max(c2, caption.right); c3 = max(c3, caption.bottom)
             if ((context as? Activity)?.isInMultiWindowMode == true) {
                 val bars = insets.getInsets(WindowInsets.Type.systemBars())
-                cut[0] = max(cut[0], bars.left); cut[1] = max(cut[1], bars.top)
-                cut[2] = max(cut[2], bars.right); cut[3] = max(cut[3], bars.bottom)
+                c0 = max(c0, bars.left); c1 = max(c1, bars.top)
+                c2 = max(c2, bars.right); c3 = max(c3, bars.bottom)
             }
         }
-        relayout()
+        synchronized(lock) {
+            cut[0] = c0; cut[1] = c1; cut[2] = c2; cut[3] = c3
+            relayout()
+        }
         return super.onApplyWindowInsets(insets)
     }
 
@@ -243,6 +250,8 @@ class GameView(context: Context, private val game: Game) : SurfaceView(context),
         post { keepScreenOn = false }
         synchronized(lock) {
             screenOn = false
+            wantKeepOnState = false
+            wantSensorState = false
             game.pause()
             touch.cancel()
             keyLeft = false; keyRight = false; keyJump = false; keyTiltL = false; keyTiltR = false; axisDir = 0; axisLatched = false
@@ -301,8 +310,13 @@ class GameView(context: Context, private val game: Game) : SurfaceView(context),
         val c = controls
         val level = game.world?.level ?: return false
         if (!level.usesMotion) return false
-        fun near(h: Hit) = lx >= h.x - 3 && lx < h.x + h.w + 3 && ly >= h.y - 4 && ly < h.y + h.h + 4
+        fun near(h: Hit) = lx >= h.x - 1 && lx < h.x + h.w + 1 && ly >= h.y - 4 && ly < h.y + h.h + 4
         if (!c.motionButtons) {
+            val sx = lx * layout.sc
+            val sy = ly * layout.sc
+            fun inBtn(bx: Float) = c.r > 0f && abs(sx - bx) <= c.r && abs(sy - c.y) <= c.r
+            if (!c.stick && (inBtn(c.leftX) || inBtn(c.rightX))) return false
+            if (inBtn(c.jumpX)) return false
             return (level.usesTilt && (near(layout.tiltVial) || near(layout.tiltL))) ||
                 (level.usesShake && near(layout.shakeHit(level.usesTilt)))
         }
@@ -317,11 +331,24 @@ class GameView(context: Context, private val game: Game) : SurfaceView(context),
         return true
     }
 
-    fun back(): Boolean = synchronized(lock) {
-        val wasPlay = game.screen == Screen.PLAY
-        val handled = game.back()
-        if (wasPlay && game.screen != Screen.PLAY) resetPlayInput()
-        handled
+    private fun syncTitleOnMain() {
+        val onTitle = synchronized(lock) {
+            val isTitle = game.screen == Screen.TITLE
+            if (isTitle != wasOnTitle) { wasOnTitle = isTitle; isTitle } else null
+        } ?: return
+        if (Looper.myLooper() == Looper.getMainLooper()) onTitleChanged?.invoke(onTitle)
+        else post { onTitleChanged?.invoke(onTitle) }
+    }
+
+    fun back(): Boolean {
+        val handled = synchronized(lock) {
+            val wasPlay = game.screen == Screen.PLAY
+            val h = game.back()
+            if (wasPlay && game.screen != Screen.PLAY) resetPlayInput()
+            h
+        }
+        syncTitleOnMain()
+        return handled
     }
 
     private fun fireHaptic(h: Haptic) {
@@ -356,6 +383,9 @@ class GameView(context: Context, private val game: Game) : SurfaceView(context),
             var a11yChanged: Boolean
             var a11yReset: Boolean
             var titleChanged: Boolean? = null
+            var postKeepOn = false
+            var postListen = false
+            var hasSurface = false
             synchronized(lock) {
                 if (config() != cfg) relayout()
                 if (game.inputReset || (lastScreen == Screen.PLAY && game.screen != Screen.PLAY)) {
@@ -378,15 +408,20 @@ class GameView(context: Context, private val game: Game) : SurfaceView(context),
                 cue = game.haptic
                 game.haptic = null
                 wantKeepOn = game.screen == Screen.PLAY || game.screen == Screen.INTRO || game.screen == Screen.END
+                val keep = wantKeepOn && !appPaused
+                wantKeepOnState = keep
+                wantSensorState = sensor && !appPaused
+                if (keep != screenOn) { screenOn = keep; postKeepOn = true }
+                if (sensor != listening) postListen = true
+                hasSurface = surfaceW != 0 && surfaceH != 0
             }
             val h = cue
             if (h != null && game.haptics) post { fireHaptic(h) }
             if (a11yChanged) post { a11y.notifyContentChanged(resetFocus = a11yReset) }
             titleChanged?.let { onTitle -> post { onTitleChanged?.invoke(onTitle) } }
-            val keep = wantKeepOn && !appPaused
-            if (keep != screenOn) { screenOn = keep; post { keepScreenOn = keep && running && !appPaused } }
-            if (sensor != listening) post { listen(sensor && running && !appPaused) }
-            if (surfaceW == 0 || surfaceH == 0) continue
+            if (postKeepOn) post { keepScreenOn = wantKeepOnState && running && !appPaused }
+            if (postListen) post { listen(wantSensorState && running && !appPaused) }
+            if (!hasSurface) continue
             val canvas = try { holder.lockHardwareCanvas() } catch (_: Exception) { null }
             if (canvas == null) {
                 try { Thread.sleep(16) } catch (_: InterruptedException) {}
@@ -455,6 +490,7 @@ class GameView(context: Context, private val game: Game) : SurfaceView(context),
             }
             applyInput()
         }
+        syncTitleOnMain()
         return true
     }
 
@@ -505,6 +541,7 @@ class GameView(context: Context, private val game: Game) : SurfaceView(context),
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
         val handled = key(keyCode, true, event.repeatCount == 0)
+        syncTitleOnMain()
         return handled || super.onKeyDown(keyCode, event)
     }
 

@@ -1,6 +1,7 @@
 package com.robinrehbein.beveldevil
 
 import android.app.Activity
+import android.content.res.Configuration
 import android.media.AudioManager
 import android.os.Build
 import android.os.Bundle
@@ -11,8 +12,10 @@ import com.robinrehbein.beveldevil.ads.AdsBilling
 import com.robinrehbein.beveldevil.audio.Music
 import com.robinrehbein.beveldevil.audio.Sfx
 import com.robinrehbein.beveldevil.game.Audio
+import com.robinrehbein.beveldevil.game.Lang
 import com.robinrehbein.beveldevil.game.Tune
 import com.robinrehbein.beveldevil.game.Game
+import java.util.Locale
 
 class MainActivity : Activity() {
     private lateinit var view: GameView
@@ -25,6 +28,7 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        Lang.german = Locale.getDefault().language == "de"
         volumeControlStream = AudioManager.STREAM_MUSIC
         val progress = PrefsProgress(this)
         sfx = Sfx { progress.sound }
@@ -51,7 +55,7 @@ class MainActivity : Activity() {
     }
 
     private fun updateBackCallback(isTitle: Boolean) {
-        if (Build.VERSION.SDK_INT < 33) return
+        if (Build.VERSION.SDK_INT < 33 || isDestroyed) return
         val cb = backCallback ?: return
         if (!isTitle && !backRegistered) {
             onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, cb)
@@ -107,12 +111,19 @@ class MainActivity : Activity() {
         ads.refreshPurchases()
     }
 
+    override fun onMultiWindowModeChanged(isInMultiWindowMode: Boolean, newConfig: Configuration) {
+        super.onMultiWindowModeChanged(isInMultiWindowMode, newConfig)
+        if (::view.isInitialized) view.requestApplyInsets()
+    }
+
     override fun onDestroy() {
         super.onDestroy()
+        if (::view.isInitialized) view.onTitleChanged = null
         if (Build.VERSION.SDK_INT >= 33 && backRegistered) {
             backCallback?.let { runCatching { onBackInvokedDispatcher.unregisterOnBackInvokedCallback(it) } }
             backRegistered = false
         }
+        backCallback = null
         sfx.release()
         music.release()
         ads.destroy()

@@ -94,4 +94,22 @@ class TouchInputTest {
         val t = input(); t.down(1, 100f, 100f); t.down(2, 1800f, 100f); t.cancel()
         assertEquals(Triple(false, false, false), t.state()); assertFalse(t.jumpPressed)
     }
+
+    @Test fun secondFingerInStickDeadZoneDoesNotHijackActiveStickVisuals() {
+        val t = input(Scheme.STICK)
+        t.down(1, 400f, 700f)
+        t.move(1, 460f)
+        assertTrue(t.right)
+        assertEquals(400f, t.stickX, 0.01f)
+        assertEquals(460f, t.knobX, 0.01f)
+        // A second movement finger landing inside dead zone (dir == 0) must not steal stick visuals
+        t.down(2, 200f, 800f)
+        assertTrue(t.right)
+        assertEquals(400f, t.stickX, 0.01f)
+        assertEquals(460f, t.knobX, 0.01f)
+        // Once the first finger lifts, the remaining finger takes over visuals
+        t.up(1)
+        assertFalse(t.right)
+        assertEquals(200f, t.stickX, 0.01f)
+    }
 }

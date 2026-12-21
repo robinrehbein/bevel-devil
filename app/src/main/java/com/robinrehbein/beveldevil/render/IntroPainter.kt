@@ -27,6 +27,11 @@ class IntroPainter(px: Pixels, private val ui: UiPainter) : Painter(px) {
     private val prompt = T("root@hell:~# ", "root@hoelle:~# ")
     private val bootTitle = T("root@hell: /var/log/boot.log", "root@hoelle: /var/log/boot.log")
     private val endTitle = T("root@hell: ~", "root@hoelle: ~")
+    private var lastSpeechText = ""
+    private var lastSpeechW = -1f
+    private var lastSpeechH = -1f
+    private var lastSpeechSize = 6f
+    private var lastSpeechLines: List<String> = emptyList()
 
     // ---------- intro ----------
 
@@ -55,7 +60,7 @@ class IntroPainter(px: Pixels, private val ui: UiPainter) : Painter(px) {
         rect(0, 0, l.lw, l.lh, TERM_BG)
         px.at(l.sx, l.sy) {
             terminal(game.endAge, game.time, Intro.ending, endTitle.toString(), Intro.END_LINE_T, prompt.toString(), fullRule = true)
-            if (game.endAge >= Intro.endDuration - 0.4f && (game.time * 2).toInt() % 2 == 0) say(Txt.tapContinue.toString(), 244f, 139f, 4f, CREAM, Paint.Align.RIGHT)
+            if (game.endAge >= (Intro.ending.size + 1) * Intro.END_LINE_T && (game.time * 2).toInt() % 2 == 0) say(Txt.tapContinue.toString(), 244f, 139f, 4f, CREAM, Paint.Align.RIGHT)
         }
     }
 
@@ -116,6 +121,8 @@ class IntroPainter(px: Pixels, private val ui: UiPainter) : Painter(px) {
     private fun packet(page: Intro.Page, age: Float, t: Float) {
         val cy = 50
         val wallX = 140
+        lc.save()
+        lc.clipRect(8, 0, 248, 86)
         rect(8, cy + 8, 240, 3, 0xFF2A1A3A.toInt()); rect(8, cy + 8, 240, 1, 0xFF4A3A6A.toInt())
         for (yy in 20 until 64 step 2) {
             val hot = ((yy / 2 + (t * 9f).toInt()) % 2) == 0
@@ -142,6 +149,7 @@ class IntroPainter(px: Pixels, private val ui: UiPainter) : Painter(px) {
             bevel(bx.roundToInt().toFloat(), cy - 7f - bob, 2, age)
             if (bx > wallX + 6) say("ACK", bx + 6, cy - 14f, 4f, MINT, Paint.Align.CENTER)
         }
+        lc.restore()
         speech(page.text.toString(), age, 12f, 86f, 190f, 42f, tailRight = true)
         ui.devilFrame(208f, 88f, 36f, page.mood, t)
     }
@@ -191,13 +199,23 @@ class IntroPainter(px: Pixels, private val ui: UiPainter) : Painter(px) {
 
     /** Cream speech box with typewriter text that shrinks to fit. */
     private fun speech(text: String, age: Float, x: Float, y: Float, w: Float, h: Float, tailUp: Float = -1f, tailRight: Boolean = false, tailLeft: Boolean = false) {
-        var size = 6f
-        var lines: List<String>
-        while (true) {
-            lines = wrapFine(text, size, w - 12f)
-            val fits = lines.maxOf { px.fineWidth(it, size) } <= w - 12f && 8f + lines.size * size * 1.3f <= h
-            if (fits || size <= 3.5f) break
-            size -= 0.5f
+        val size: Float
+        val lines: List<String>
+        if (text == lastSpeechText && w == lastSpeechW && h == lastSpeechH) {
+            size = lastSpeechSize
+            lines = lastSpeechLines
+        } else {
+            var s = 6f
+            var ls: List<String>
+            while (true) {
+                ls = wrapFine(text, s, w - 12f)
+                val fits = ls.maxOf { px.fineWidth(it, s) } <= w - 12f && 8f + ls.size * s * 1.3f <= h
+                if (fits || s <= 3.5f) break
+                s -= 0.5f
+            }
+            lastSpeechText = text; lastSpeechW = w; lastSpeechH = h
+            lastSpeechSize = s; lastSpeechLines = ls
+            size = s; lines = ls
         }
         box(x, y, w, h, CREAM, WHITE)
         if (tailUp >= 0f) { rect(tailUp - 1, y - 3, 3, 3, CREAM); rect(tailUp, y - 5, 2, 2, CREAM) }
