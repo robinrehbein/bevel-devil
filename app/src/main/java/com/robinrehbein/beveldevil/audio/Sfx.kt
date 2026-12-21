@@ -38,6 +38,7 @@ internal object SfxSynth {
             Sound.WARP -> listOf(Voice(520f, 1180f, 0f, 0.14f, TRI, 0.32f), Voice(780f, 1560f, 0.03f, 0.11f, SQUARE, 0.14f))
             Sound.REWIND -> listOf(Voice(920f, 260f, 0f, 0.09f, TRI, 0.3f), Voice(320f, 760f, 0.09f, 0.09f, TRI, 0.25f))
             Sound.BONUS -> listOf(587f, 784f, 1175f).mapIndexed { i, f -> Voice(f, f, i * 0.07f, 0.13f, SQUARE, 0.3f) }
+            Sound.ZAP -> listOf(Voice(1400f, 380f, 0f, 0.09f, SQUARE, 0.24f), Voice(2200f, 900f, 0f, 0.07f, NOISE, 0.16f))
         }
         val total = v.maxOf { it.start + it.len }
         val out = FloatArray((total * RATE).toInt() + 1)
@@ -67,7 +68,7 @@ internal object SfxSynth {
 /**
  * Chiptune sound effects synthesized on a background thread at startup, so the app ships no audio files and never
  * blocks launch. Frequent tactile cues use a 2-track round-robin pool with subtle pitch jitter so rapid repeats
- * don't pop mid-waveform (21 tracks total, leaving comfortable headroom under Android's 32-track process limit).
+ * don't pop mid-waveform (22 tracks total, leaving comfortable headroom under Android's 32-track process limit).
  */
 class Sfx(private val enabled: () -> Boolean) : Audio {
     private class Pool(val tracks: Array<AudioTrack>) { var next = 0 }

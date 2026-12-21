@@ -98,14 +98,25 @@ class ThemeVisualTest {
             game.update(1.0f)
             renderer.draw(canvas, game, l)
         }
-        for (act in 2..3) {
-            game.showActIntro(Intro.actBeat(4, act)!!, Worlds.get(4).firstLevel + (act - 1) * 16)
+        for ((worldNo, act) in listOf(2 to 2, 3 to 3, 4 to 2, 4 to 3)) {
+            game.showActIntro(Intro.actBeat(worldNo, act)!!, Worlds.get(worldNo).firstLevel + (act - 1) * 16)
             game.update(1.0f)
             renderer.draw(canvas, game, l)
         }
-        game.tap(Ui.titlePlay.x + 1f, Ui.titlePlay.y + 1f)
+        // Enter Screen.SELECT via back() from ACT_INTRO and verify both 20:9 phone and 4:3 tablet sizes
+        game.back()
+        assertEquals(Screen.SELECT, game.screen)
         game.update(0.5f)
         renderer.draw(canvas, game, l)
+
+        val tablet = Layout().apply { update(2048, 1536, 2f) }
+        val tabletCanvas = Canvas(Bitmap.createBitmap(2048, 1536, Bitmap.Config.ARGB_8888))
+        renderer.draw(tabletCanvas, game, tablet)
+        for (worldNo in listOf(2, 4)) {
+            game.showWorldIntro(worldNo)
+            game.update(1.0f)
+            renderer.draw(tabletCanvas, game, tablet)
+        }
 
         game.startLevel(Levels.all.lastIndex)
         val w = game.world!!

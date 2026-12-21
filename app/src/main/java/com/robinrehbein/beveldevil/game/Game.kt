@@ -33,7 +33,7 @@ interface Progress {
     var adsRemoved: Boolean
         get() = false
         set(_) {}
-    /** Lifetime deaths over all levels (restarts count, skips don't); shown in the album. */
+    /** Lifetime deaths across all levels and attempts; shown in the album and on the ending card. */
     var totalDeaths: Int
         get() = 0
         set(_) {}
@@ -63,7 +63,7 @@ interface Progress {
         set(_) {}
 }
 
-enum class Sound { JUMP, LAND, DIE, WIN, CARD, LAUGH, CLICK, CRASH, BONK, FLIP, SWITCH, SIZZLE, HUM, WARP, REWIND, BONUS }
+enum class Sound { JUMP, LAND, DIE, WIN, CARD, LAUGH, CLICK, CRASH, BONK, FLIP, SWITCH, SIZZLE, HUM, WARP, REWIND, BONUS, ZAP }
 
 interface Audio {
     fun play(sound: Sound)
@@ -324,6 +324,7 @@ class Game(private val progress: Progress, private val audio: Audio, private val
     private var lastQuip: String? = null
     /** The bubble shows a level's own [Event.Say] line, which a quip must not cover. */
     private var bubbleIsTrap = false
+    private var zapAt = -1f
     /** A rare or legendary card just found for the first time: Mephi shows it off once the bubble is free. */
     private var rareFind: Card? = null
     val totalDeaths get() = progress.totalDeaths
@@ -649,6 +650,7 @@ class Game(private val progress: Progress, private val audio: Audio, private val
             Event.Switch -> { audio.play(Sound.SWITCH); pulse(Haptic.TAP); spark(w, 0xFFFFD98A.toInt(), 5, atFeet = true) }
             Event.Sizzle -> { audio.play(Sound.SIZZLE); spark(w, 0xFFFF6A3C.toInt(), 6, atFeet = true) }
             Event.Hum -> audio.play(Sound.HUM)
+            Event.Zap -> if (time - zapAt >= 0.15f) { zapAt = time; audio.play(Sound.ZAP) }
             Event.Extended -> {
                 audio.play(Sound.LAUGH)
                 setMood(Mood.LAUGH, 1.8f)
@@ -753,8 +755,23 @@ class Game(private val progress: Progress, private val audio: Audio, private val
         }
     }
 
+    /** `[hi, mid, lo, dust]` stone/debris colors matching the active world and act. */
+    private fun masonryPalette(): IntArray {
+        val worldNo = endless?.current?.worldNumber ?: Worlds.of(levelIndex).number
+        val local = endless?.current?.localLevel ?: Worlds.local(levelIndex)
+        return when (worldNo) {
+            2 -> intArrayOf(0xFFBCCAE2.toInt(), 0xFF6B7A94.toInt(), 0xFF333F57.toInt(), 0xFFC8D6E8.toInt())
+            3 -> if (local >= 33) intArrayOf(0xFFCCD6E4.toInt(), 0xFF46516C.toInt(), 0xFF1D212E.toInt(), 0xFFA4B6D0.toInt())
+            else intArrayOf(0xFFE0A84A.toInt(), 0xFF4A5368.toInt(), 0xFF20242F.toInt(), 0xFF9AB4AC.toInt())
+            4 -> if (local >= 33) intArrayOf(0xFFFFFAE6.toInt(), 0xFFE6D6A8.toInt(), 0xFF6B5330.toInt(), 0xFFF2E6C4.toInt())
+            else intArrayOf(0xFFFFF4EE.toInt(), 0xFFD8C6C0.toInt(), 0xFF683644.toInt(), 0xFFE8D0D4.toInt())
+            else -> intArrayOf(0xFFFFD98A.toInt(), 0xFFE6A548.toInt(), 0xFFB8702E.toInt(), 0xFFEADCCB.toInt())
+        }
+    }
+
     /** The breach crumbles: stone chunks tumble out of the wall and dust hangs where it stood. */
     private fun rubble(b: Event.Breach) {
+        val pal = masonryPalette()
         val w = b.x1 - b.x0
         val h = b.y1 - b.y0
         repeat(16) {
@@ -762,11 +779,11 @@ class Game(private val progress: Progress, private val audio: Audio, private val
             val y = b.y0 + fx.nextFloat() * h
             val side = if (fx.nextBoolean()) 1f else -1f
             particles += Particle(x, y, side * (2f + fx.nextFloat() * 5f), -4f - fx.nextFloat() * 6f, 0.5f + fx.nextFloat() * 0.4f,
-                if (it % 3 == 0) 0xFFFFD98A.toInt() else 0xFFB8702E.toInt(), size = if (it % 2 == 0) 2 else 1)
+                if (it % 3 == 0) pal[0] else pal[2], size = if (it % 2 == 0) 2 else 1)
         }
         repeat(10) {
             particles += Particle(b.x0 + fx.nextFloat() * w, b.y0 + fx.nextFloat() * h, (fx.nextFloat() - 0.5f) * 3f, -0.5f - fx.nextFloat(),
-                0.5f + fx.nextFloat() * 0.3f, 0xFFEADCCB.toInt(), size = 4, dust = true)
+                0.5f + fx.nextFloat() * 0.3f, pal[3], size = 4, dust = true)
         }
     }
 
@@ -775,6 +792,7 @@ class Game(private val progress: Progress, private val audio: Audio, private val
      * away with gravity, with a puff of dust. Only the look: the tiles were gone at once.
      */
     private fun debris(c: Event.Crumble) {
+        val pal = masonryPalette()
         val per = (DEBRIS_MAX / c.tiles.size).coerceIn(1, 4)
         for ((i, t) in c.tiles.withIndex()) {
             val (x, y) = t
@@ -783,10 +801,10 @@ class Game(private val progress: Progress, private val audio: Audio, private val
                 val cx = x + (k % 2) * 0.5f + 0.1f + fx.nextFloat() * 0.3f
                 val cy = y + (k / 2) * 0.5f + 0.1f + fx.nextFloat() * 0.3f
                 particles += Particle(cx, cy, (fx.nextFloat() - 0.5f) * 2.5f, 0.5f + fx.nextFloat() * 2.5f, 0.55f + fx.nextFloat() * 0.35f,
-                    when ((k + i) % 3) { 0 -> 0xFF9A8F86.toInt(); 1 -> 0xFF6E655F.toInt(); else -> 0xFFB8AC9E.toInt() }, size = if (k % 2 == 0) 3 else 2)
+                    when ((k + i) % 3) { 0 -> pal[1]; 1 -> pal[2]; else -> pal[0] }, size = if (k % 2 == 0) 3 else 2)
             }
             if (i % 2 == 0) particles += Particle(x + 0.5f, y + 0.3f, (fx.nextFloat() - 0.5f) * 2f, -0.3f - fx.nextFloat() * 0.5f,
-                0.4f + fx.nextFloat() * 0.3f, 0xFFEADCCB.toInt(), size = 4, dust = true)
+                0.4f + fx.nextFloat() * 0.3f, pal[3], size = 4, dust = true)
         }
     }
 
@@ -928,6 +946,7 @@ class Game(private val progress: Progress, private val audio: Audio, private val
         levelIndex = i
         skippedLevel = false
         clearNewBest = false
+        zapAt = -1f
         particles.clear()
         // a rematch round reached before (app closed, back to the level select) is where the level picks up again
         val (cpRound, cpDeaths) = if (sandbox == null) progress.checkpoint(i) else 0 to 0
@@ -964,6 +983,7 @@ class Game(private val progress: Progress, private val audio: Audio, private val
         sandbox = null
         val run = EndlessRun(seed, daily, allowMotion = false)
         endless = run
+        zapAt = -1f
         particles.clear()
         round = 0
         deaths = 0

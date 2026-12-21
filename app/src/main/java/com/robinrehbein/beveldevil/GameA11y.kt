@@ -197,7 +197,7 @@ internal class GameA11y(
             Screen.CLEAR -> addStage(1, Ui.clearNext, Txt.next.toString())
             Screen.END -> {
                 if (game.endAge < Intro.endDuration) {
-                    addStage(1, Hit(0, 0, Ui.W, Ui.H), Txt.tapContinue.toString())
+                    out += A11yNode(vid(s, 1), Txt.tapContinue.toString(), Rect(0, 0, layout.w, layout.h), action = stageAction(Hit(0, 0, Ui.W, Ui.H)))
                 } else {
                     addStage(2, Ui.endTitle, Txt.toTitle.toString())
                 }

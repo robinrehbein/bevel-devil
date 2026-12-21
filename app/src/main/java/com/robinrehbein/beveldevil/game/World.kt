@@ -177,6 +177,8 @@ sealed interface Event {
     data object Sizzle : Event
     /** A fan spun up from a standstill. */
     data object Hum : Event
+    /** A firewall laser beam just ignited. */
+    data object Zap : Event
     /** Mephi breaks the room open ([Action.Extend]): the wall starts to crack. */
     data object Extended : Event
     /** The breach crumbled away, over the tile rectangle [x0]..[x1] × [y0]..[y1]. */
@@ -876,7 +878,15 @@ class World(val level: Level, private val past: Trail? = null) {
 
     private fun updateNet(dt: Float) {
         for (g in groups.values) if (g.belt != null) g.beltRun += g.beltSpeed * dt
-        for (b in beams) b.update(time)
+        var zapped = false
+        for (b in beams) {
+            val wasLit = b.lit
+            b.update(time)
+            if (!wasLit && b.lit && ticks > 1 && !zapped) {
+                events += Event.Zap
+                zapped = true
+            }
+        }
     }
 
     /** Walking into a portal tile pops the player out of the other end, same velocity, same spot within the tile. */

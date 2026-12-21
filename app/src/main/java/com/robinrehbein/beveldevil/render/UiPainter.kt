@@ -753,7 +753,7 @@ class UiPainter(px: Pixels) : Painter(px) {
             val out = IntArray(l.lw * l.lh)
             Masonry.bake(out, l.lw, l.lh, ox, y, IntArray(gw) { 1 }, gw, 1, c0, 17, false, theme.stone)
             val gh = (l.lh - y) / TS
-            // a sliver of rock may remain below the last full tile: keep it from showing the swirl
+            // a sliver of rock may remain below the last full tile: cover the backdrop cleanly
             if (theme !== Themes.HELL) for (yy in y + TS until l.lh) for (xx in 0 until l.lw) out[yy * l.lw + xx] = theme.rock.face
             if (gh > 1) Masonry.bake(out, l.lw, l.lh, ox, y + TS, IntArray(gw * gh) { 1 }, gw, gh, c0, 18, true, theme.rock)
             stripTheme = theme
@@ -825,22 +825,18 @@ class UiPainter(px: Pixels) : Painter(px) {
     private var selTheme: Theme? = null
     private var selBackdrop: Backdrop? = null
 
-    /** Draws a world's drifting far scenery and blinking LEDs (reused by Select and World Intro). */
+    /** Draws a world's drifting far scenery and blinking LEDs at full canvas height (reused by Select and World Intro). */
     fun drawWorldBackdrop(theme: Theme, t: Float, l: Layout) {
         if (theme === Themes.HELL) return
         val width = l.lw + 2 * WorldPainter.PARALLAX
-        val bd = selBackdrop?.takeIf { selTheme === theme && it.bmp.width == width }
-            ?: theme.build(width, Ui.H).also { selBackdrop = it; selTheme = theme }
-        // above and below the stage (tall/wide screens) continue the scenery's edge rows
-        rect(0f, 0f, l.lw.toFloat(), l.sy.toFloat() + 1, bd.bmp.getPixel(0, 0))
-        val belowY = l.sy + Ui.H
-        if (belowY < l.lh) rect(0f, (belowY - 1).toFloat(), l.lw.toFloat(), (l.lh - belowY + 1).toFloat(), bd.bmp.getPixel(0, bd.bmp.height - 1))
+        val bd = selBackdrop?.takeIf { selTheme === theme && it.bmp.width == width && it.bmp.height == l.lh }
+            ?: theme.build(width, l.lh).also { selBackdrop = it; selTheme = theme }
         val dx = (-WorldPainter.PARALLAX + sin(t * 0.21f) * 12f).roundToInt()
-        lc.drawBitmap(bd.bmp, dx.toFloat(), l.sy.toFloat(), null)
+        lc.drawBitmap(bd.bmp, dx.toFloat(), 0f, null)
         val leds = bd.leds
         for (i in 0 until leds.size / 4) {
             if (((t * 0.22f + leds[4 * i + 3] / 256f) % 1f) > 0.66f) continue
-            rect((leds[4 * i] + dx).toFloat(), (leds[4 * i + 1] + l.sy).toFloat(), 1f, 1f, leds[4 * i + 2])
+            rect((leds[4 * i] + dx).toFloat(), leds[4 * i + 1].toFloat(), 1f, 1f, leds[4 * i + 2])
         }
     }
 

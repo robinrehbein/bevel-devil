@@ -22,14 +22,14 @@ class TwistPainter(px: Pixels, private val ui: UiPainter) : Painter(px) {
     private var out = IntArray(0)
 
     /** Everything that lives in the level, drawn over it (playfield coordinates). */
-    fun inWorld(game: Game, l: Layout) {
+    fun inWorld(game: Game, l: Layout, theme: Theme = Themes.HELL) {
         val w = game.world ?: return
         // level pixels, shifted like the level itself (see [World.camX])
         val cam = (w.camX * TS).roundToInt()
         px.at(l.fx - cam, l.fy) {
             lc.save()
             lc.clipRect(cam, 0, cam + PW, PH)
-            cracks(w)
+            cracks(w, theme)
             ghost(w)
             if (w.viewTurn() == 0f && w.viewRoll() == 0f) creditPlatforms(w, game.deaths)
             lc.restore()
@@ -38,7 +38,7 @@ class TwistPainter(px: Pixels, private val ui: UiPainter) : Painter(px) {
 
     // ---------- frame crack ----------
 
-    private fun cracks(w: World) {
+    private fun cracks(w: World, theme: Theme) {
         for (c in w.cracks) {
             if (c.fell) continue
             val f = ((w.time - c.time) / c.warn).coerceIn(0f, 1f)
@@ -49,13 +49,15 @@ class TwistPainter(px: Pixels, private val ui: UiPainter) : Painter(px) {
             val y1 = ((g.pieces.maxOf { it.hy } + 1) * TS).toInt()
             val hot = sin(w.time * 40f) > 0f
             // the break runs down both ends first, then zigzags along the middle from the center out
-            val glow = if (hot) CRACK_HOT else CRACK_WARM
+            val warm = if (theme.fire) theme.cracks[1] else 0xFF42C8FF.toInt()
+            val hotCol = if (theme.fire) theme.cracks[2] else 0xFFB8F4FF.toInt()
+            val glow = if (hot) hotCol else warm
             val down = ((y1 - y0) * min(1f, f * 2f)).toInt()
             for (yy in 0 until down) {
                 val y = y0 + yy
                 val jl = Masonry.hash(x0, y) and 1
                 val jr = Masonry.hash(x1, y) and 1
-                // a dark gap with hell glowing through it
+                // a dark gap with energy glowing through it
                 rect(x0 - 1 + jl, y, 2, 1, INK); rect(x0 + 1 + jl, y, 1, 1, glow)
                 rect(x1 - 1 - jr, y, 2, 1, INK); rect(x1 - 2 - jr, y, 1, 1, glow)
             }
@@ -64,7 +66,7 @@ class TwistPainter(px: Pixels, private val ui: UiPainter) : Painter(px) {
             for (x in mid - reach until mid + reach) {
                 val y = (y0 + y1) / 2 + (Masonry.hash(x shr 1, y0) ushr 3) % 3 - 1
                 rect(x, y - 1, 1, 1, INK)
-                rect(x, y, 1, 1, if ((x + (w.time * 12f).toInt()) % 3 == 0) GOLD_SPARK else glow)
+                rect(x, y, 1, 1, if ((x + (w.time * 12f).toInt()) % 3 == 0) theme.stone.spark else glow)
                 rect(x, y + 1, 1, 1, INK)
                 // short branches off the seam
                 if (Masonry.hash(x, 5) and 7 == 0) for (k in 1..2) rect(x + k * (if (x < mid) -1 else 1), y + 1 + k, 1, 1, INK)
@@ -72,14 +74,14 @@ class TwistPainter(px: Pixels, private val ui: UiPainter) : Painter(px) {
             // the loose piece sags a pixel at the end: a dark line under it and a lit edge on top
             if (f > 0.7f) {
                 rect(x0, y1, x1 - x0, 1, INK)
-                if (hot) rect(x0 + 2, y1 - 1, x1 - x0 - 4, 1, CRACK_WARM)
+                if (hot) rect(x0 + 2, y1 - 1, x1 - x0 - 4, 1, warm)
             }
             // grit trickles out of the break
             for (i in 0 until 3 + (f * 7).toInt()) {
                 val h = Masonry.hash(i, 77)
                 val x = x0 + 1 + Math.floorMod(h, maxOf(1, x1 - x0 - 2))
                 val y = y1 + ((w.time - c.time) * 40f + (h ushr 8 and 31)) % 22f
-                rect(x.toFloat(), y, 1f, 1f, if (i % 3 == 0) GOLD_HI else GOLD_LO2)
+                rect(x.toFloat(), y, 1f, 1f, if (i % 3 == 0) theme.stone.hi else theme.stone.lo2)
             }
         }
     }
@@ -227,7 +229,5 @@ class TwistPainter(px: Pixels, private val ui: UiPainter) : Painter(px) {
         const val GHOST_EYE = 0xE0F0F4FF.toInt()
         const val GHOST_RED = 0x70FF3070
         const val GHOST_BLUE = 0x7030D0FF
-        const val CRACK_WARM = 0xFFC4462C.toInt()
-        const val CRACK_HOT = 0xFFFF9A4A.toInt()
     }
 }

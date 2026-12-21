@@ -143,6 +143,7 @@ class Renderer(context: Context) {
         val s = game.screen
         val needSwirl = when {
             s == Screen.ACT_INTRO -> false
+            s == Screen.INTRO && Intro.pages[game.introPage].kind == Intro.Kind.BOOT -> false
             s == Screen.END && game.endAge < Intro.endDuration -> false
             s == Screen.PLAY || l.overWorld(s) -> activeWorldTheme(game) === Themes.HELL
             s == Screen.SELECT -> Themes.of(game.selWorld.number, game.selPage * Ui.PAGE + 1) === Themes.HELL
@@ -206,7 +207,7 @@ class Renderer(context: Context) {
     /** The level with its meta twists: ghost, cracks, credit platforms, then the flipped or rolling picture. */
     private fun level(game: Game, l: Layout) {
         world.draw(game, l)
-        twist.inWorld(game, l)
+        twist.inWorld(game, l, activeWorldTheme(game))
         twist.view(game, l)
     }
 

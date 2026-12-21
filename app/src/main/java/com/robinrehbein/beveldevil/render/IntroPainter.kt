@@ -157,13 +157,11 @@ class IntroPainter(px: Pixels, private val ui: UiPainter) : Painter(px) {
     private fun root(page: Intro.Page, age: Float, t: Float) {
         val x = 70
         val w = 116
-        val cols = intArrayOf(GOLD, TEAL, 0xFF3FA05F.toInt(), RED_BTN)
-        val his = intArrayOf(GOLD_HI, 0xFF7FD6D0.toInt(), 0xFF8FE0A0.toInt(), RED_BTN_HI)
         for (i in 0 until 4) {
             val y = 14 + i * 16
             rect(x + 2, y + 2, w, 12, SHADOW)
             rect(x - 1, y, w + 2, 12, INK); rect(x, y - 1, w, 14, INK)
-            rect(x, y, w, 12, cols[i]); rect(x, y, w, 1, his[i]); rect(x, y + 11, w, 1, INK)
+            rect(x, y, w, 12, LAYER_COLS[i]); rect(x, y, w, 1, LAYER_HIS[i]); rect(x, y + 11, w, 1, INK)
             say(layerNames[i].toString(), x + w / 2f, y + 6.3f, 5f, if (i == 3) CREAM else INK_TEXT, Paint.Align.CENTER, shadow = 0)
         }
         // dashed way down, with an arrow head
@@ -196,7 +194,7 @@ class IntroPainter(px: Pixels, private val ui: UiPainter) : Painter(px) {
         var size = 6f
         var lines: List<String>
         while (true) {
-            lines = wrap(text, size, w - 12f)
+            lines = wrapFine(text, size, w - 12f)
             val fits = lines.maxOf { px.fineWidth(it, size) } <= w - 12f && 8f + lines.size * size * 1.3f <= h
             if (fits || size <= 3.5f) break
             size -= 0.5f
@@ -227,16 +225,14 @@ class IntroPainter(px: Pixels, private val ui: UiPainter) : Painter(px) {
             rect(0, 0, l.lw, l.lh, 0x5806040C)
             if (theme.fire) Fx.embers(px, l.lw, l.lh, t, 0f, theme.embers)
         }
-        val layerCols = intArrayOf(GOLD, TEAL, 0xFF3FA05F.toInt(), RED_BTN)
-        val layerHis = intArrayOf(GOLD_HI, 0xFF7FD6D0.toInt(), 0xFF8FE0A0.toInt(), RED_BTN_HI)
         px.at(l.sx, l.sy) {
             // depth gauge: which layer we are on
             val worlds = Worlds.all.size
             for (i in 0 until worlds) {
                 val on = i + 1 == info.number
                 val y = 12 + i * 9
-                val col = layerCols[i.coerceIn(0, layerCols.lastIndex)]
-                val hi = layerHis[i.coerceIn(0, layerHis.lastIndex)]
+                val col = LAYER_COLS[i.coerceIn(0, LAYER_COLS.lastIndex)]
+                val hi = LAYER_HIS[i.coerceIn(0, LAYER_HIS.lastIndex)]
                 rect(9, y + 1, 14, 6, SHADOW); rect(7, y - 1, 16, 8, INK)
                 rect(8, y, 14, 6, if (on) col else ROCK); rect(8, y, 14, 1, if (on) hi else ROCK_HI)
             }
@@ -270,6 +266,12 @@ class IntroPainter(px: Pixels, private val ui: UiPainter) : Painter(px) {
             }
             beat.world == 4 && beat.act == 2 -> {
                 bg = 0xFF0D0408.toInt(); dimCol = 0xFF9E4E62.toInt(); ruleCol = 0xFF4D1A2A.toInt(); promptCol = 0xFFFF6678.toInt()
+            }
+            beat.world == 3 && beat.act == 3 -> {
+                bg = 0xFF040B1C.toInt(); dimCol = 0xFF5A88C4.toInt(); ruleCol = 0xFF1C3868.toInt(); promptCol = 0xFF6CE8FF.toInt()
+            }
+            beat.world == 2 -> {
+                bg = 0xFF050A14.toInt(); dimCol = 0xFF4C7A9C.toInt(); ruleCol = 0xFF18304A.toInt(); promptCol = 0xFF42D8FF.toInt()
             }
             else -> {
                 bg = TERM_BG; dimCol = TERM_DIM; ruleCol = TERM_DIM2; promptCol = TERM_OK
@@ -320,5 +322,7 @@ class IntroPainter(px: Pixels, private val ui: UiPainter) : Painter(px) {
         const val TERM_OK = 0xFF5CFF8A.toInt()
         const val TERM_FAIL = 0xFFFF4E5E.toInt()
         const val TERM_WARN = 0xFFFFB84A.toInt()
+        val LAYER_COLS = intArrayOf(GOLD, TEAL, 0xFF3FA05F.toInt(), RED_BTN)
+        val LAYER_HIS = intArrayOf(GOLD_HI, 0xFF7FD6D0.toInt(), 0xFF8FE0A0.toInt(), RED_BTN_HI)
     }
 }

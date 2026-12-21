@@ -218,7 +218,7 @@ class WorldPainter(px: Pixels) : Painter(px) {
             val y = oy + (row - r0) * TS
             val v = grid[(row - r0) * gw + col - c0]
             if (v == 0) {
-                // the pit keeps going: the swirl shows through and darkens with depth
+                // the pit keeps going: darkens with depth over the world's void
                 val d = when {
                     col < 0 -> -col; col >= cols -> col - cols + 1
                     row < 0 -> -row; else -> row - rows + 1
@@ -870,13 +870,19 @@ class WorldPainter(px: Pixels) : Painter(px) {
         val f = burst / 0.42f
         val len = 6f + 40f * sqrt(f)
         val start = 5f + 20f * f * f
+        val (rayIn, rayOut) = when (theme.door) {
+            DoorStyle.ARCH -> GOLD_SPARK to GOLD_HI
+            DoorStyle.SERVER -> 0xFFC8F4FF.toInt() to 0xFF42C8FF.toInt()
+            DoorStyle.USB -> 0xFFB8FFE8.toInt() to 0xFF48E8C8.toInt()
+            DoorStyle.KERNEL -> 0xFFFFF4CC.toInt() to 0xFFFFD068.toInt()
+        }
         for (i in 0 until 12) {
             val ang = i * (PI.toFloat() / 6f) + 0.2f + burst * 0.8f
             val ca = cos(ang)
             val sa = sin(ang)
             var d = start
             while (d < len) {
-                rect(cx + ca * d, cy + sa * d * 0.85f, 1f, 1f, if (d < len - 6f) GOLD_SPARK else GOLD_HI)
+                rect(cx + ca * d, cy + sa * d * 0.85f, 1f, 1f, if (d < len - 6f) rayIn else rayOut)
                 d += if (i % 2 == 0) 2f else 3f
             }
         }

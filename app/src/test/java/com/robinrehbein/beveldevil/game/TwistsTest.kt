@@ -536,6 +536,63 @@ class TwistsTest {
         assertFalse(g3.clearNewBest)
     }
 
+    @Test
+    fun firewallLaserZapsOnIgnitionAndCrumbleColorsMatchWorld() {
+        val played = ArrayList<Sound>()
+        val recAudio = object : Audio { override fun play(sound: Sound) { played += sound } }
+        val prog = Prog().apply { unlocked = Levels.all.size }
+
+        // Start-lit laser (delay = 0f): must NOT emit Sound.ZAP on room entry
+        val startLit = Level(
+            name = T("Lit Start", "Sofort an"),
+            intro = T(".", "."),
+            start = listOf(Action.Laser('L', 20 to 1, 20 to 8, on = 2f, off = 2f, delay = 0f)),
+        ) {
+            border(); floor()
+            put(3, 14, 'P'); put(28, 14, 'D')
+        }
+        val gLit = Game(prog, recAudio).apply { sandbox = startLit; startLevel(48) }
+        repeat(10) { gLit.update(DT) }
+        assertFalse("start-lit laser must not zap on entry", Sound.ZAP in played)
+
+        // Delayed laser (delay = 0.25f): ignites after tick 1 and emits Sound.ZAP
+        played.clear()
+        val delayed = Level(
+            name = T("Delayed Zap", "Verzögert"),
+            intro = T(".", "."),
+            start = listOf(Action.Laser('L', 20 to 1, 20 to 8, on = 1f, off = 1f, delay = 0.25f)),
+        ) {
+            border(); floor()
+            put(3, 14, 'P'); put(28, 14, 'D')
+        }
+        val gZap = Game(prog, recAudio).apply { sandbox = delayed; startLevel(48) }
+        repeat(40) { gZap.update(DT) }
+        assertTrue("expected Sound.ZAP when delayed laser ignites", Sound.ZAP in played)
+
+        // Crumble debris colors differ across World 1 (gold), World 2 (steel), and World 4 Ring Zero (champagne)
+        val crumbleLevel = Level(
+            name = T("Crumble Palette", "Trümmer"),
+            intro = T(".", "."),
+            traps = listOf(trap(After(0.05f), Hide('a'))),
+        ) {
+            border(); floor()
+            fill(12..14, 8..8, 'a')
+            put(3, 14, 'P'); put(28, 14, 'D')
+        }
+        fun crumbleColors(idx: Int): Set<Int> {
+            val g = Game(prog, silent).apply { sandbox = crumbleLevel; startLevel(idx) }
+            repeat(8) { g.update(DT) }
+            return g.particles.filter { !it.dust }.map { it.color }.toSet()
+        }
+        val w1 = crumbleColors(0)
+        val w2 = crumbleColors(48)
+        val w4z = crumbleColors(176)
+        assertTrue(w1.isNotEmpty() && w2.isNotEmpty() && w4z.isNotEmpty())
+        assertTrue("W1 and W2 crumble palettes should differ", w1 != w2)
+        assertTrue("W2 and W4 Ring Zero crumble palettes should differ", w2 != w4z)
+        assertTrue("W1 and W4 Ring Zero crumble palettes should differ", w1 != w4z)
+    }
+
     private companion object {
         const val DT = Bot.DT
     }
