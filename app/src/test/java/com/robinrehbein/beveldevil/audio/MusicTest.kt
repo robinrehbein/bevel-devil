@@ -108,6 +108,56 @@ class MusicTest {
         }
     }
 
+    @Test fun lowpassIsSinglePoleAndSeamless() {
+        val bar = "E2" + " .".repeat(15)
+        val song = Song(120, listOf(Channel(Wave.NOISE, listOf(bar), 1f, Adsr(0f, 0f, 1f, 0f), lp = 0.05f)))
+        val p = Tracker.render(song)
+        val seam = abs(p[0] - p.last().toInt())
+        assertTrue("lowpass noise seam jump $seam", seam < 2000)
+        fun rmsRange(start: Int, count: Int) = Math.sqrt((start until start + count).sumOf { p[it].toDouble() * p[it] } / count)
+        val headRms = rmsRange(0, 256)
+        val midRms = rmsRange(p.size / 2, 256)
+        val ratio = headRms / midRms
+        assertTrue("cold-start drop-off ratio $ratio (head=$headRms mid=$midRms)", ratio in 0.45..2.2)
+    }
+
+    @Test fun loudnessIsBalancedAcrossTunes() {
+        val rmsValues = pcm.mapValues { (_, p) -> Math.sqrt(p.sumOf { it.toDouble() * it } / p.size) }
+        for ((t, p) in pcm) {
+            val rms = rmsValues.getValue(t)
+            val peak = p.maxOf { abs(it.toInt()) }
+            assertTrue("$t rms $rms out of 4500..9500", rms in 4500.0..9500.0)
+            assertTrue("$t peak $peak out of 20000..30000", peak in 20000..30000)
+        }
+        val minRms = rmsValues.values.min()
+        val maxRms = rmsValues.values.max()
+        assertTrue("tune RMS spread too wide: max=$maxRms min=$minRms ratio=${maxRms / minRms}", maxRms / minRms < 1.35)
+    }
+
+    @Test fun world3HasConsonantBar8BeepsAndCausalEcho() {
+        fun delayedTokens(bars: List<String>, k: Int): List<String> {
+            val flat = bars.flatMap { it.trim().split(Regex("\\s+")) }
+            val out = (flat.takeLast(k) + flat.dropLast(k)).toMutableList()
+            var i = 0
+            while (i < out.size && out[i] == ".") { out[i] = "-"; i++ }
+            return out.chunked(Song.STEPS) { it.joinToString(" ") }
+        }
+        val w3 = Songs.of(Tune.WORLD3)
+        assertTrue("world3 bar 8 beep should be A5, got '${w3.channels[4].bars[8]}'", w3.channels[4].bars[8].startsWith("A5"))
+        assertEquals(delayedTokens(w3.channels[2].bars, 3), w3.channels[3].bars)
+
+        val rz = Songs.of(Tune.RING_ZERO)
+        assertEquals(delayedTokens(rz.channels[2].bars, 2).drop(8), rz.channels[3].bars.drop(8))
+    }
+
+    @Test fun ringZeroSubDroneReleasesBeforeChordChanges() {
+        val tri = Songs.of(Tune.RING_ZERO).channels[0]
+        assertTrue("sub-drone release ${tri.adsr.r} too long", tri.adsr.r <= 0.16f)
+        for ((i, bar) in tri.bars.withIndex()) {
+            assertTrue("bar $i must end with '- .', got '$bar'", bar.trim().endsWith("- ."))
+        }
+    }
+
     /** Exports the loops for listening: build/music. */
     @Test fun exportWavs() {
         val dirs = listOf(File("build/music"))

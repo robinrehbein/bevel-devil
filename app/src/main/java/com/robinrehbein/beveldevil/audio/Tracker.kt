@@ -6,6 +6,8 @@ import kotlin.math.exp
 import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.math.sin
+import kotlin.math.sqrt
+import kotlin.math.tanh
 
 /** A tiny tracker: patterns of notes per channel, rendered once to mono 16-bit PCM. Pure Kotlin, deterministic. */
 enum class Wave { PULSE, TRI, SAW, NOISE, KICK, SNARE, HAT }
@@ -49,7 +51,10 @@ class Song(val bpm: Int, val channels: List<Channel>) {
 
 object Tracker {
     const val RATE = 22050
-    private const val PEAK = 0.85f
+    private const val PEAK = 0.88f
+    private const val KNEE = 0.65f
+    private const val TARGET_RMS = 0.22f
+    private const val MAX_DRIVE = 1.8f
 
     fun loopSamples(song: Song) = stepStart(song, song.bars * Song.STEPS)
     fun seconds(song: Song) = loopSamples(song).toFloat() / RATE
@@ -108,9 +113,27 @@ object Tracker {
             for (i in 0 until n) mix[i] += buf[i] * ch.vol
         }
         var peak = 0f
-        for (v in mix) peak = maxOf(peak, abs(v))
-        val g = if (peak > 0f) PEAK / peak else 1f
-        return ShortArray(n) { (mix[it] * g * 32767f).roundToInt().coerceIn(-32767, 32767).toShort() }
+        var sumSq = 0.0
+        for (v in mix) {
+            val av = abs(v)
+            if (av > peak) peak = av
+            sumSq += v.toDouble() * v
+        }
+        val rms = sqrt(sumSq / n).toFloat()
+        val g = when {
+            rms > 0f && peak > 0f -> minOf(TARGET_RMS / rms, MAX_DRIVE * PEAK / peak)
+            peak > 0f -> PEAK / peak
+            else -> 1f
+        }
+        return ShortArray(n) { (limit(mix[it] * g) * 32767f).roundToInt().coerceIn(-32767, 32767).toShort() }
+    }
+
+    private fun limit(x: Float): Float {
+        val ax = abs(x)
+        if (ax <= KNEE) return x
+        val head = PEAK - KNEE
+        val y = KNEE + head * tanh(((ax - KNEE) / head).toDouble()).toFloat()
+        return if (x >= 0f) y else -y
     }
 
     private class Rng(var s: Int) {
@@ -122,7 +145,9 @@ object Tracker {
 
     private fun lowpass(b: FloatArray, k: Float) {
         var y = 0f
-        for (pass in 0..1) for (i in b.indices) { y += k * (b[i] - y); b[i] = y } // second pass starts warm: seamless wrap
+        val warm = if (k > 0f) (8f / k).roundToInt().coerceIn(1, b.size) else b.size
+        for (i in b.size - warm until b.size) y += k * (b[i] - y)
+        for (i in b.indices) { y += k * (b[i] - y); b[i] = y }
     }
 
     private fun tone(buf: FloatArray, s0: Int, gate: Float, ch: Channel, f0: Double, rnd: Rng) {

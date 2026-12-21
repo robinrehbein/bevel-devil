@@ -51,8 +51,16 @@ object Songs {
         }
     }
 
-    /** Template turned [k] steps to the right, for echo voices. */
-    private fun rot(tpl: String, k: Int) = words(tpl).let { (it.takeLast(k) + it.dropLast(k)).joinToString(" ") }
+    /** Delays a rendered channel by [k] 16th steps across bar boundaries (wrapping seamlessly around the loop). */
+    private fun delay(bars: List<String>, k: Int): List<String> {
+        val flat = bars.flatMap(::words)
+        val n = flat.size
+        val shift = ((k % n) + n) % n
+        val out = (flat.takeLast(shift) + flat.dropLast(shift)).toMutableList()
+        var i = 0
+        while (i < out.size && out[i] == ".") { out[i] = "-"; i++ }
+        return out.chunked(Song.STEPS) { it.joinToString(" ") }
+    }
 
     // --- the melody of World 1, shared with the title theme ---
     private val melodyA = listOf(
@@ -95,7 +103,7 @@ object Songs {
         92, listOf(
             Channel(Wave.PULSE, melodyA, 0.45f, harpsi, duty = 0.25f),
             Channel(Wave.TRI, gen(CHORDS_A, "0 . . . . . . . 2 . . . . . 3 .", 3), 0.5f, Adsr(0.005f, 0.1f, 0.8f, 0.1f)),
-            Channel(Wave.PULSE, gen(CHORDS_A, "c . . . . . . . . . . . . . . .", 3), 0.14f, Adsr(0.25f, 0f, 1f, 0.25f), vibrato = 0.2f, lp = 0.4f),
+            Channel(Wave.PULSE, gen(CHORDS_A, "c . . . . . . . . . . . . . . .", 3), 0.14f, Adsr(0.25f, 0f, 1f, 0.25f), vibrato = 0.2f, lp = 0.28f),
             Channel(Wave.HAT, bars(8, "x . . . x . . . x . . . x . . ."), 0.2f),
         ),
     )
@@ -113,12 +121,12 @@ object Songs {
         return Song(
             132, listOf(
                 Channel(Wave.TRI, bars(24, humBar), 0.35f, Adsr(0.3f, 0f, 1f, 0.3f), tremolo = 0.3f),
-                Channel(Wave.NOISE, bars(24, humBar), 3f, Adsr(0.3f, 0f, 1f, 0.3f), tremolo = 0.2f, lp = 0.03f),
+                Channel(Wave.NOISE, bars(24, humBar), 1.4f, Adsr(0.3f, 0f, 1f, 0.3f), tremolo = 0.2f, lp = 0.02f),
                 Channel(Wave.KICK, bars(2, Q) + bars(22, floor), 0.85f),
                 Channel(Wave.HAT, bars(24, "- . x . - . x . - . x . - . x ."), 0.3f),
                 Channel(Wave.SNARE, bars(8, Q) + bars(16, "- . . . x . . . - . . . x . . ."), 0.3f),
                 Channel(Wave.PULSE, arp8 + arp16 + arp16, 0.28f, Adsr(0.002f, 0.05f, 0.5f, 0.03f), duty = 0.25f, pwm = 0.15f),
-                Channel(Wave.SAW, bars(8, Q) + bass + bass, 0.5f, Adsr(0.002f, 0.05f, 0.6f, 0.03f), lp = 0.35f),
+                Channel(Wave.SAW, bars(8, Q) + bass + bass, 0.5f, Adsr(0.002f, 0.05f, 0.6f, 0.03f), lp = 0.24f),
                 Channel(Wave.PULSE, bars(16, Q) + lead, 0.26f, Adsr(0.01f, 0.1f, 0.7f, 0.1f), vibrato = 0.2f),
                 Channel(Wave.PULSE, bars(7, Q) + modem + bars(15, Q) + modem, 0.1f, Adsr(0.001f, 0f, 1f, 0.002f)),
             ),
@@ -128,17 +136,26 @@ object Songs {
     /** World 3, Circuit Board: E minor, cool bleeps with echo, fan noise, BIOS POST beeps, a hot finale. 16 bars at 120 bpm. */
     private fun world3(): Song {
         val p = "Em C G D Em C G B Am Am C D Em C B B"
-        val arpT = "0 . 2 . 4 . 2 . 1 . 2 . 5 . 4 ."
-        val post = "B5 . . . . . . . - . B5 . - . B5 ."
-        val beeps = List(16) { i -> if (i == 15) "B5+B6" + " .".repeat(14) + " -" else if (i % 4 == 0 || i == 14) post else Q }
+        val arpT = "0 . 2 . 4 . 2 . 1 . 2 . 5 - - ."
+        val arp = gen(p, arpT, 5)
+        val postEm = "B5 . . . . . . . - . B5 . - . B5 ."
+        val postAm = "A5 . . . . . . . - . A5 . - . A5 ."
+        val beeps = List(16) { i ->
+            when {
+                i == 15 -> "B5+B6" + " .".repeat(14) + " -"
+                i == 8 -> postAm
+                i % 4 == 0 || i == 14 -> postEm
+                else -> Q
+            }
+        }
         val lead = gen(p, "4 . . . . . . . 5 . . . 4 . . .", 4)
         val quick = Adsr(0.001f, 0.04f, 0.3f, 0.02f)
         return Song(
             120, listOf(
-                Channel(Wave.NOISE, bars(16, hold("E2")), 3f, Adsr(0.3f, 0f, 1f, 0.3f), tremolo = 0.25f, lp = 0.05f),
+                Channel(Wave.NOISE, bars(16, hold("E2")), 1.4f, Adsr(0.3f, 0f, 1f, 0.3f), tremolo = 0.25f, lp = 0.035f),
                 Channel(Wave.TRI, gen(p, "0 . 0 . 0 . 3 . 0 . 0 . 3 . 2 .", 3), 0.6f, Adsr(0.003f, 0.05f, 0.7f, 0.03f)),
-                Channel(Wave.PULSE, gen(p, arpT, 5), 0.27f, quick, duty = 0.125f),
-                Channel(Wave.PULSE, gen(p, rot(arpT, 3), 5), 0.12f, quick, duty = 0.125f),
+                Channel(Wave.PULSE, arp, 0.27f, quick, duty = 0.125f),
+                Channel(Wave.PULSE, delay(arp, 3), 0.12f, quick, duty = 0.125f),
                 Channel(Wave.PULSE, beeps, 0.22f, Adsr(0.001f, 0f, 1f, 0.005f)),
                 Channel(Wave.KICK, bars(4, Q) + bars(4, "X . . . . . . . X . . . . . . .") + bars(8, "X . . . X . . . X . . . X . . ."), 0.8f),
                 Channel(Wave.HAT, bars(4, "x . . . x . . . x . . . x . . .") + bars(12, "x . x . x . x . x . x . x . x x"), 0.25f),
@@ -159,7 +176,7 @@ object Songs {
         val quick = Adsr(0.002f, 0.04f, 0.45f, 0.02f)
         return Song(
             136, listOf(
-                Channel(Wave.SAW, bass, 0.52f, Adsr(0.002f, 0.05f, 0.65f, 0.03f), lp = 0.4f),
+                Channel(Wave.SAW, bass, 0.52f, Adsr(0.002f, 0.05f, 0.65f, 0.03f), lp = 0.28f),
                 Channel(Wave.PULSE, gen(p, arp, 4), 0.24f, quick, duty = 0.125f),
                 Channel(Wave.PULSE, bars(4, Q) + leadA.drop(4), 0.36f, Adsr(0.004f, 0.08f, 0.65f, 0.06f), duty = 0.25f, vibrato = 0.22f),
                 Channel(Wave.KICK, bars(2, "X . . . . . . . X . . . . . . .") + bars(22, "X . . x X . . . X . x . X . . ."), 0.85f),
@@ -175,7 +192,8 @@ object Songs {
         val pB = "F#m F#m D C# F#m F#m Bm C#"
         val pC = "F#m D G F#m Bm D C# C#"
         val p = "$pA $pB $pC"
-        val arp = "0 2 3 2 1 2 4 3 0 2 5 4 3 2 1 -"
+        val arp = "0 2 3 2 1 2 4 3 0 2 5 4 3 2 - ."
+        val arpBars = gen(p, arp, 4)
         val leadA = listOf(
             "F#4 . . . - . F#4 . A4 . . . G#4 . - .",
             "F#4 . . . C#5 . . . B4 . A4 . G#4 . - .",
@@ -211,10 +229,10 @@ object Songs {
         val quick = Adsr(0.001f, 0.035f, 0.35f, 0.02f)
         return Song(
             144, listOf(
-                Channel(Wave.TRI, gen(p, "0 . . . . . . . . . . . . . . .", 2), 0.24f, Adsr(0.3f, 0f, 1f, 0.3f), tremolo = 0.25f),
-                Channel(Wave.SAW, bass, 0.50f, Adsr(0.002f, 0.045f, 0.65f, 0.025f), lp = 0.42f),
-                Channel(Wave.PULSE, gen(p, arp, 4), 0.22f, quick, duty = 0.125f, pwm = 0.10f),
-                Channel(Wave.PULSE, bars(8, Q) + gen("$pB $pC", rot(arp, 3), 4), 0.10f, quick, duty = 0.125f),
+                Channel(Wave.TRI, gen(p, "0 . . . . . . . . . . . . . - .", 2), 0.24f, Adsr(0.12f, 0f, 1f, 0.14f), tremolo = 0.25f),
+                Channel(Wave.SAW, bass, 0.50f, Adsr(0.002f, 0.045f, 0.65f, 0.025f), lp = 0.30f),
+                Channel(Wave.PULSE, arpBars, 0.22f, quick, duty = 0.125f, pwm = 0.10f),
+                Channel(Wave.PULSE, bars(8, Q) + delay(arpBars, 2).drop(8), 0.10f, quick, duty = 0.125f),
                 Channel(Wave.PULSE, leadA + melodyB + leadC, 0.38f, Adsr(0.003f, 0.08f, 0.65f, 0.06f), duty = 0.25f, vibrato = 0.22f),
                 Channel(Wave.KICK, bars(2, "X . . . . . . . X . . . . . x .") + bars(22, "X . . x X . x . X . . x X . . ."), 0.85f),
                 Channel(Wave.SNARE, bars(2, Q) + bars(22, "- . . . X . . . - . . . X . x ."), 0.38f),

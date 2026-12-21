@@ -54,7 +54,7 @@ class Music(context: Context, private val enabled: () -> Boolean) {
     fun resume() = h.post { active = true; focusLost = false; focusDuck = false; apply() }
 
     fun release() {
-        h.post { active = false; want = null; drop(cur); drop(old); cur = null; old = null; abandon(); thread.quitSafely() }
+        h.post { active = false; want = null; drop(cur); drop(old); cur = null; old = null; abandon(); pcm.clear(); thread.quitSafely() }
     }
 
     private fun apply() {
@@ -78,7 +78,7 @@ class Music(context: Context, private val enabled: () -> Boolean) {
     private fun render(tune: Tune): ShortArray? = runCatching {
         Tracker.render(Songs.of(tune)).also {
             pcm[tune] = it
-            while (pcm.size > 2) pcm.remove(pcm.keys.first { k -> k != tune && k != cur?.tune })
+            while (pcm.size > Tune.entries.size) pcm.remove(pcm.keys.first { k -> k != tune && k != cur?.tune })
         }
     }.getOrNull()
 
