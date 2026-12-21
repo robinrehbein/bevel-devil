@@ -914,11 +914,13 @@ class WorldPainter(px: Pixels) : Painter(px) {
         val f = burst / 0.42f
         val len = 6f + 40f * sqrt(f)
         val start = 5f + 20f * f * f
-        val (rayIn, rayOut) = when (theme.door) {
-            DoorStyle.ARCH -> GOLD_SPARK to GOLD_HI
-            DoorStyle.SERVER -> 0xFFC8F4FF.toInt() to 0xFF42C8FF.toInt()
-            DoorStyle.USB -> 0xFFB8FFE8.toInt() to 0xFF48E8C8.toInt()
-            DoorStyle.KERNEL -> 0xFFFFF4CC.toInt() to 0xFFFFD068.toInt()
+        val rayIn: Int
+        val rayOut: Int
+        when (theme.door) {
+            DoorStyle.ARCH -> { rayIn = GOLD_SPARK; rayOut = GOLD_HI }
+            DoorStyle.SERVER -> { rayIn = 0xFFC8F4FF.toInt(); rayOut = 0xFF42C8FF.toInt() }
+            DoorStyle.USB -> { rayIn = 0xFFB8FFE8.toInt(); rayOut = 0xFF48E8C8.toInt() }
+            DoorStyle.KERNEL -> { rayIn = 0xFFFFF4CC.toInt(); rayOut = 0xFFFFD068.toInt() }
         }
         for (i in 0 until 12) {
             val ang = i * (PI.toFloat() / 6f) + 0.2f + burst * 0.8f

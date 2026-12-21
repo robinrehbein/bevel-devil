@@ -999,6 +999,81 @@ class TwistsTest {
         assertTrue("portal must not teleport player into a solid block (cx=${pw.player.box.cx})", pw.player.box.cx < 10f)
     }
 
+    @Test
+    fun adShowingBlocksInputsAndFakeWinAndRematchBlockQuickRestartAndPause() {
+        var rewardCb: ((Boolean) -> Unit)? = null
+        val ads = object : Monetization {
+            override val adsRemoved = false
+            override val canPurchase = false
+            override val privacyOptionsRequired = false
+            override fun rewardedReady() = true
+            override fun showInterstitial(closed: () -> Unit) = false
+            override fun showRewarded(closed: (earned: Boolean) -> Unit): Boolean {
+                rewardCb = closed
+                return true
+            }
+            override fun purchaseRemoveAds() {}
+            override fun showPrivacyOptions() {}
+        }
+        val g = Game(MemoryProgress().apply { introSeen = true; unlocked = Levels.all.size }, silent, ads)
+        g.startEndless(seed = 42L)
+        val runBefore = g.endless!!
+        EndlessRun::class.java.getDeclaredField("lives").apply { isAccessible = true }.setInt(runBefore, 0)
+        Game::class.java.getDeclaredField("screen").apply { isAccessible = true }.set(g, Screen.ENDLESS_OVER)
+
+        // First confirm starts rewarded ad; second confirm, AGAIN tap, and back must all be ignored while adShowing
+        g.confirm()
+        assertNotNull("expected rewarded ad to launch", rewardCb)
+        g.confirm()
+        assertSame("double confirm must not reset Endless run", runBefore, g.endless)
+        assertEquals(Screen.ENDLESS_OVER, g.screen)
+        g.tap(Ui.endlessAgain.x + 2f, Ui.endlessAgain.y + 2f)
+        assertSame("AGAIN tap must be ignored while adShowing", runBefore, g.endless)
+        assertTrue("back must be consumed while adShowing", g.back())
+        assertEquals(Screen.ENDLESS_OVER, g.screen)
+        rewardCb!!.invoke(true)
+        g.update(DT)
+        assertSame("earned continue must resume original run", runBefore, g.endless)
+        assertEquals(Screen.PLAY, g.screen)
+
+        // FakeWin (even before fakeShown) blocks quickRestart, pause tap, and back
+        val fakeLvl = Level(
+            name = T("FakeGuard", "FakeGuard"),
+            intro = T(".", "."),
+            traps = listOf(trap(AtDoor, FakeWin(FakeEnd.CLEAR, null, DoorTo(4, 14, 40f)))),
+        ) {
+            border(); floor()
+            put(24, 14, 'P'); put(26, 14, 'D')
+        }
+        g.sandbox = fakeLvl
+        g.startLevel(0)
+        g.input.right = true
+        repeat(60) {
+            g.update(DT)
+            if (g.world?.fake != null) return@repeat
+        }
+        val fakeWorld = g.world!!
+        assertNotNull("expected FakeWin to trigger", fakeWorld.fake)
+        assertFalse("test should check pre-fakeShown FakeWin window", g.fakeShown)
+        g.quickRestart()
+        assertSame("quickRestart must be ignored during FakeWin", fakeWorld, g.world)
+        g.tap(Ui.hudPause.x + 1f, Ui.hudPause.y + 1f)
+        assertEquals("pause tap must be ignored during FakeWin", Screen.PLAY, g.screen)
+        g.back()
+        assertEquals("back must not open PAUSE during FakeWin", Screen.PLAY, g.screen)
+
+        // Rematch freeze blocks quickRestart without charging a death or replacing world
+        g.sandbox = null
+        g.startLevel(0)
+        val playWorld = g.world!!
+        Game::class.java.getDeclaredField("rematchAge").apply { isAccessible = true }.setFloat(g, 0.1f)
+        g.quickRestart()
+        assertSame("quickRestart must be ignored during rematch freeze", playWorld, g.world)
+        assertEquals(0, g.deaths)
+    }
+
+    private fun assertSame(msg: String, expected: Any?, actual: Any?) = org.junit.Assert.assertSame(msg, expected, actual)
+
     private companion object {
         const val DT = Bot.DT
     }

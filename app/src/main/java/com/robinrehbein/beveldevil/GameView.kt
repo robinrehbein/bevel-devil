@@ -129,6 +129,7 @@ class GameView(context: Context, private val game: Game) : SurfaceView(context),
             }
             applyInput()
         }
+        syncTitleOnMain()
     }
 
     init {
@@ -254,6 +255,7 @@ class GameView(context: Context, private val game: Game) : SurfaceView(context),
             wantSensorState = false
             game.pause()
             touch.cancel()
+            swipeId = -1
             keyLeft = false; keyRight = false; keyJump = false; keyTiltL = false; keyTiltR = false; axisDir = 0; axisLatched = false
             applyInput()
         }
@@ -315,7 +317,12 @@ class GameView(context: Context, private val game: Game) : SurfaceView(context),
             val sx = lx * layout.sc
             val sy = ly * layout.sc
             fun inBtn(bx: Float) = c.r > 0f && abs(sx - bx) <= c.r && abs(sy - c.y) <= c.r
-            if (!c.stick && (inBtn(c.leftX) || inBtn(c.rightX))) return false
+            if (c.stick && c.r > 0f) {
+                val bx = (c.leftX + c.rightX) / 2f
+                val hh = c.r * 0.6875f + 2f * layout.sc
+                val hw = c.stickR + hh
+                if (abs(sx - bx) <= hw && abs(sy - c.y) <= hh) return false
+            } else if (!c.stick && (inBtn(c.leftX) || inBtn(c.rightX))) return false
             if (inBtn(c.jumpX)) return false
             return (level.usesTilt && (near(layout.tiltVial) || near(layout.tiltL))) ||
                 (level.usesShake && near(layout.shakeHit(level.usesTilt)))
@@ -337,7 +344,7 @@ class GameView(context: Context, private val game: Game) : SurfaceView(context),
             if (isTitle != wasOnTitle) { wasOnTitle = isTitle; isTitle } else null
         } ?: return
         if (Looper.myLooper() == Looper.getMainLooper()) onTitleChanged?.invoke(onTitle)
-        else post { onTitleChanged?.invoke(onTitle) }
+        else post { onTitleChanged?.invoke(synchronized(lock) { game.screen == Screen.TITLE }) }
     }
 
     fun back(): Boolean {
@@ -382,7 +389,7 @@ class GameView(context: Context, private val game: Game) : SurfaceView(context),
             var wantKeepOn: Boolean
             var a11yChanged: Boolean
             var a11yReset: Boolean
-            var titleChanged: Boolean? = null
+            var titleChanged = false
             var postKeepOn = false
             var postListen = false
             var hasSurface = false
@@ -401,7 +408,7 @@ class GameView(context: Context, private val game: Game) : SurfaceView(context),
                 }
                 lastScreen = game.screen
                 val isTitle = game.screen == Screen.TITLE
-                if (isTitle != wasOnTitle) { wasOnTitle = isTitle; titleChanged = isTitle }
+                if (isTitle != wasOnTitle) { wasOnTitle = isTitle; titleChanged = true }
                 val poll = a11y.pollChange()
                 a11yChanged = poll != 0
                 a11yReset = poll == 2
@@ -418,7 +425,7 @@ class GameView(context: Context, private val game: Game) : SurfaceView(context),
             val h = cue
             if (h != null && game.haptics) post { fireHaptic(h) }
             if (a11yChanged) post { a11y.notifyContentChanged(resetFocus = a11yReset) }
-            titleChanged?.let { onTitle -> post { onTitleChanged?.invoke(onTitle) } }
+            if (titleChanged) post { onTitleChanged?.invoke(synchronized(lock) { game.screen == Screen.TITLE }) }
             if (postKeepOn) post { keepScreenOn = wantKeepOnState && running && !appPaused }
             if (postListen) post { listen(wantSensorState && running && !appPaused) }
             if (!hasSurface) continue
@@ -451,6 +458,7 @@ class GameView(context: Context, private val game: Game) : SurfaceView(context),
 
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(e: MotionEvent): Boolean {
+        var openPrivacySheet = false
         synchronized(lock) {
             val i = e.actionIndex
             val id = e.getPointerId(i)
@@ -462,7 +470,7 @@ class GameView(context: Context, private val game: Game) : SurfaceView(context),
                         if (swipeId < 0) { swipeId = id; swipeX = lx; swipeY = ly }
                     } else if (game.screen != Screen.PLAY) {
                         val point = (lx - layout.stageX(game.screen)) to (ly - layout.stageY(game.screen))
-                        if (game.screen == Screen.SETTINGS && point in Ui.privacy) openPrivacy()
+                        if (game.screen == Screen.SETTINGS && point in Ui.privacy) openPrivacySheet = true
                         else game.tap(point.first, point.second)
                     } else if (!game.fakeShown && layout.pause.let { lx >= it.x - 4 && lx < it.x + it.w + 4 && ly >= it.y - 4 && ly < it.y + it.h + 4 }) {
                         game.tap(Ui.hudPause.x + 1f, Ui.hudPause.y + 1f)
@@ -490,6 +498,7 @@ class GameView(context: Context, private val game: Game) : SurfaceView(context),
             }
             applyInput()
         }
+        if (openPrivacySheet) openPrivacy()
         syncTitleOnMain()
         return true
     }
@@ -505,7 +514,7 @@ class GameView(context: Context, private val game: Game) : SurfaceView(context),
         keyLeft = false; keyRight = false; keyJump = false; keyTiltL = false; keyTiltR = false
         if (axisDir != 0) axisLatched = true
         syncControlVisuals()
-        game.input.left = false; game.input.right = false; game.input.jump = false; game.input.jumpPressed = false; game.input.tilt = 0f
+        game.input.left = false; game.input.right = false; game.input.jump = false; game.input.jumpPressed = false; game.input.tilt = 0f; game.input.shake = false
     }
 
     internal fun consumeInputResetForTest() = synchronized(lock) {

@@ -45,6 +45,7 @@ class AdsBilling(private val activity: Activity, private val progress: Progress)
     @Volatile private var rewarded: RewardedAd? = null
     @Volatile private var product: ProductDetails? = null
     @Volatile private var adsStarted = false
+    @Volatile private var adsInitialized = false
     @Volatile private var billingStarted = false
     @Volatile private var billingConnecting = false
     @Volatile private var destroyed = false
@@ -100,10 +101,18 @@ class AdsBilling(private val activity: Activity, private val progress: Progress)
     }
 
     private fun startAdsIfAllowed() {
-        if (adsStarted || removed || destroyed || !consent.canRequestAds()) return
+        if (removed || destroyed || !consent.canRequestAds()) return
+        if (adsInitialized) {
+            main.post { loadInterstitial(); loadRewarded() }
+            return
+        }
+        if (adsStarted) return
         adsStarted = true
         Thread {
-            MobileAds.initialize(app) { main.post { loadInterstitial(); loadRewarded() } }
+            MobileAds.initialize(app) {
+                adsInitialized = true
+                main.post { loadInterstitial(); loadRewarded() }
+            }
         }.start()
     }
 
@@ -237,8 +246,10 @@ class AdsBilling(private val activity: Activity, private val progress: Progress)
         for (p in purchases) {
             if (PRODUCT_ID !in p.products || p.purchaseState != Purchase.PurchaseState.PURCHASED) continue
             main.post { setRemoved(true) }
-            if (!p.isAcknowledged) {
-                billing.acknowledgePurchase(AcknowledgePurchaseParams.newBuilder().setPurchaseToken(p.purchaseToken).build()) {}
+            if (!destroyed && !p.isAcknowledged) {
+                billing.acknowledgePurchase(AcknowledgePurchaseParams.newBuilder().setPurchaseToken(p.purchaseToken).build()) { res ->
+                    if (res.responseCode != BillingClient.BillingResponseCode.OK && !destroyed) main.postDelayed(::queryPurchases, RETRY_MS)
+                }
             }
         }
     }

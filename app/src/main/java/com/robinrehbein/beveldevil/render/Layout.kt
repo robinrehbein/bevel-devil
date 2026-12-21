@@ -123,18 +123,28 @@ class Layout {
         var my = fy + Ui.H - 15
         val c = controls
         if (c.r > 0f) {
-            val btnTop = (c.y - c.r) / sc
-            val btnBot = (c.y + c.r) / sc
-            val hitRow = my + 11f > btnTop && my < btnBot
             val x0 = fx + 95f
             val x1 = fx + 181f
-            fun overlapsBtn(bx: Float): Boolean {
-                val bl = (bx - c.r) / sc
-                val br = (bx + c.r) / sc
-                return x1 > bl && x0 < br
+            var liftTop = Float.POSITIVE_INFINITY
+            fun checkRect(cxPx: Float, hwPx: Float, hhPx: Float) {
+                val top = (c.y - hhPx) / sc
+                val bot = (c.y + hhPx) / sc
+                val bl = (cxPx - hwPx) / sc
+                val br = (cxPx + hwPx) / sc
+                if (my + 11f > top && my < bot && x1 > bl && x0 < br && top < liftTop) liftTop = top
             }
-            if (hitRow && (overlapsBtn(c.leftX) || overlapsBtn(c.rightX) || overlapsBtn(c.jumpX))) {
-                my = min(my, btnTop.toInt() - 14).coerceAtLeast(fy + 16)
+            val jR = c.r + sc
+            checkRect(c.jumpX, jR, jR)
+            if (c.stick) {
+                val hh = c.r * 0.6875f + 2f * sc
+                val hw = c.stickR + hh
+                checkRect((c.leftX + c.rightX) / 2f, hw, hh)
+            } else {
+                checkRect(c.leftX, jR, jR)
+                checkRect(c.rightX, jR, jR)
+            }
+            if (liftTop < Float.POSITIVE_INFINITY) {
+                my = min(my, liftTop.toInt() - 14).coerceAtLeast(fy + 16)
             }
         }
         tiltVial = Hit(fx + Ui.W / 2 - 15, my, 30, 11)

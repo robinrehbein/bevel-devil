@@ -103,6 +103,7 @@ internal class GameA11y(
         mix(if (game.endlessContinueReady) 1 else 0)
         mix(if (game.noAdsOffered) 1 else 0)
         mix(if (game.adChoicesOffered) 1 else 0)
+        mix(if (game.adsRemoved) 1 else 0)
         mix(layout.sc)
         mix(layout.sx)
         mix(layout.sy)
@@ -250,8 +251,8 @@ internal class GameA11y(
                 addStage(1, Ui.introSkip, Txt.skip.toString())
                 addStage(2, Hit(0, 20, Ui.W, Ui.H - 20), Txt.tapContinue.toString())
             }
-            Screen.WORLD_INTRO -> addStage(1, Hit(0, 0, Ui.W, Ui.H), Txt.tapDescend.toString(), enabled = game.worldAge > 0.4f)
-            Screen.ACT_INTRO -> addStage(1, Hit(0, 0, Ui.W, Ui.H), Txt.tapContinue.toString(), enabled = game.actAge > 0.4f)
+            Screen.WORLD_INTRO -> out += A11yNode(vid(s, 1), Txt.tapDescend.toString(), Rect(0, 0, layout.w, layout.h), enabled = game.worldAge > 0.4f, action = stageAction(Hit(0, 0, Ui.W, Ui.H)))
+            Screen.ACT_INTRO -> out += A11yNode(vid(s, 1), Txt.tapContinue.toString(), Rect(0, 0, layout.w, layout.h), enabled = game.actAge > 0.4f, action = stageAction(Hit(0, 0, Ui.W, Ui.H)))
             Screen.PLAY -> if (!game.fakeShown) {
                 out += A11yNode(vid(s, 1), Txt.pause.toString(), logicalRect(layout.pause), action = NodeAction.HudPause)
                 val level = game.world?.level

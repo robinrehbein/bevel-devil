@@ -412,4 +412,49 @@ class GameViewTest {
         assertFalse("sensor-mode passive indicator must not swallow drawn touch button taps",
             view.motionTapForTest(layout.tiltL.x + 4f, layout.tiltL.y + 5f))
     }
+
+    @Test
+    fun stickModeCapsuleOverlappingMotionHudLiftsTiltRow() {
+        val rightHandedStick = Layout().apply {
+            controls.stick = true
+            controls.mirror = false
+            update(1080, 640, 3.0f)
+        }
+        val rhCapsuleTop = ((rightHandedStick.controls.y - (rightHandedStick.controls.r * 0.6875f + 2f * rightHandedStick.sc)) / rightHandedStick.sc).toInt()
+        assertTrue("right-handed STICK tilt row must lift above idle stick capsule (vial.b=${rightHandedStick.tiltVial.y + rightHandedStick.tiltVial.h}, capTop=$rhCapsuleTop)",
+            rightHandedStick.tiltVial.y + rightHandedStick.tiltVial.h <= rhCapsuleTop)
+
+        val leftHandedStick = Layout().apply {
+            controls.stick = true
+            controls.mirror = true
+            update(1200, 640, 3.0f)
+        }
+        val lhCapsuleTop = ((leftHandedStick.controls.y - (leftHandedStick.controls.r * 0.6875f + 2f * leftHandedStick.sc)) / leftHandedStick.sc).toInt()
+        assertTrue("left-handed STICK tilt row must lift above idle stick capsule (vial.b=${leftHandedStick.tiltVial.y + leftHandedStick.tiltVial.h}, capTop=$lhCapsuleTop)",
+            leftHandedStick.tiltVial.y + leftHandedStick.tiltVial.h <= lhCapsuleTop)
+
+        // Sensor-mode motionTap must not swallow taps inside an overlapping idle stick capsule
+        val (game, view) = makeView(unlocked = 192)
+        val dualLevel = com.robinrehbein.beveldevil.game.Level(
+            com.robinrehbein.beveldevil.game.T("DualStick", "DualStick"),
+            com.robinrehbein.beveldevil.game.T(".", "."),
+            start = listOf(com.robinrehbein.beveldevil.game.Action.Tilt('t', -1f, 1f, 4f)),
+            traps = listOf(com.robinrehbein.beveldevil.game.trap(com.robinrehbein.beveldevil.game.Trigger.Shaken, com.robinrehbein.beveldevil.game.Action.Hide('t'))),
+        ) {
+            border(); floor(); fill(10..14, 12..12, 't'); put(3, 14, 'P'); put(28, 14, 'D')
+        }
+        game.sandbox = dualLevel
+        game.startLevel(0)
+        val layout = GameView::class.java.getDeclaredField("layout").apply { isAccessible = true }.get(view) as Layout
+        view.setMotionButtonsForTest(false)
+        layout.controls.stick = true
+        layout.controls.r = 10f * layout.sc
+        layout.controls.stickR = 30f * layout.sc
+        layout.controls.leftX = (layout.tiltL.x - 10) * layout.sc.toFloat()
+        layout.controls.rightX = layout.controls.leftX + 10f
+        layout.controls.jumpX = 1800f
+        layout.controls.y = (layout.tiltL.y + 5) * layout.sc.toFloat()
+        assertFalse("sensor-mode passive indicator must not swallow idle stick capsule taps",
+            view.motionTapForTest(layout.tiltL.x + 4f, layout.tiltL.y + 5f))
+    }
 }

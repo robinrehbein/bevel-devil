@@ -513,6 +513,7 @@ class Game(private val progress: Progress, private val audio: Audio, private val
 
     /** Keyboard/gamepad confirm across menus: triggers the primary action for the current screen. */
     fun confirm() {
+        if (adShowing) return
         when (screen) {
             Screen.TITLE -> openSelect(progress.unlocked - 1)
             Screen.SELECT -> selectConfirm()
@@ -523,8 +524,7 @@ class Game(private val progress: Progress, private val audio: Audio, private val
                 endlessContinueOffered && endlessContinueReady -> continueEndless()
                 else -> {
                     click()
-                    val daily = endless?.isDaily == true
-                    startEndless(seed = if (daily) EndlessRun.dailySeed() else System.currentTimeMillis(), daily = daily)
+                    if (endless?.isDaily == true) startDaily() else startEndless()
                 }
             }
             Screen.INTRO -> when {
@@ -559,7 +559,7 @@ class Game(private val progress: Progress, private val audio: Audio, private val
 
     /** Keyboard/gamepad quick-restart while playing (counted as a death, matching pause-restart). */
     fun quickRestart() {
-        if (screen != Screen.PLAY || fakeShown || world?.panning == true || world?.state == WorldState.WON) return
+        if (screen != Screen.PLAY || fakeShown || world?.fake != null || world?.panning == true || rematchAge < REMATCH_FREEZE || world?.state == WorldState.WON) return
         restartFromPause()
     }
 
@@ -1071,11 +1071,16 @@ class Game(private val progress: Progress, private val audio: Audio, private val
         startLevel(levelIndex)
     }
 
+    private fun startDaily() {
+        val today = java.time.LocalDate.now()
+        startEndless(seed = EndlessRun.dailySeed(today), daily = true, dateKey = EndlessRun.dailyDateKey(today))
+    }
+
     /** Starts an Endless (or Daily) run with the given [seed]. */
-    fun startEndless(seed: Long = System.currentTimeMillis(), daily: Boolean = false) {
+    fun startEndless(seed: Long = System.currentTimeMillis(), daily: Boolean = false, dateKey: String? = null) {
         mode = GameMode.ENDLESS
         sandbox = null
-        val run = EndlessRun(seed, daily, allowMotion = false)
+        val run = EndlessRun(seed, daily, allowMotion = false, dateKey = dateKey ?: if (daily) EndlessRun.dailyDateKey() else "")
         endless = run
         skippedLevel = false
         clearNewBest = false
@@ -1229,7 +1234,7 @@ class Game(private val progress: Progress, private val audio: Audio, private val
     }
 
     private fun resumeEndlessContinue(run: EndlessRun) {
-        if (screen != Screen.ENDLESS_OVER || mode != GameMode.ENDLESS) return
+        if (screen != Screen.ENDLESS_OVER || mode != GameMode.ENDLESS || run !== endless) return
         if (!run.applyContinue()) return
         particles.clear()
         setMood(Mood.GRIN, 0f)
@@ -1338,6 +1343,7 @@ class Game(private val progress: Progress, private val audio: Audio, private val
 
     /** Handles a tap in logical coordinates. */
     fun tap(x: Float, y: Float) {
+        if (adShowing) return
         val p = x to y
         when (screen) {
             Screen.TITLE -> when {
@@ -1347,11 +1353,11 @@ class Game(private val progress: Progress, private val audio: Audio, private val
                 p in Ui.titleStory -> { click(); startIntro() }
                 p in Ui.titleAlbum -> go(Screen.ALBUM)
                 p in Ui.titleEndless -> if (endlessUnlocked) { click(); startEndless() } else { audio.play(Sound.BONK); pulse(Haptic.REJECT); shake = maxOf(shake, 0.25f); titleLockAge = 0f }
-                p in Ui.titleDaily -> if (endlessUnlocked) { click(); startEndless(seed = EndlessRun.dailySeed(), daily = true) } else { audio.play(Sound.BONK); pulse(Haptic.REJECT); shake = maxOf(shake, 0.25f); titleLockAge = 0f }
+                p in Ui.titleDaily -> if (endlessUnlocked) { click(); startDaily() } else { audio.play(Sound.BONK); pulse(Haptic.REJECT); shake = maxOf(shake, 0.25f); titleLockAge = 0f }
                 else -> openSelect(progress.unlocked - 1)
             }
             Screen.SELECT -> tapSelect(p)
-            Screen.PLAY -> if (p in Ui.hudPause && world?.state != WorldState.WON && world?.pausePressed() != false) go(Screen.PAUSE)
+            Screen.PLAY -> if (p in Ui.hudPause && world?.state != WorldState.WON && world?.fake == null && world?.pausePressed() != false) go(Screen.PAUSE)
             Screen.PAUSE -> when {
                 p in (if (pauseSwapped) Ui.pauseResume else Ui.pauseLevels) ->
                     if (mode == GameMode.ENDLESS) exitEndlessToTitle() else openSelect(levelIndex)
@@ -1408,8 +1414,7 @@ class Game(private val progress: Progress, private val audio: Audio, private val
                 p in Ui.endlessContinue && endlessContinueOffered -> if (endlessContinueReady) continueEndless()
                 p in Ui.endlessAgain -> {
                     click()
-                    val daily = endless?.isDaily == true
-                    startEndless(seed = if (daily) EndlessRun.dailySeed() else System.currentTimeMillis(), daily = daily)
+                    if (endless?.isDaily == true) startDaily() else startEndless()
                 }
                 p in Ui.endlessTitle -> exitEndlessToTitle()
             }
@@ -1489,11 +1494,12 @@ class Game(private val progress: Progress, private val audio: Audio, private val
 
     /** Android back button. Returns false when the app should close. */
     fun back(): Boolean {
+        if (adShowing && (screen == Screen.ENDLESS_OVER || screen == Screen.PAUSE)) return true
         when (screen) {
             Screen.TITLE -> return false
             Screen.SELECT, Screen.END -> go(Screen.TITLE)
             Screen.ALBUM -> if (selectedAlbum >= 0) { selectedAlbum = -1; click() } else go(Screen.TITLE)
-            Screen.PLAY -> if (world?.state != WorldState.WON) go(Screen.PAUSE)
+            Screen.PLAY -> if (world?.state != WorldState.WON && world?.fake == null) go(Screen.PAUSE)
             Screen.SETTINGS -> go(settingsFrom)
             Screen.INTRO -> finishIntro()
             Screen.WORLD_INTRO -> openSelect(if (worldInfo.size > 0) worldInfo.firstLevel else progress.unlocked - 1)

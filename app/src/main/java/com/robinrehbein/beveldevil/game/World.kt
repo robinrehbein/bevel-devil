@@ -631,6 +631,7 @@ class World(val level: Level, private val past: Trail? = null) {
         player.grounded = false
         player.ground = null
         player.coyote = 0f
+        player.buffer = 0f
         spawnTime = time
         doorLock = max(doorLock, time + Twists.DOOR_LOCK)
     }
@@ -1039,11 +1040,15 @@ class World(val level: Level, private val past: Trail? = null) {
                     val dy = g.ty - g.oy
                     val dist = hypot(dx, dy)
                     val stepLen = g.speed * dt
-                    val (mx, my) = if (dist <= stepLen) {
+                    val mx: Float
+                    val my: Float
+                    if (dist <= stepLen) {
                         g.mode = GroupMode.IDLE
-                        dx to dy
+                        mx = dx
+                        my = dy
                     } else {
-                        dx / dist * stepLen to dy / dist * stepLen
+                        mx = dx / dist * stepLen
+                        my = dy / dist * stepLen
                     }
                     shift(g, mx, my)
                 }

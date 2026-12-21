@@ -61,7 +61,7 @@ class Music(context: Context, private val enabled: () -> Boolean) {
         val shouldPlay = active && !focusLost && enabled()
         val tune = if (shouldPlay) want else null
         if (tune == null) {
-            if (!active || !enabled()) stopAll() else fadeOut()
+            if (!active || !enabled()) stopAll() else if (!focusLost) fadeOut()
             return
         }
         if (cur?.tune != tune) {
@@ -70,7 +70,7 @@ class Music(context: Context, private val enabled: () -> Boolean) {
             old?.let { drop(it) }
             old = cur?.also { it.target = 0f }
             cur = start(tune, pcmData)
-            if (cur == null && old == null) abandon()
+            if (cur == null && old == null && !focusLost) abandon()
         }
         cur?.target = if (duck || focusDuck) DUCK else 1f
         tick()
@@ -130,7 +130,7 @@ class Music(context: Context, private val enabled: () -> Boolean) {
                 if (o.gain <= 0f) { drop(o); old = null }
             }
             cur?.let { if (it.gain <= 0f && it.target <= 0f) { drop(it); cur = null } }
-            if (cur == null && old == null) abandon()
+            if (cur == null && old == null && !focusLost) abandon()
             if (busy) h.postDelayed(this, STEP_MS) else ticking = false
         }
     }

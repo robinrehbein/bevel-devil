@@ -112,14 +112,17 @@ class ControlsPainter {
         for (k in 0..1) { // small direction chevrons
             val d = if (k == 0) -1 else 1
             val ax = bx + d * (rr + h * 0.35f)
-            for (i in 0 until 4) rect(canvas, ax - d * i * s * 2 - s, by - (i + 1) * s, ax - d * i * s * 2, by + (i + 1) * s, CREAM, if (active) 200 else 90)
+            for (i in 0 until 4) {
+                val x = ax - d * i * s * 2
+                rect(canvas, x - 0.5f * s, by - (i + 0.5f) * s, x + 0.5f * s, by + (i + 0.5f) * s, CREAM, if (active) 200 else 90)
+            }
         }
         val kx = if (active) c.knobX else bx
         disc(canvas, kx + s, by + 2 * s, kr, s, INK, if (active) 120 else 50)
         disc(canvas, kx, by, kr + s, s, INK, if (active) 230 else 90)
         disc(canvas, kx, by, kr, s, rim, if (active) 255 else 110)
         disc(canvas, kx, by, kr - 2 * s, s, if (active) PLUM_HI else PLUM, if (active) 255 else 120)
-        disc(canvas, kx - s, by - s, kr * 0.35f, s, if (c.swapped) RED_BTN_HI else GOLD_HI, if (active) 230 else 0)
+        if (active) disc(canvas, kx - s, by - s, kr * 0.35f, s, if (c.swapped) RED_BTN_HI else GOLD_HI, 230)
     }
 
     companion object {
