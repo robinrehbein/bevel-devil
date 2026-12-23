@@ -325,8 +325,10 @@ class Game(private val progress: Progress, private val audio: Audio, private val
     private var survivalCheck = -1f
     /** [time] the clear screen opened. */
     private var clearAt = 0f
-    /** Mephi already gave this round's hint ([Level.hint]). */
+    /** This round's hint ([Level.hint]) has been up long enough to be read: it counts as given. */
     private var hinted = false
+    /** [bubbleAge] at which the hint in the bubble counts as read; 0 when the bubble holds no unread hint. */
+    private var hintReadAt = 0f
     /** Deaths (restarts included) in the current round: the hint comes on the respawn after the [HINT_DEATHS]th. */
     var roundDeaths = 0
         private set
@@ -347,6 +349,7 @@ class Game(private val progress: Progress, private val audio: Audio, private val
 
     private fun clearBubble() {
         bubble = null
+        hintReadAt = 0f
         hudBubbleAvoid = null
         bubbleReported = false
     }
@@ -658,6 +661,10 @@ class Game(private val progress: Progress, private val audio: Audio, private val
             endlessMutatorAge += dt
             endlessBonusLifeAge += dt
             bubbleAge += dt
+            if (hintReadAt > 0f && screen == Screen.PLAY && bubbleAge >= hintReadAt) {
+                hintReadAt = 0f
+                hinted = true
+            }
             if (bubble != null && bubbleAge > bubbleLife) clearBubble()
             if (moodTimer > 0f) {
                 moodTimer -= dt
@@ -774,7 +781,7 @@ class Game(private val progress: Progress, private val audio: Audio, private val
             }
             is Event.Pan -> audio.play(Sound.FLIP)
             is Event.Shake -> shake = maxOf(shake, e.amount)
-            is Event.Say -> { say(e.text.toString(), 2.6f); bubbleIsTrap = bubble != null }
+            is Event.Say -> { say(e.text.toString(), 2.6f); bubbleIsTrap = hintReadAt == 0f && bubble != null }
             is Event.Played -> {
                 card = e.card
                 cardBluff = e.bluff
@@ -1068,6 +1075,11 @@ class Game(private val progress: Progress, private val audio: Audio, private val
     }
 
     private fun say(text: String, life: Float) {
+        // an unread hint keeps the bubble while the round is played, deaths included; other lines are dropped. A win
+        // (a fake one too, which must look like any other) takes it
+        val w = world
+        if (hintReadAt > 0f && screen == Screen.PLAY && w?.state != WorldState.WON && w?.fake == null) return
+        hintReadAt = 0f
         bubbleIsTrap = false
         // an empty line is Mephi saying nothing: no bubble (the layout can't wrap "")
         if (text.isBlank()) { clearBubble(); return }
@@ -1105,7 +1117,7 @@ class Game(private val progress: Progress, private val audio: Audio, private val
         wonTime = if (round > 0) Float.NaN else 0f
         clearTime = 0
         rematchAge = if (round > 0) 0f else 99f
-        hinted = false
+        newHint()
         rareFind = null
         // deaths of a round reached before (checkpoint) count for the level, not toward this session's hint
         roundDeaths = 0
@@ -1157,7 +1169,7 @@ class Game(private val progress: Progress, private val audio: Audio, private val
         round = 0
         deaths = 0
         roundDeaths = 0
-        hinted = false
+        newHint()
         rematchAge = 99f
         endlessMutatorAge = 0f
         endlessBonusLifeAge = 99f
@@ -1186,12 +1198,22 @@ class Game(private val progress: Progress, private val audio: Audio, private val
         hintIfStuck()
     }
 
-    /** Died [HINT_DEATHS] times in this round: on the respawn Mephi can't resist the round's hint (once per round). */
+    /** A new round, level or floor: its hint is still to come, and an old one in the bubble gives way. */
+    private fun newHint() {
+        hinted = false
+        hintReadAt = 0f
+    }
+
+    /**
+     * Died [HINT_DEATHS] times in this round: on the respawn Mephi can't resist the round's hint. Deaths don't stop it
+     * typing; if something else cut it off before it was read, it comes back on the next respawn.
+     */
     private fun hintIfStuck() {
         val hint = stage.hint ?: return
-        if (hinted || roundDeaths < HINT_DEATHS) return
-        hinted = true
-        say(hint.toString(), 3.5f)
+        if (hinted || hintReadAt > 0f || roundDeaths < HINT_DEATHS) return
+        val line = hint.toString()
+        say(line, 3.5f)
+        hintReadAt = line.length / BUBBLE_CPS + HINT_READ
         setMood(Mood.SULK, 1.5f)
     }
 
@@ -1202,7 +1224,8 @@ class Game(private val progress: Progress, private val audio: Audio, private val
         if (!alreadyDead) countDeath()
         particles.clear()
         setMood(Mood.GRIN, 0f)
-        clearBubble()
+        // an unread hint types on through the restart
+        if (hintReadAt == 0f) clearBubble()
         val run = endless
         if (mode == GameMode.ENDLESS && run != null) {
             if (!alreadyDead) run.onDeath()
@@ -1238,7 +1261,7 @@ class Game(private val progress: Progress, private val audio: Audio, private val
         wonTime += world?.stateTime ?: 0f
         round++
         if (sandbox == null) progress.saveCheckpoint(levelIndex, round, deaths)
-        hinted = false
+        newHint()
         rareFind = null
         roundDeaths = 0
         releaseInput()
@@ -1265,7 +1288,7 @@ class Game(private val progress: Progress, private val audio: Audio, private val
         if (bonus) { endlessBonusLifeAge = 0f; audio.play(Sound.BONUS); pulse(Haptic.WIN) }
         endlessMutatorAge = 0f
         rareFind = null
-        hinted = false
+        newHint()
         round = 0
         roundDeaths = 0
         deaths = 0
@@ -1651,6 +1674,10 @@ class Game(private val progress: Progress, private val audio: Audio, private val
         const val RESPAWN = 0.7f
         /** Deaths in one round before Mephi gives its [Level.hint], on the next respawn. */
         const val HINT_DEATHS = 2
+        /** Letters per second the speech bubble types. */
+        const val BUBBLE_CPS = 30f
+        /** Seconds a fully typed hint stays safe from other lines, to be read. */
+        const val HINT_READ = 1.5f
         /** Seconds before a tap anywhere leaves the clear screen. */
         const val CLEAR_ANYWHERE = 0.5f
         /** Longest run time shown, in hundredths: 99:59.99. */
