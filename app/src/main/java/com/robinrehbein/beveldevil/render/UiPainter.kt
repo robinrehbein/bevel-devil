@@ -6,6 +6,8 @@ import android.graphics.Color
 import android.graphics.Paint
 import com.robinrehbein.beveldevil.game.T
 import com.robinrehbein.beveldevil.game.Area
+import com.robinrehbein.beveldevil.game.World
+import com.robinrehbein.beveldevil.game.Box
 import com.robinrehbein.beveldevil.game.Card
 import com.robinrehbein.beveldevil.game.CardSlot
 import com.robinrehbein.beveldevil.game.EndlessMutator
@@ -103,9 +105,6 @@ class UiPainter(px: Pixels) : Painter(px) {
     private var cachedBubbleSize = 5.5f
     private var cachedBubbleLines: List<String> = emptyList()
     private var cachedBubbleW = 0f
-    private var cachedAvoidKey = 0L
-    private var cachedAvoidKey2 = 0L
-    private var cachedAvoidArea: Area? = null
 
     private fun refreshBubbleLayout(msg: String, maxW: Float, maxWideW: Float = maxW) {
         if (msg == cachedBubbleMsg && maxW == cachedBubbleMaxW && maxWideW == cachedBubbleMaxWideW) return
@@ -118,34 +117,184 @@ class UiPainter(px: Pixels) : Painter(px) {
                 if (lines.size <= 3) break
             }
         }
-        val w = lines.maxOf { max(textWidth(it, size), px.fineWidth(it, size)) } + 12f
         cachedBubbleMsg = msg
         cachedBubbleMaxW = maxW
         cachedBubbleMaxWideW = maxWideW
         cachedBubbleSize = size
         cachedBubbleLines = lines
-        cachedBubbleW = w
+        cachedBubbleW = bubbleWidth(lines, size)
     }
+
+    private fun bubbleWidth(lines: List<String>, size: Float) = lines.maxOf { max(textWidth(it, size), px.fineWidth(it, size)) } + 12f
 
     /** Speech bubble whose right edge (with tail) ends at [right]. Wraps cleanly, stepping down for long hints. */
     private fun bubble(text: String, age: Float, right: Float, top: Float, maxW: Float = 118f, tailLeft: Boolean = false) {
         val maxWideW = if (tailLeft) maxW else max(maxW, min(152f, right - 12f))
         refreshBubbleLayout(text, maxW, maxWideW)
-        val size = cachedBubbleSize
-        val lines = cachedBubbleLines
-        val w = cachedBubbleW
+        bubbleBox(cachedBubbleLines, cachedBubbleSize, cachedBubbleW, age, right, top, tailLeft)
+    }
+
+    private fun bubbleBox(lines: List<String>, size: Float, w: Float, age: Float, right: Float, top: Float, tailLeft: Boolean, alpha: Int = 255, tail: Boolean = true) {
         val lh = size * 1.27f
         val h = 6f + lines.size * lh
         // tailLeft: [right] is the bubble's left edge incl. tail (Mephi sits to its left)
         val x = if (tailLeft) right + 5 else right - 5 - w
+        if (alpha < 255) lc.saveLayerAlpha(x - 6, top - 2, x + w + 8, top + h + 4, alpha)
         box(x, top, w, h, CREAM, WHITE)
         if (tailLeft) {
             rect(x - 3, top + 4, 3, 3, CREAM); rect(x - 5, top + 5, 2, 2, CREAM)
-        } else {
+        } else if (tail) {
             rect(x + w, top + 4, 3, 3, CREAM); rect(x + w + 3, top + 5, 2, 2, CREAM)
         }
-        bubbleText(lines, age, x + 5, top + 3f + lh / 2f, size, lh)
+        if (alpha < 255) lc.restore()
+        bubbleText(lines, age, x + 5, top + 3f + lh / 2f, size, lh, (alpha shl 24) or (INK_TEXT and 0xFFFFFF))
     }
+
+    // ---------- where an in-game line goes ----------
+
+    /** The line, layout and room the place below was picked for; it then stays until one of them changes. */
+    private var spotMsg: String? = null
+    private var spotKey = 0L
+    /** False: the line hangs below Mephi in the side column instead of lying over the playfield. */
+    private var spotOver = false
+    private var spotLines: List<String> = emptyList()
+    private var spotSize = 5.5f
+    private var spotW = 0f
+    private var spotH = 0f
+    private var spotTop = 0f
+    private var spotAvoid: Area? = null
+    /** The picked place over the playfield in logical pixels (without tail), or null for the column; for tests. */
+    internal var bubbleOverAt: Hit? = null
+        private set
+    /** 0..1: how solid the bubble is; it turns see-through while the player or the door is under it. */
+    internal var veil = 1f
+        private set
+    private var veilTime = 0f
+
+    private fun placeBubble(game: Game, l: Layout, msg: String) {
+        var key = (game.world?.room ?: 0).toLong()
+        key = key * 4099 + l.lw
+        key = key * 4099 + l.lh
+        key = key * 4099 + l.fx
+        key = key * 4099 + l.fy * 3 + l.hud.ordinal
+        key = key * 4099 + l.frame.x
+        key = key * 4099 + l.controls.y.toInt()
+        if (msg == spotMsg && key == spotKey) return
+        spotMsg = msg
+        spotKey = key
+        veil = -1f
+        pickSpot(game.world, l, msg)
+        val x1 = l.frame.x - 4f
+        val x0 = x1 - 5f - spotW
+        spotAvoid = if (!spotOver) null else playfield(l, x0, spotTop, x1, spotTop + spotH + 3f)
+        bubbleOverAt = if (spotOver) Hit(x0.toInt(), spotTop.toInt(), ceil(spotW).toInt(), ceil(spotH).toInt()) else null
+    }
+
+    /** A rectangle in logical pixels as the part of the playfield (tiles) it covers, or null if it misses it. */
+    private fun playfield(l: Layout, x0: Float, y0: Float, x1: Float, y1: Float): Area? {
+        val tx0 = ((x0 - l.fx) / TS).coerceIn(0f, PW / TS.toFloat())
+        val tx1 = ((x1 - l.fx) / TS).coerceIn(0f, PW / TS.toFloat())
+        val ty0 = ((y0 - l.fy) / TS).coerceIn(0f, PH / TS.toFloat())
+        val ty1 = ((y1 - l.fy) / TS).coerceIn(0f, PH / TS.toFloat())
+        return if (tx1 > tx0 && ty1 > ty0) Area(tx0, ty0, tx1, ty1) else null
+    }
+
+    private fun use(lines: List<String>, size: Float, top: Float) {
+        spotOver = true
+        spotLines = lines
+        spotSize = size
+        spotW = bubbleWidth(lines, size)
+        spotH = 6f + lines.size * size * 1.27f
+        spotTop = top
+    }
+
+    /**
+     * On 16:9 and tablets the bubble stays where it always was unless that hides the player or the door; then it
+     * moves down or narrows. On wide phones short lines hang below Mephi, and a long one, which that narrow column
+     * would stack into a tall strip of small print, is laid over the playfield if a place there covers nothing.
+     */
+    private fun pickSpot(w: World?, l: Layout, msg: String) {
+        val right = l.frame.x - 4f
+        val side = l.hud == HudMode.SIDE
+        spotOver = false
+        if (side && (w == null || msg.length <= COLUMN_CHARS)) return
+        val wide = max(118f, min(152f, right - 12f))
+        refreshBubbleLayout(msg, 118f, wide)
+        val baseSize = cachedBubbleSize
+        if (!side) use(cachedBubbleLines, baseSize, l.bubble.y.toFloat())
+        if (w == null) return
+        val spot = BubbleSpot(w)
+        fun area(width: Float, top: Float, height: Float) = playfield(l, right - 5f - width, top, right, top + height + 3f)
+        if (!side && area(spotW, spotTop, spotH).let { it == null || spot.hard(it) == 0f }) return
+        val first = if (side) l.fy + 4f else l.bubble.y.toFloat()
+        val floor = l.controls.y - l.controls.r
+        val bottom = min(l.fy + PH * 0.6f, floor / l.sc - 4f)
+        var best = Float.MAX_VALUE
+        for (size in if (side) SIDE_SIZES else floatArrayOf(baseSize, BUBBLE_SIZES.last())) {
+            for (width in floatArrayOf(wide, 136f, 118f, 100f, 84f)) {
+                if (width > wide) continue
+                val lines = wrapFine(msg, size, width - 10f)
+                if (lines.size > SPOT_LINES) continue
+                val bw = bubbleWidth(lines, size)
+                val bh = 6f + lines.size * size * 1.27f
+                // on a wide phone the tail has to stay on Mephi's frame; elsewhere it may move further down, past a door
+                var top = first
+                val last = if (side) min(first + 24f, l.frame.y + l.frame.h - 7f) else first + 40f
+                while (top <= last && top + bh <= bottom) {
+                    val a = area(bw, top, bh)
+                    if (a != null && spot.hard(a) == 0f) {
+                        val soft = spot.soft(a)
+                        if (soft < best && (!side || soft <= SIDE_BUSY)) {
+                            best = soft
+                            use(lines, size, top)
+                        }
+                        if (soft == 0f) return
+                    }
+                    top += 4f
+                }
+            }
+            // a clear enough place in larger type beats an emptier one in smaller type
+            if (best <= SIDE_BUSY) return
+        }
+    }
+
+    /** The bubble over the playfield, see-through while the player or the door is under it. */
+    private fun overBubble(game: Game, l: Layout) {
+        val right = l.frame.x - 4f
+        var target = 1f
+        val w = game.world
+        // the pause button too, when its trick hops it over the playfield
+        val hidesPause = under(pauseX, pauseY, l.pause.w.toFloat(), l.pause.h.toFloat(), right)
+        if (hidesPause || w != null && (covers(w, l, w.player.box, right) || covers(w, l, w.door.box, right))) target = VEIL
+        val step = (game.time - veilTime).coerceIn(0f, 0.1f) * 6f
+        veilTime = game.time
+        veil = if (veil < 0f) target else if (veil < target) min(target, veil + step) else max(target, veil - step)
+        val tail = spotTop + 7f <= l.frame.y + l.frame.h
+        bubbleBox(spotLines, spotSize, spotW, game.bubbleAge, right, spotTop, false, (veil * 255f).toInt(), tail)
+    }
+
+    private fun covers(w: World, l: Layout, b: Box, right: Float): Boolean {
+        var x = l.fx + (b.x - w.camX) * TS
+        var y = l.fy + b.y * TS
+        if (w.viewTurn() >= 0.5f) {
+            x = 2 * l.fx + PW - x - b.w * TS
+            y = 2 * l.fy + PH - y - b.h * TS
+        }
+        val roll = w.viewRoll()
+        if (roll > 0f) {
+            y -= roll * PH
+            if (y + b.h * TS <= l.fy) y += PH
+        }
+        return under(x, y, b.w * TS, b.h * TS, right)
+    }
+
+    /** A rectangle in logical pixels lies under the bubble over the playfield. */
+    private fun under(x: Float, y: Float, w: Float, h: Float, right: Float) =
+        x < right && x + w > right - 5f - spotW && y < spotTop + spotH && y + h > spotTop
+
+    /** Where the pause button was last drawn. */
+    private var pauseX = 0f
+    private var pauseY = 0f
 
     private var cachedBelowMsg: String? = null
     private var cachedBelowW = -1
@@ -191,11 +340,11 @@ class UiPainter(px: Pixels) : Painter(px) {
         bubbleText(lines, age, x + (w - tw) / 2, top + 2.5f + lh / 2, size, lh)
     }
 
-    private fun bubbleText(lines: List<String>, age: Float, x: Float, y: Float, size: Float, lh: Float) {
+    private fun bubbleText(lines: List<String>, age: Float, x: Float, y: Float, size: Float, lh: Float, color: Int = INK_TEXT) {
         var left = (age * Game.BUBBLE_CPS).toInt()
         lines.forEachIndexed { i, l ->
             if (left <= 0) return@forEachIndexed
-            say(l.take(left), x, y + i * lh, size, INK_TEXT, shadow = 0)
+            say(l.take(left), x, y + i * lh, size, color, shadow = 0)
             left -= l.length + 1
         }
     }
@@ -216,33 +365,10 @@ class UiPainter(px: Pixels) : Painter(px) {
         val msg = game.bubble
         if (msg == null) {
             game.setBubbleAvoid(null)
-        } else if (l.hud == HudMode.SIDE) {
-            game.setBubbleAvoid(null)
-            bubbleBelow(msg, game.bubbleAge, f.x + f.w / 2f, l.bubble)
         } else {
-            val maxW = l.bubble.w.toFloat()
-            val maxWideW = max(maxW, min(152f, l.bubble.x - 12f))
-            refreshBubbleLayout(msg, maxW, maxWideW)
-            val w = cachedBubbleW
-            val lh = cachedBubbleSize * 1.27f
-            val h = 6f + cachedBubbleLines.size * lh
-            val k1 = (w.toRawBits().toLong() shl 32) or (cachedBubbleLines.size.toLong() shl 16) or (cachedBubbleSize * 2f).toInt().toLong()
-            val k2 = (l.bubble.x.toLong() shl 48) or (l.bubble.y.toLong() shl 32) or (l.fx.toLong() shl 16) or l.fy.toLong()
-            if (k1 != cachedAvoidKey || k2 != cachedAvoidKey2) {
-                cachedAvoidKey = k1
-                cachedAvoidKey2 = k2
-                val bx0 = l.bubble.x - 5f - w
-                val bx1 = l.bubble.x.toFloat()
-                val by0 = l.bubble.y.toFloat()
-                val by1 = by0 + h + 3f
-                val tx0 = ((bx0 - l.fx) / TS).coerceIn(0f, PW / TS.toFloat())
-                val tx1 = ((bx1 - l.fx) / TS).coerceIn(0f, PW / TS.toFloat())
-                val ty0 = ((by0 - l.fy) / TS).coerceIn(0f, PH / TS.toFloat())
-                val ty1 = ((by1 - l.fy) / TS).coerceIn(0f, PH / TS.toFloat())
-                cachedAvoidArea = if (tx1 > tx0 && ty1 > ty0) Area(tx0, ty0, tx1, ty1) else null
-            }
-            game.setBubbleAvoid(cachedAvoidArea)
-            bubble(msg, game.bubbleAge, l.bubble.x.toFloat(), l.bubble.y.toFloat(), maxW)
+            placeBubble(game, l, msg)
+            game.setBubbleAvoid(spotAvoid)
+            if (spotOver) overBubble(game, l) else bubbleBelow(msg, game.bubbleAge, f.x + f.w / 2f, l.bubble)
         }
         // the banner gives way to a trap card: never both at once
         if (game.mode == GameMode.ENDLESS && game.endless != null) {
@@ -321,6 +447,8 @@ class UiPainter(px: Pixels) : Painter(px) {
                 y = (y + dy * e + sin(f * PI.toFloat()) * -6f).roundToInt().toFloat().coerceIn(2f, l.lh - p.h - 2f)
             }
         }
+        pauseX = x
+        pauseY = y
         if (w?.pauseTrick == PauseTrick.SPIKE) {
             box(x, y, p.w.toFloat(), p.h.toFloat(), DEVIL_RED_LO, RED_BTN)
             for (i in 0 until 3) {
@@ -1530,6 +1658,14 @@ class UiPainter(px: Pixels) : Painter(px) {
         const val PAUSE_TIMES_Y = 44f
         val DIGRAPHS = setOf("ch", "ck", "ph", "th", "qu", "st", "sp")
         val BUBBLE_SIZES = floatArrayOf(5.0f, 4.5f, 4.0f)
+        /** Wide phones: the longest line that still hangs below Mephi; longer ones may lie over the playfield. */
+        const val COLUMN_CHARS = 60
+        val SIDE_SIZES = floatArrayOf(5.5f, 5.0f, 4.5f)
+        const val SPOT_LINES = 6
+        /** Square tiles of floors and spikes a wide phone's bubble may cover before it stays in the column. */
+        const val SIDE_BUSY = 2f
+        /** How solid the bubble stays over the player or the door. */
+        const val VEIL = 0.25f
         /** Seconds the locked Endless/Daily hint stays visible after tapping a locked button on Title. */
         const val TITLE_LOCK_HINT = 2.6f
         /** Where the dodging pause button hops to, in logical pixels from home. */
