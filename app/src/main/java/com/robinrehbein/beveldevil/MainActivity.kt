@@ -37,7 +37,7 @@ class MainActivity : Activity() {
             override fun music(tune: Tune?, duck: Boolean) = music.set(tune, duck)
         }
         ads = AdsBilling(this, progress)
-        val game = Game(progress, audio, ads)
+        val game = Game(progress, audio, ads, ShareSheet(this))
         view = GameView(this, game)
         setContentView(view)
         view.requestFocus()

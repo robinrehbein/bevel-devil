@@ -36,6 +36,26 @@ object Icons {
         Bitmap.createBitmap(px, 6, 6, Bitmap.Config.ARGB_8888)
     }
 
+    /** Mephi's stopwatch, 9×9: his time is beaten; [watchOff] still stands. */
+    val watch: Bitmap by lazy { makeWatch(BONE, RED, GOLD_HI) }
+    val watchOff: Bitmap by lazy { makeWatch(0xFF9A88A8.toInt(), INK, 0xFF9A88A8.toInt()) }
+    private fun makeWatch(face: Int, hand: Int, knob: Int): Bitmap {
+        val rows = listOf(
+            "...###...",
+            "..#kkk#..",
+            "..#####..",
+            ".#ffhff#.",
+            "#fffhfff#",
+            "#fffhhhf#",
+            "#fffffff#",
+            ".#fffff#.",
+            "..#####..",
+        )
+        val px = IntArray(9 * 9)
+        rows.forEachIndexed { y, r -> r.forEachIndexed { x, ch -> px[y * 9 + x] = when (ch) { '#' -> INK; 'k' -> knob; 'h' -> hand; 'f' -> face; else -> 0 } } }
+        return Bitmap.createBitmap(px, 9, 9, Bitmap.Config.ARGB_8888)
+    }
+
     private class Pen {
         val px = IntArray(256)
         fun p(c: Int, x: Int, y: Int, w: Int = 1, h: Int = 1) {

@@ -6,11 +6,15 @@ import android.graphics.Color
 import android.graphics.Paint
 import com.robinrehbein.beveldevil.game.T
 import com.robinrehbein.beveldevil.game.Area
+import com.robinrehbein.beveldevil.game.World
+import com.robinrehbein.beveldevil.game.Box
 import com.robinrehbein.beveldevil.game.Card
 import com.robinrehbein.beveldevil.game.CardSlot
 import com.robinrehbein.beveldevil.game.EndlessMutator
 import com.robinrehbein.beveldevil.game.EndlessRun
 import com.robinrehbein.beveldevil.game.Game
+import com.robinrehbein.beveldevil.game.Lang
+import com.robinrehbein.beveldevil.game.DailyShare
 import com.robinrehbein.beveldevil.game.GameMode
 import com.robinrehbein.beveldevil.game.Hit
 import com.robinrehbein.beveldevil.game.Levels
@@ -18,6 +22,7 @@ import com.robinrehbein.beveldevil.game.Mood
 import com.robinrehbein.beveldevil.game.PauseTrick
 import com.robinrehbein.beveldevil.game.Rarity
 import com.robinrehbein.beveldevil.game.Screen
+import com.robinrehbein.beveldevil.game.Tickets
 import com.robinrehbein.beveldevil.game.Twists
 import com.robinrehbein.beveldevil.game.Txt
 import com.robinrehbein.beveldevil.game.Ui
@@ -25,6 +30,7 @@ import com.robinrehbein.beveldevil.game.WorldInfo
 import com.robinrehbein.beveldevil.game.Worlds
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.min
@@ -99,9 +105,6 @@ class UiPainter(px: Pixels) : Painter(px) {
     private var cachedBubbleSize = 5.5f
     private var cachedBubbleLines: List<String> = emptyList()
     private var cachedBubbleW = 0f
-    private var cachedAvoidKey = 0L
-    private var cachedAvoidKey2 = 0L
-    private var cachedAvoidArea: Area? = null
 
     private fun refreshBubbleLayout(msg: String, maxW: Float, maxWideW: Float = maxW) {
         if (msg == cachedBubbleMsg && maxW == cachedBubbleMaxW && maxWideW == cachedBubbleMaxWideW) return
@@ -114,34 +117,184 @@ class UiPainter(px: Pixels) : Painter(px) {
                 if (lines.size <= 3) break
             }
         }
-        val w = lines.maxOf { max(textWidth(it, size), px.fineWidth(it, size)) } + 12f
         cachedBubbleMsg = msg
         cachedBubbleMaxW = maxW
         cachedBubbleMaxWideW = maxWideW
         cachedBubbleSize = size
         cachedBubbleLines = lines
-        cachedBubbleW = w
+        cachedBubbleW = bubbleWidth(lines, size)
     }
+
+    private fun bubbleWidth(lines: List<String>, size: Float) = lines.maxOf { max(textWidth(it, size), px.fineWidth(it, size)) } + 12f
 
     /** Speech bubble whose right edge (with tail) ends at [right]. Wraps cleanly, stepping down for long hints. */
     private fun bubble(text: String, age: Float, right: Float, top: Float, maxW: Float = 118f, tailLeft: Boolean = false) {
         val maxWideW = if (tailLeft) maxW else max(maxW, min(152f, right - 12f))
         refreshBubbleLayout(text, maxW, maxWideW)
-        val size = cachedBubbleSize
-        val lines = cachedBubbleLines
-        val w = cachedBubbleW
+        bubbleBox(cachedBubbleLines, cachedBubbleSize, cachedBubbleW, age, right, top, tailLeft)
+    }
+
+    private fun bubbleBox(lines: List<String>, size: Float, w: Float, age: Float, right: Float, top: Float, tailLeft: Boolean, alpha: Int = 255, tail: Boolean = true) {
         val lh = size * 1.27f
         val h = 6f + lines.size * lh
         // tailLeft: [right] is the bubble's left edge incl. tail (Mephi sits to its left)
         val x = if (tailLeft) right + 5 else right - 5 - w
+        if (alpha < 255) lc.saveLayerAlpha(x - 6, top - 2, x + w + 8, top + h + 4, alpha)
         box(x, top, w, h, CREAM, WHITE)
         if (tailLeft) {
             rect(x - 3, top + 4, 3, 3, CREAM); rect(x - 5, top + 5, 2, 2, CREAM)
-        } else {
+        } else if (tail) {
             rect(x + w, top + 4, 3, 3, CREAM); rect(x + w + 3, top + 5, 2, 2, CREAM)
         }
-        bubbleText(lines, age, x + 5, top + 3f + lh / 2f, size, lh)
+        if (alpha < 255) lc.restore()
+        bubbleText(lines, age, x + 5, top + 3f + lh / 2f, size, lh, (alpha shl 24) or (INK_TEXT and 0xFFFFFF))
     }
+
+    // ---------- where an in-game line goes ----------
+
+    /** The line, layout and room the place below was picked for; it then stays until one of them changes. */
+    private var spotMsg: String? = null
+    private var spotKey = 0L
+    /** False: the line hangs below Mephi in the side column instead of lying over the playfield. */
+    private var spotOver = false
+    private var spotLines: List<String> = emptyList()
+    private var spotSize = 5.5f
+    private var spotW = 0f
+    private var spotH = 0f
+    private var spotTop = 0f
+    private var spotAvoid: Area? = null
+    /** The picked place over the playfield in logical pixels (without tail), or null for the column; for tests. */
+    internal var bubbleOverAt: Hit? = null
+        private set
+    /** 0..1: how solid the bubble is; it turns see-through while the player or the door is under it. */
+    internal var veil = 1f
+        private set
+    private var veilTime = 0f
+
+    private fun placeBubble(game: Game, l: Layout, msg: String) {
+        var key = (game.world?.room ?: 0).toLong()
+        key = key * 4099 + l.lw
+        key = key * 4099 + l.lh
+        key = key * 4099 + l.fx
+        key = key * 4099 + l.fy * 3 + l.hud.ordinal
+        key = key * 4099 + l.frame.x
+        key = key * 4099 + l.controls.y.toInt()
+        if (msg == spotMsg && key == spotKey) return
+        spotMsg = msg
+        spotKey = key
+        veil = -1f
+        pickSpot(game.world, l, msg)
+        val x1 = l.frame.x - 4f
+        val x0 = x1 - 5f - spotW
+        spotAvoid = if (!spotOver) null else playfield(l, x0, spotTop, x1, spotTop + spotH + 3f)
+        bubbleOverAt = if (spotOver) Hit(x0.toInt(), spotTop.toInt(), ceil(spotW).toInt(), ceil(spotH).toInt()) else null
+    }
+
+    /** A rectangle in logical pixels as the part of the playfield (tiles) it covers, or null if it misses it. */
+    private fun playfield(l: Layout, x0: Float, y0: Float, x1: Float, y1: Float): Area? {
+        val tx0 = ((x0 - l.fx) / TS).coerceIn(0f, PW / TS.toFloat())
+        val tx1 = ((x1 - l.fx) / TS).coerceIn(0f, PW / TS.toFloat())
+        val ty0 = ((y0 - l.fy) / TS).coerceIn(0f, PH / TS.toFloat())
+        val ty1 = ((y1 - l.fy) / TS).coerceIn(0f, PH / TS.toFloat())
+        return if (tx1 > tx0 && ty1 > ty0) Area(tx0, ty0, tx1, ty1) else null
+    }
+
+    private fun use(lines: List<String>, size: Float, top: Float) {
+        spotOver = true
+        spotLines = lines
+        spotSize = size
+        spotW = bubbleWidth(lines, size)
+        spotH = 6f + lines.size * size * 1.27f
+        spotTop = top
+    }
+
+    /**
+     * On 16:9 and tablets the bubble stays where it always was unless that hides the player or the door; then it
+     * moves down or narrows. On wide phones short lines hang below Mephi, and a long one, which that narrow column
+     * would stack into a tall strip of small print, is laid over the playfield if a place there covers nothing.
+     */
+    private fun pickSpot(w: World?, l: Layout, msg: String) {
+        val right = l.frame.x - 4f
+        val side = l.hud == HudMode.SIDE
+        spotOver = false
+        if (side && (w == null || msg.length <= COLUMN_CHARS)) return
+        val wide = max(118f, min(152f, right - 12f))
+        refreshBubbleLayout(msg, 118f, wide)
+        val baseSize = cachedBubbleSize
+        if (!side) use(cachedBubbleLines, baseSize, l.bubble.y.toFloat())
+        if (w == null) return
+        val spot = BubbleSpot(w)
+        fun area(width: Float, top: Float, height: Float) = playfield(l, right - 5f - width, top, right, top + height + 3f)
+        if (!side && area(spotW, spotTop, spotH).let { it == null || spot.hard(it) == 0f }) return
+        val first = if (side) l.fy + 4f else l.bubble.y.toFloat()
+        val floor = l.controls.y - l.controls.r
+        val bottom = min(l.fy + PH * 0.6f, floor / l.sc - 4f)
+        var best = Float.MAX_VALUE
+        for (size in if (side) SIDE_SIZES else floatArrayOf(baseSize, BUBBLE_SIZES.last())) {
+            for (width in floatArrayOf(wide, 136f, 118f, 100f, 84f)) {
+                if (width > wide) continue
+                val lines = wrapFine(msg, size, width - 10f)
+                if (lines.size > SPOT_LINES) continue
+                val bw = bubbleWidth(lines, size)
+                val bh = 6f + lines.size * size * 1.27f
+                // on a wide phone the tail has to stay on Mephi's frame; elsewhere it may move further down, past a door
+                var top = first
+                val last = if (side) min(first + 24f, l.frame.y + l.frame.h - 7f) else first + 40f
+                while (top <= last && top + bh <= bottom) {
+                    val a = area(bw, top, bh)
+                    if (a != null && spot.hard(a) == 0f) {
+                        val soft = spot.soft(a)
+                        if (soft < best && (!side || soft <= SIDE_BUSY)) {
+                            best = soft
+                            use(lines, size, top)
+                        }
+                        if (soft == 0f) return
+                    }
+                    top += 4f
+                }
+            }
+            // a clear enough place in larger type beats an emptier one in smaller type
+            if (best <= SIDE_BUSY) return
+        }
+    }
+
+    /** The bubble over the playfield, see-through while the player or the door is under it. */
+    private fun overBubble(game: Game, l: Layout) {
+        val right = l.frame.x - 4f
+        var target = 1f
+        val w = game.world
+        // the pause button too, when its trick hops it over the playfield
+        val hidesPause = under(pauseX, pauseY, l.pause.w.toFloat(), l.pause.h.toFloat(), right)
+        if (hidesPause || w != null && (covers(w, l, w.player.box, right) || covers(w, l, w.door.box, right))) target = VEIL
+        val step = (game.time - veilTime).coerceIn(0f, 0.1f) * 6f
+        veilTime = game.time
+        veil = if (veil < 0f) target else if (veil < target) min(target, veil + step) else max(target, veil - step)
+        val tail = spotTop + 7f <= l.frame.y + l.frame.h
+        bubbleBox(spotLines, spotSize, spotW, game.bubbleAge, right, spotTop, false, (veil * 255f).toInt(), tail)
+    }
+
+    private fun covers(w: World, l: Layout, b: Box, right: Float): Boolean {
+        var x = l.fx + (b.x - w.camX) * TS
+        var y = l.fy + b.y * TS
+        if (w.viewTurn() >= 0.5f) {
+            x = 2 * l.fx + PW - x - b.w * TS
+            y = 2 * l.fy + PH - y - b.h * TS
+        }
+        val roll = w.viewRoll()
+        if (roll > 0f) {
+            y -= roll * PH
+            if (y + b.h * TS <= l.fy) y += PH
+        }
+        return under(x, y, b.w * TS, b.h * TS, right)
+    }
+
+    /** A rectangle in logical pixels lies under the bubble over the playfield. */
+    private fun under(x: Float, y: Float, w: Float, h: Float, right: Float) =
+        x < right && x + w > right - 5f - spotW && y < spotTop + spotH && y + h > spotTop
+
+    /** Where the pause button was last drawn. */
+    private var pauseX = 0f
+    private var pauseY = 0f
 
     private var cachedBelowMsg: String? = null
     private var cachedBelowW = -1
@@ -187,11 +340,11 @@ class UiPainter(px: Pixels) : Painter(px) {
         bubbleText(lines, age, x + (w - tw) / 2, top + 2.5f + lh / 2, size, lh)
     }
 
-    private fun bubbleText(lines: List<String>, age: Float, x: Float, y: Float, size: Float, lh: Float) {
-        var left = (age * 30f).toInt()
+    private fun bubbleText(lines: List<String>, age: Float, x: Float, y: Float, size: Float, lh: Float, color: Int = INK_TEXT) {
+        var left = (age * Game.BUBBLE_CPS).toInt()
         lines.forEachIndexed { i, l ->
             if (left <= 0) return@forEachIndexed
-            say(l.take(left), x, y + i * lh, size, INK_TEXT, shadow = 0)
+            say(l.take(left), x, y + i * lh, size, color, shadow = 0)
             left -= l.length + 1
         }
     }
@@ -212,33 +365,10 @@ class UiPainter(px: Pixels) : Painter(px) {
         val msg = game.bubble
         if (msg == null) {
             game.setBubbleAvoid(null)
-        } else if (l.hud == HudMode.SIDE) {
-            game.setBubbleAvoid(null)
-            bubbleBelow(msg, game.bubbleAge, f.x + f.w / 2f, l.bubble)
         } else {
-            val maxW = l.bubble.w.toFloat()
-            val maxWideW = max(maxW, min(152f, l.bubble.x - 12f))
-            refreshBubbleLayout(msg, maxW, maxWideW)
-            val w = cachedBubbleW
-            val lh = cachedBubbleSize * 1.27f
-            val h = 6f + cachedBubbleLines.size * lh
-            val k1 = (w.toRawBits().toLong() shl 32) or (cachedBubbleLines.size.toLong() shl 16) or (cachedBubbleSize * 2f).toInt().toLong()
-            val k2 = (l.bubble.x.toLong() shl 48) or (l.bubble.y.toLong() shl 32) or (l.fx.toLong() shl 16) or l.fy.toLong()
-            if (k1 != cachedAvoidKey || k2 != cachedAvoidKey2) {
-                cachedAvoidKey = k1
-                cachedAvoidKey2 = k2
-                val bx0 = l.bubble.x - 5f - w
-                val bx1 = l.bubble.x.toFloat()
-                val by0 = l.bubble.y.toFloat()
-                val by1 = by0 + h + 3f
-                val tx0 = ((bx0 - l.fx) / TS).coerceIn(0f, PW / TS.toFloat())
-                val tx1 = ((bx1 - l.fx) / TS).coerceIn(0f, PW / TS.toFloat())
-                val ty0 = ((by0 - l.fy) / TS).coerceIn(0f, PH / TS.toFloat())
-                val ty1 = ((by1 - l.fy) / TS).coerceIn(0f, PH / TS.toFloat())
-                cachedAvoidArea = if (tx1 > tx0 && ty1 > ty0) Area(tx0, ty0, tx1, ty1) else null
-            }
-            game.setBubbleAvoid(cachedAvoidArea)
-            bubble(msg, game.bubbleAge, l.bubble.x.toFloat(), l.bubble.y.toFloat(), maxW)
+            placeBubble(game, l, msg)
+            game.setBubbleAvoid(spotAvoid)
+            if (spotOver) overBubble(game, l) else bubbleBelow(msg, game.bubbleAge, f.x + f.w / 2f, l.bubble)
         }
         // the banner gives way to a trap card: never both at once
         if (game.mode == GameMode.ENDLESS && game.endless != null) {
@@ -317,6 +447,8 @@ class UiPainter(px: Pixels) : Painter(px) {
                 y = (y + dy * e + sin(f * PI.toFloat()) * -6f).roundToInt().toFloat().coerceIn(2f, l.lh - p.h - 2f)
             }
         }
+        pauseX = x
+        pauseY = y
         if (w?.pauseTrick == PauseTrick.SPIKE) {
             box(x, y, p.w.toFloat(), p.h.toFloat(), DEVIL_RED_LO, RED_BTN)
             for (i in 0 until 3) {
@@ -870,6 +1002,50 @@ class UiPainter(px: Pixels) : Painter(px) {
         }
         return cachedDayKey
     }
+    private var chipDays = 0
+    private var chipGerman = false
+    private var chipText = ""
+    /** The running day streak, as a small tag right of the DAILY button. */
+    private fun titleDayChip(days: Int) {
+        if (days <= 0) return
+        if (days != chipDays || Lang.german != chipGerman) {
+            chipDays = days; chipGerman = Lang.german
+            chipText = if (days == 1) Txt.titleDayOne.toString() else Txt.titleDays.toString().replace("%d", days.toString())
+        }
+        val x = Ui.titleDaily.x + Ui.titleDaily.w + 4f
+        val y = Ui.titleDaily.y + 2f
+        val w = px.fineWidth(chipText, 4f).roundToInt() + 6f
+        rect(x - 1f, y - 1f, w + 2f, 12f, INK)
+        rect(x, y, w, 10f, PLUM)
+        rect(x, y, w, 1f, GOLD)
+        say(chipText, x + w / 2f, y + 5.5f, 4f, GOLD_HI, Paint.Align.CENTER)
+    }
+
+    private var dayDays = -1
+    private var dayKept = false
+    private var dayGerman = false
+    private var dayText = ""
+    /** Daily game-over: the day streak (with what's at stake while today isn't counted) and SHARE. */
+    private fun dailyRow(game: Game, date: String) {
+        val days = game.dayStreak(date)
+        val kept = game.dayStreakKept(date)
+        if (days != dayDays || kept != dayKept || Lang.german != dayGerman) {
+            dayDays = days; dayKept = kept; dayGerman = Lang.german
+            dayText = if (days > 0) DailyShare.dayLine(days) else ""
+        }
+        val cx = 112f
+        val hit = game.shareHit
+        val cy = hit.y + hit.h / 2f + 0.5f
+        if (days > 0) {
+            if (kept) say(dayText, cx, cy, 4.5f, GOLD_HI, Paint.Align.CENTER, INK)
+            else {
+                say(dayText, cx, cy - 3f, 4.5f, GOLD_HI, Paint.Align.CENTER, INK)
+                say(Txt.dayAtRisk.toString(), cx, cy + 3.5f, 3.5f, CREAM, Paint.Align.CENTER, INK)
+            }
+        }
+        button(hit, Txt.share.toString(), false)
+    }
+
     private val mephiLogo by lazy { Logo(px, "MEPHI", GOLD, GOLD_MID, GOLD_HI, GOLD_LO2, GOLD_LO, 0xFF5A2A10.toInt()) }
     private val daemonLogo by lazy { Logo(px, "DAEMON", DEVIL_RED, 0xFFFF5E74.toInt(), 0xFFFF9DAA.toInt(), 0xFFA8203A.toInt(), DEVIL_RED_LO, 0xFF420814.toInt()) }
 
@@ -910,6 +1086,7 @@ class UiPainter(px: Pixels) : Painter(px) {
                 val dLabel = if (todayBest > 0) "${Txt.daily} · $todayBest" else Txt.daily.toString()
                 button(Ui.titleDaily, dLabel, false)
             } else lockedButton(Ui.titleDaily, Txt.daily.toString())
+            if (game.endlessUnlocked) titleDayChip(game.dayStreak(todayKey()))
             box(Ui.sound, PLUM, PLUM_HI)
             val sLabel = if (game.soundOn) Txt.soundOn.toString() else Txt.soundOff.toString()
             var ss = 4f
@@ -1086,6 +1263,8 @@ class UiPainter(px: Pixels) : Painter(px) {
                     // flawless 0-death clear: a tiny mint-and-white gem in the top-right corner
                     rect(x + w - 5, y + 2, 3f, 1f, MINT_LO); rect(x + w - 4, y + 1, 1f, 3f, MINT_LO); rect(x + w - 4, y + 2, 1f, 1f, WHITE)
                 }
+                // faster than Mephi: his stopwatch, pinned to the top-left corner
+                if (game.mephiBeaten(i)) lc.drawBitmap(Icons.watch, x - 2f, y - 3f, null)
             }
             if (i == game.unlocked() - 1 && best == null) {
                 val a = ((sin(t * 5f) + 1) * 0.5f * 255).toInt()
@@ -1111,7 +1290,7 @@ class UiPainter(px: Pixels) : Painter(px) {
     }
 
     /** Slim page button centered in the tappable strip [h]; [dir] -1 = back. Dimmed at the first/last page. */
-    private fun pageArrow(h: Hit, dir: Int, enabled: Boolean, t: Float) {
+    internal fun pageArrow(h: Hit, dir: Int, enabled: Boolean, t: Float) {
         val bw = 12f
         val bh = 30f
         val x = (h.x + (h.w - bw) / 2).roundToInt().toFloat()
@@ -1157,6 +1336,7 @@ class UiPainter(px: Pixels) : Painter(px) {
             button(Ui.back, "<", false)
             val found = Card.entries.count { game.cardFound(it) }
             say("${Txt.albumTitle} $found/${Card.entries.size}", 128f, 14f, 7f, GOLD_HI, Paint.Align.CENTER, GOLD_LO)
+            button(Ui.albumTickets, Tickets.TITLE.toString(), false)
             val pages = game.albumPages()
             val first = game.albumPage * Ui.ALBUM_PAGE
             if (pages > 1) {
@@ -1220,10 +1400,34 @@ class UiPainter(px: Pixels) : Painter(px) {
 
     private fun dim(l: Layout) = rect(0, 0, l.lw, l.lh, 0xB0100818.toInt())
 
+    private var pauseOf = -1
+    private var pauseBest = -1
+    private var pauseGerman = false
+    private var pauseTargetText = ""
+    private var pauseBestText = ""
+    /** What there is to beat in a level already won, between the title and the buttons (which only ever move sideways and down): the best and Mephi's time. */
+    private fun pauseTimes(game: Game, target: Int) {
+        val best = game.pauseBest
+        if (pauseOf != target || pauseBest != best || pauseGerman != Lang.german) {
+            pauseOf = target; pauseBest = best; pauseGerman = Lang.german
+            pauseTargetText = "${Txt.mephiTime} ${Txt.clock(target)}"
+            pauseBestText = if (best > 0) "${Txt.bestTime} ${Txt.clock(best)}" else ""
+        }
+        val won = game.mephiBeaten(game.levelIndex)
+        val bestW = if (best > 0) px.fineWidth(pauseBestText, 5.5f) + 8f else 0f
+        val x = (128f - (bestW + 12f + px.fineWidth(pauseTargetText, 5.5f)) / 2f).roundToInt().toFloat()
+        if (best > 0) say(pauseBestText, x, PAUSE_TIMES_Y, 5.5f, CREAM)
+        val wx = (x + bestW).roundToInt().toFloat()
+        lc.drawBitmap(if (won) Icons.watch else Icons.watchOff, wx, PAUSE_TIMES_Y - 5f, null)
+        say(pauseTargetText, wx + 12f, PAUSE_TIMES_Y, 5.5f, if (won) MINT else CREAM)
+    }
+
     fun pause(game: Game, l: Layout) {
         dim(l)
         stage(l, Screen.PAUSE) {
             say(Txt.pause.toString(), 128f, 32f, 14f, GOLD_HI, Paint.Align.CENTER, GOLD_LO)
+            val target = game.pauseTarget
+            if (target > 0) pauseTimes(game, target)
             val exitLabel = if (game.mode == GameMode.ENDLESS) Txt.toTitle.toString() else Txt.levels.toString()
             if (game.pauseSwapped) {
                 // the two buttons trade places in front of you, swinging out to either side
@@ -1248,9 +1452,11 @@ class UiPainter(px: Pixels) : Painter(px) {
         dim(l)
         stage(l, Screen.ENDLESS_OVER) {
             plaque(28f, 10f, 200f, 124f)
-            say(Txt.endlessOver.toString(), 128f, 22f, 9f, DEVIL_RED, Paint.Align.CENTER, INK)
+            // the Daily screen sits tighter to make room for the day streak row
+            val up = if (run.isDaily) 3f else 0f
+            say(Txt.endlessOver.toString(), 128f, 22f - up / 3f, 9f, DEVIL_RED, Paint.Align.CENTER, INK)
             if (run.isDaily) {
-                say("${Txt.daily} · ${run.dateKey}", 128f, 32f, 4.5f, GOLD_HI, Paint.Align.CENTER)
+                say("${Txt.daily} · ${run.dateKey}", 128f, 32f - up * 2f / 3f, 4.5f, GOLD_HI, Paint.Align.CENTER)
             }
             val savedDaily = if (game.dailyBestDate == run.dateKey) game.dailyBestStreak else 0
             val best = if (run.isDaily) maxOf(run.cleared, savedDaily) else maxOf(run.cleared, game.endlessBestStreak)
@@ -1261,15 +1467,16 @@ class UiPainter(px: Pixels) : Painter(px) {
                 val gap = "   "
                 val totalW = px.fineWidth("$streakPart$gap$bestPart", 5.5f)
                 val sx = 128f - totalW / 2f
-                say(streakPart, sx, 43f, 5.5f, CREAM, Paint.Align.LEFT)
-                say(bestPart, sx + px.fineWidth("$streakPart$gap", 5.5f), 43f, 5.5f, GOLD_HI, Paint.Align.LEFT, GOLD_LO)
+                say(streakPart, sx, 43f - up, 5.5f, CREAM, Paint.Align.LEFT)
+                say(bestPart, sx + px.fineWidth("$streakPart$gap", 5.5f), 43f - up, 5.5f, GOLD_HI, Paint.Align.LEFT, GOLD_LO)
             } else {
-                say("$streakPart   $bestPart", 128f, 43f, 5.5f, CREAM, Paint.Align.CENTER)
+                say("$streakPart   $bestPart", 128f, 43f - up, 5.5f, CREAM, Paint.Align.CENTER)
             }
-            devilFrame(42f, 52f, 34f, if (newBest) Mood.SULK else Mood.LAUGH, game.time)
+            devilFrame(42f, 52f - up * 2f, 34f, if (newBest) Mood.SULK else Mood.LAUGH, game.time)
             val quips = if (newBest) Txt.endlessRecordQuips else Txt.endlessQuips
             val quip = quips[Math.floorMod(run.seed.toInt() + run.cleared, quips.size)].toString()
-            bubble(quip, 10f, 78f, 55f, 136f, tailLeft = true)
+            bubble(quip, 10f, 78f, 55f - up * 2f, 136f, tailLeft = true)
+            if (run.isDaily) dailyRow(game, run.dateKey)
             if (game.endlessContinueOffered) {
                 val ready = game.endlessContinueReady
                 val label = when {
@@ -1298,6 +1505,8 @@ class UiPainter(px: Pixels) : Painter(px) {
             } else {
                 if (game.skippedLevel) say(Txt.skippedTitle.toString(), 128f, 22f, 12f, GOLD_HI, Paint.Align.CENTER, GOLD_LO)
                 else say(Txt.cleared.toString(), 128f, 22f, 16f, MINT, Paint.Align.CENTER, MINT_LO)
+                // the time gets a line of its own, so the deaths move up a little
+                val y = if (game.clearTime > 0) 36f else 40f
                 // a skip sets no record, so only a real best from an earlier win is shown
                 val best = game.clearBest
                 val leftPart = "${game.levelLabel}   ${Txt.deaths} ${game.deaths}"
@@ -1306,19 +1515,97 @@ class UiPainter(px: Pixels) : Painter(px) {
                     val gap = "   "
                     val totalW = px.fineWidth("$leftPart$gap$bestPart", 5.5f)
                     val sx = 128f - totalW / 2f
-                    say(leftPart, sx, 40f, 5.5f, CREAM, Paint.Align.LEFT)
+                    say(leftPart, sx, y, 5.5f, CREAM, Paint.Align.LEFT)
                     val hi = if (game.deaths == 0) MINT else GOLD_HI
                     val sh = if (game.deaths == 0) MINT_LO else GOLD_LO
-                    say(bestPart, sx + px.fineWidth("$leftPart$gap", 5.5f), 40f, 5.5f, hi, Paint.Align.LEFT, sh)
+                    say(bestPart, sx + px.fineWidth("$leftPart$gap", 5.5f), y, 5.5f, hi, Paint.Align.LEFT, sh)
                 } else {
-                    say(leftPart + (bestPart?.let { "   $it" } ?: ""), 128f, 40f, 5.5f, CREAM, Paint.Align.CENTER)
+                    say(leftPart + (bestPart?.let { "   $it" } ?: ""), 128f, y, 5.5f, CREAM, Paint.Align.CENTER)
                 }
+                if (game.clearTime > 0) runTime(game, 45f)
             }
             // a win shocks Mephi; a skip is his win
             devilFrame(70f, 52f, 44f, if (game.skippedLevel) Mood.GRIN else Mood.SHOCK, game.time)
             game.bubble?.let { bubble(it, game.bubbleAge + 10f, 114f, 64f, 110f, tailLeft = true) }
+            if (game.clearTarget > 0) mephiTime(game, 103f)
             button(Ui.clearNext, Txt.next.toString(), true)
         }
+    }
+
+    /** The clear screen's time line, centered on [y]: this run and the best; for a record a gold plate and the gain instead. */
+    private fun runTime(game: Game, y: Float) {
+        val time = "${Txt.time} ${Txt.clock(game.clearTime)}"
+        if (game.clearTimeGain == 0) {
+            say("$time   ${Txt.bestTime} ${Txt.clock(game.clearBestTime)}", 128f, y, 5.5f, CREAM, Paint.Align.CENTER)
+            return
+        }
+        val record = Txt.newBestTime.toString()
+        val gain = "-${Txt.clock(game.clearTimeGain)}"
+        val timeW = px.fineWidth(time, 5.5f)
+        val plateW = ceil(px.fineWidth(record, 5f)) + 8f
+        val x = (128f - (timeW + 6f + plateW + 6f + px.fineWidth(gain, 5.5f)) / 2f).roundToInt().toFloat()
+        val plateX = ceil(x + timeW + 6f)
+        say(time, x, y, 5.5f, GOLD_HI)
+        box(plateX, y - 3f, plateW, 7f, GOLD, GOLD_HI)
+        say(record, plateX + plateW / 2f, y + 0.5f, 5f, INK_TEXT, Paint.Align.CENTER, 0)
+        say(gain, plateX + plateW + 6f, y, 5.5f, GOLD_HI)
+    }
+
+    private var targetRun = -1
+    private var targetOf = -1
+    private var targetGerman = false
+    private var targetText = ""
+    private var targetVerdict = ""
+    private fun refreshTarget(game: Game) {
+        if (targetRun == game.clearTime && targetOf == game.clearTarget && targetGerman == Lang.german) return
+        targetRun = game.clearTime; targetOf = game.clearTarget; targetGerman = Lang.german
+        targetText = "${Txt.mephiTime} ${Txt.clock(targetOf)}"
+        targetVerdict = when {
+            game.clearTargetBeaten -> Txt.mephiBeaten.toString()
+            targetRun == targetOf -> Txt.mephiTie.toString()
+            else -> "+${Txt.clock(targetRun - targetOf)}"
+        }
+    }
+
+    /** Mephi's time under his portrait, centered on [y]: the stopwatch of the level select, the target, and how this run did. */
+    private fun mephiTime(game: Game, y: Float) {
+        refreshTarget(game)
+        val won = game.clearTargetBeaten
+        val textW = px.fineWidth(targetText, 5.5f)
+        val x = (128f - (12f + textW + 6f + px.fineWidth(targetVerdict, 5.5f)) / 2f).roundToInt().toFloat()
+        lc.drawBitmap(if (won) Icons.watch else Icons.watchOff, x, y - 5f, null)
+        say(targetText, x + 12f, y, 5.5f, if (won) MINT else CREAM)
+        say(targetVerdict, x + 18f + textW, y, 5.5f, if (won) MINT else DEVIL_RED)
+    }
+
+    private var endRun = -1
+    private var endBest = -1
+    private var endGerman = false
+    private var endTime = ""
+    private var endBestText = ""
+    /** The finale's run on the final card, left and right of Mephi: this run and the best, his time and the verdict. */
+    private fun endTimes(game: Game) {
+        if (endRun != game.clearTime || endBest != game.clearBestTime || endGerman != Lang.german) {
+            endRun = game.clearTime; endBest = game.clearBestTime; endGerman = Lang.german
+            endTime = "${Txt.time} ${Txt.clock(endRun)}"
+            endBestText = "${Txt.bestTime} ${Txt.clock(endBest)}"
+        }
+        val record = game.clearTimeGain > 0
+        say(endTime, 68f, 54f, 5f, if (record) GOLD_HI else CREAM, Paint.Align.CENTER)
+        if (record) {
+            val s = Txt.newBestTime.toString()
+            val w = ceil(px.fineWidth(s, 4.5f)) + 8f
+            val x = (68f - w / 2f).roundToInt().toFloat()
+            box(x, 61f, w, 7f, GOLD, GOLD_HI)
+            say(s, x + w / 2f, 64.5f, 4.5f, INK_TEXT, Paint.Align.CENTER, 0)
+        } else say(endBestText, 68f, 64.5f, 5f, CREAM, Paint.Align.CENTER)
+        if (game.clearTarget == 0) return
+        refreshTarget(game)
+        val won = game.clearTargetBeaten
+        say(targetText, 188f, 54f, 5f, if (won) MINT else CREAM, Paint.Align.CENTER)
+        val x = (188f - (11f + px.fineWidth(targetVerdict, 5f)) / 2f).roundToInt().toFloat()
+        lc.drawBitmap(if (won) Icons.watch else Icons.watchOff, x, 60f, null)
+        say(targetVerdict, x + 11f, 64.5f, 5f, if (won) MINT else DEVIL_RED)
     }
 
     fun end(game: Game, l: Layout) {
@@ -1331,6 +1618,7 @@ class UiPainter(px: Pixels) : Painter(px) {
             while (ss > 4f && px.fineWidth(sub, ss) > 196f) ss -= 0.5f
             say(sub, 128f, 34f, ss, DEVIL_RED, Paint.Align.CENTER)
             devilFrame(110f, 41f, 36f, Mood.SULK, game.time)
+            if (game.clearTime > 0) endTimes(game)
             val quote = Txt.endQuote.toString()
             var qs = 4.5f
             while (qs > 3.5f && px.fineWidth(quote, qs) > 196f) qs -= 0.5f
@@ -1366,8 +1654,18 @@ class UiPainter(px: Pixels) : Painter(px) {
     }
 
     private companion object {
+        /** The pause menu's line of times: under the title, above RESUME. */
+        const val PAUSE_TIMES_Y = 44f
         val DIGRAPHS = setOf("ch", "ck", "ph", "th", "qu", "st", "sp")
         val BUBBLE_SIZES = floatArrayOf(5.0f, 4.5f, 4.0f)
+        /** Wide phones: the longest line that still hangs below Mephi; longer ones may lie over the playfield. */
+        const val COLUMN_CHARS = 60
+        val SIDE_SIZES = floatArrayOf(5.5f, 5.0f, 4.5f)
+        const val SPOT_LINES = 6
+        /** Square tiles of floors and spikes a wide phone's bubble may cover before it stays in the column. */
+        const val SIDE_BUSY = 2f
+        /** How solid the bubble stays over the player or the door. */
+        const val VEIL = 0.25f
         /** Seconds the locked Endless/Daily hint stays visible after tapping a locked button on Title. */
         const val TITLE_LOCK_HINT = 2.6f
         /** Where the dodging pause button hops to, in logical pixels from home. */

@@ -101,7 +101,7 @@ object World3PartA {
                 trap(Landed(23.5f, 29f), Move('R', 5f, 0f, 5.5f), say("A pin from the wall. It wants the door too.", "Ein Stift aus der Wand. Er will auch zur Tür."), delay = 0.15f),
                 trap(Airborne(26.4f, 29f), Power('Y', true), say("And the doormat has been plugged in. Mid-air, so you notice.", "Und die Fußmatte wurde eingesteckt. Mitten im Sprung, damit du es merkst.")),
             ),
-            hint = T("The wire above the pillar glows only for a moment. The pins never stop.", "Der Draht über dem Pfeiler glüht nur kurz. Die Stifte hören nie auf."),
+            hint = T("The wire over the pillar glows only briefly: wait it out. The pins come to you: jump them.", "Der Draht über dem Pfeiler glüht nur kurz: Warte ab. Die Stifte kommen zu dir: Spring drüber."),
         ) {
             border(); floor()
             fill(8..9, 13..14); fill(10..11, 11..14)
@@ -125,7 +125,7 @@ object World3PartA {
                 trap(Touch('s'), Play(Card.CRUMBLE), Fall('s'), say("The stone was only on loan.", "Der Stein war nur geliehen."), delay = 0.4f),
                 trap(Touch('i'), Fall('i'), say("Island time is limited. Check the clock.", "Inselzeit ist begrenzt. Schau auf die Uhr."), delay = 1.15f),
             ),
-            hint = T("Wait on the island. Never on a stone.", "Warte auf der Insel. Nie auf einem Stein."),
+            hint = T("Wait for the copper, but never long: the second stone holds a moment, the first does not.", "Warte auf das Kupfer, aber nie lange: Der zweite Stein hält kurz, der erste gar nicht."),
         ) {
             border(); floor()
             pit(10..27)
@@ -151,7 +151,7 @@ object World3PartA {
                 trap(BeforeX(16.5f), PathSaw(7.5f, 12.5f to 14.4f, 12.5f to 9.5f, delay = 0.55f), say("A second pendulum. Over the bridge. Obviously.", "Ein zweites Pendel. Über der Brücke. Natürlich.")),
                 trap(Touch('b'), Power('a', false), say("Solid copper. Was.", "Massives Kupfer. War."), delay = 0.2f),
             ),
-            hint = T("The blade behind you is slower than you. The one in front is not slow, just late.", "Das Blatt hinter dir ist langsamer als du. Das vor dir ist nicht langsam, nur spät."),
+            hint = T("The blade behind you is slow. Take your time and run under the pendulums while they are up.", "Das Blatt hinter dir ist langsam. Renn erst unter den Pendeln durch, wenn sie oben sind."),
         ) {
             border(); floor()
             fill(27..30, 9..9)
@@ -176,7 +176,7 @@ object World3PartA {
                 trap(Zone(17f, 6f, 26f, 9.3f), Fall('d'), say("Upstairs the ceiling is already waiting.", "Oben wartet die Decke schon."), delay = 0.3f),
                 trap(Zone(11.5f, 6f, 13.3f, 9.2f), Fall('e'), say("The last one is for the door itself. And for you, if you stop.", "Die letzte gehört der Tür. Und dir, wenn du anhältst.")),
             ),
-            hint = T("The ceiling is on the floor now. Floors can be jumped.", "Die Decke liegt jetzt am Boden. Über Böden kann man springen."),
+            hint = T("Let the slab in front of you land, then climb it. Under any other: keep running.", "Lass die Platte vor dir erst landen, dann kletter drüber. Unter allen anderen: rennen."),
             // rematch: the habits are reversed. What waited for you now drops after you passed, what fell on whoever dawdled is
             // now the one to wait for: wait where you used to run, run where you used to wait
             rematch = listOf(
@@ -226,7 +226,7 @@ object World3PartA {
                 trap(Landed(6f, 10.5f), Fall('m'), say("A hole. Handmade.", "Ein Loch. Handarbeit."), delay = 0.2f),
                 trap(PastX(23.3f), Fall('q'), say("The tiles in front of the wall have been recalled.", "Die Kacheln vor der Wand wurden zurückgerufen."), delay = 0.35f),
             ),
-            hint = T("Button 2 puts the wall back. Hop it.", "Knopf 2 stellt die Wand wieder hin. Hüpf drüber."),
+            hint = T("The left button opens the wall, the right button shuts it again. Hop over the right button.", "Der linke Knopf öffnet die Wand, der rechte schließt sie wieder. Hüpf über den rechten Knopf."),
         ) {
             border(); floor()
             pit(4..5); pit(1..3)
@@ -259,7 +259,7 @@ object World3PartA {
             rematch = listOf(
                 Round(
                     T("Same hall. The ceiling has been rearranged.", "Gleiche Halle. Die Decke wurde umgeräumt."),
-                    hint = T("The first slab lands in front of you now: wait for it, and climb. The one you waited for later is the one you walk away from, the step grows teeth, and the hall closes at eight.", "Die erste Platte fällt jetzt vor dich: Warte und klettere. Die, auf die du später gewartet hast, lässt du hinter dir, die Stufe bekommt Zähne, und um acht schließt die Halle."),
+                    hint = T("The slabs drop in front of you now: wait, then climb. After eight seconds the stairs are gone.", "Die Platten fallen jetzt vor dich: Warte, dann klettere. Nach acht Sekunden ist die Treppe weg."),
                     start = emptyList(),
                     legend = mapOf('S' to Glyph(spike = true, hidden = true)),
                     traps = listOf(

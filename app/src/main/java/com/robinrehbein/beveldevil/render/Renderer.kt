@@ -33,6 +33,7 @@ class Renderer(context: Context) {
     private val ui = UiPainter(px)
     private val settings = SettingsPainter(px)
     private val intro = IntroPainter(px, ui)
+    private val tickets = TicketPainter(px, ui)
     private val glitch = Glitch(px)
     private val controls = ControlsPainter()
     private val motion = MotionPainter(px)
@@ -159,7 +160,7 @@ class Renderer(context: Context) {
             Screen.TITLE -> { ui.title(game, l); settings.extras(game, l) }
             Screen.SETTINGS -> { ui.floorStrip(l); settings.screen(game, l) }
             Screen.SELECT -> ui.select(game, l)
-            Screen.ALBUM -> ui.album(game, l)
+            Screen.ALBUM -> if (game.tickets.shown) tickets.page(game, l) else ui.album(game, l)
             Screen.PLAY -> { level(game, l); if (!twist.fake(game, l)) { ui.hud(game, l); motion.hud(game, l) } }
             Screen.PAUSE -> { level(game, l); ui.pause(game, l); settings.extras(game, l) }
             Screen.CLEAR -> { level(game, l); ui.clear(game, l) }
@@ -169,6 +170,7 @@ class Renderer(context: Context) {
             Screen.WORLD_INTRO -> intro.worldIntro(game, l)
             Screen.ACT_INTRO -> intro.actIntro(game, l)
         }
+        tickets.toast(game, l)
         if (game.glitch > 0f && game.screen == Screen.PLAY) glitch.apply(game.glitch / Game.GLITCH_TIME, game.time, l.lw, l.lh)
         wipe(game, l)
 

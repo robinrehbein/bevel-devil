@@ -3,6 +3,7 @@ package com.robinrehbein.beveldevil.game
 import java.util.concurrent.ConcurrentLinkedQueue
 import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.random.Random
 
@@ -39,6 +40,9 @@ interface Progress {
         set(_) {}
     fun bestDeaths(level: Int): Int?
     fun saveBest(level: Int, deaths: Int)
+    /** Fastest complete run of [level] in ms of simulated play; null before the first one (and in old saves). */
+    fun bestTime(level: Int): Int? = null
+    fun saveBestTime(level: Int, ms: Int) {}
     /** [level] was skipped through the pause menu: unlocked onwards, but without a best score. */
     fun skipped(level: Int): Boolean = false
     fun saveSkipped(level: Int) {}
@@ -49,6 +53,9 @@ interface Progress {
     fun findCard(card: Card)
     fun cardDeaths(card: Card): Int
     fun addCardDeath(card: Card)
+    /** Ticket [a] of the album's ticket page is closed ([Tickets]). */
+    fun achieved(a: Achievement): Boolean = false
+    fun saveAchieved(a: Achievement) {}
     /** Best floor streak reached in Endless mode. */
     var endlessBestStreak: Int
         get() = 0
@@ -60,6 +67,14 @@ interface Progress {
     /** Best floor streak reached in Daily Endless mode on [dailyBestDate]. */
     var dailyBestStreak: Int
         get() = 0
+        set(_) {}
+    /** Calendar days in a row with a cleared Daily floor, as of [dayStreakLast] (see [DayStreak]). */
+    var dayStreak: Int
+        get() = 0
+        set(_) {}
+    /** Run date (`YYYY-MM-DD`) of the last day counted into [dayStreak]; empty: none yet. */
+    var dayStreakLast: String
+        get() = ""
         set(_) {}
 }
 
@@ -95,6 +110,9 @@ object Ui {
     val titleDaily = Hit(132, 112, 86, 14)
     val endlessContinue = Hit(54, 91, 148, 16)
     val endlessAgain = Hit(54, 111, 72, 14)
+    /** Daily game-over only, beside the day streak; [dailyShareLow] once the continue is used up. */
+    val dailyShare = Hit(148, 77, 54, 12)
+    val dailyShareLow = Hit(148, 92, 54, 13)
     val endlessTitle = Hit(130, 111, 72, 14)
     val sound = Hit(224, 6, 26, 12)
     val gear = Hit(196, 6, 24, 12)
@@ -118,6 +136,8 @@ object Ui {
     }
     val back = Hit(6, 6, 20, 12)
     val selectAlbum = Hit(196, 122, 54, 14)
+    /** Album header: switches between the cards and the tickets. */
+    val albumTickets = Hit(196, 6, 54, 12)
     /** Levels per page of the level select: one act, 8×2 tiles. */
     const val PAGE = 16
     /** Tile [slot] (0 until [PAGE]) of the current page. */
@@ -156,7 +176,7 @@ class Particle(var x: Float, var y: Float, var vx: Float, var vy: Float, var lif
 }
 
 /** Everything above a single attempt: screens, Mephi, cards, progress. */
-class Game(private val progress: Progress, private val audio: Audio, private val ads: Monetization = NoAds) {
+class Game(private val progress: Progress, private val audio: Audio, private val ads: Monetization = NoAds, private val sharing: Sharing = NoSharing) {
     var mode = GameMode.CAMPAIGN
         private set
     var endless: EndlessRun? = null
@@ -194,6 +214,25 @@ class Game(private val progress: Progress, private val audio: Audio, private val
     /** The win just shown on [Screen.CLEAR] beat the previous record (or cleared with 0 deaths). */
     var clearNewBest = false
         private set
+    /** Simulated seconds of the rounds won in this run; NaN once it resumed at a checkpoint: half a run has no time. */
+    private var wonTime = 0f
+    /** The run's time (ms) on the clear screen, real or fake; 0 when it has none (resumed at a checkpoint, skipped). */
+    var clearTime = 0
+        private set
+    /** The best time (ms) next to [clearTime], this run included. */
+    var clearBestTime = 0
+        private set
+    /** By how much (ms) this run beat an earlier best time; 0 when it didn't, or there was none to beat. */
+    var clearTimeGain = 0
+        private set
+    /**
+     * [MephiTimes]' target (ms) next to [clearTime]; 0 when it is not shown. A level's first clear never has one, so that
+     * a first fake win neither gives the target away nor lacks anything the real one has. The finale has no fake twin.
+     */
+    var clearTarget = 0
+        private set
+    /** The run on the clear screen beat [clearTarget]. */
+    val clearTargetBeaten get() = clearTime < clearTarget
     var time = 0f
         private set
 
@@ -294,8 +333,10 @@ class Game(private val progress: Progress, private val audio: Audio, private val
     private var survivalCheck = -1f
     /** [time] the clear screen opened. */
     private var clearAt = 0f
-    /** Mephi already gave this round's hint ([Level.hint]). */
+    /** This round's hint ([Level.hint]) has been up long enough to be read: it counts as given. */
     private var hinted = false
+    /** [bubbleAge] at which the hint in the bubble counts as read; 0 when the bubble holds no unread hint. */
+    private var hintReadAt = 0f
     /** Deaths (restarts included) in the current round: the hint comes on the respawn after the [HINT_DEATHS]th. */
     var roundDeaths = 0
         private set
@@ -316,6 +357,7 @@ class Game(private val progress: Progress, private val audio: Audio, private val
 
     private fun clearBubble() {
         bubble = null
+        hintReadAt = 0f
         hudBubbleAvoid = null
         bubbleReported = false
     }
@@ -343,10 +385,20 @@ class Game(private val progress: Progress, private val audio: Audio, private val
     internal var inputReset = false
     /** A rare or legendary card just found for the first time: Mephi shows it off once the bubble is free. */
     private var rareFind: Card? = null
+    /** Achievements: which are closed, their toasts and the album's ticket page. */
+    val tickets = Tickets(progress)
     val totalDeaths get() = progress.totalDeaths
     val endlessBestStreak get() = progress.endlessBestStreak
     val dailyBestDate get() = progress.dailyBestDate
     val dailyBestStreak get() = progress.dailyBestStreak
+    private val days = DayStreak(progress)
+    /** The day streak still alive on [today] (0 once lapsed). Allocation-free while nothing changes. */
+    fun dayStreak(today: String) = days.shown(today)
+    /** The day streak already includes [date]. */
+    fun dayStreakKept(date: String) = days.kept(date)
+    private var sharedAt = -SHARE_COOLDOWN
+    /** Where SHARE (and the day streak) sit: they move down into the continue's place once that is gone. */
+    val shareHit get() = if (endlessContinueOffered) Ui.dailyShare else Ui.dailyShareLow
 
     val soundOn get() = progress.sound
     fun unlocked() = progress.unlocked
@@ -359,6 +411,12 @@ class Game(private val progress: Progress, private val audio: Audio, private val
     val fakeShown get() = screen == Screen.PLAY && world?.fakeShown == true
     fun bestDeaths(i: Int) = progress.bestDeaths(i)
     fun skipped(i: Int) = progress.skipped(i)
+    /** The best time in level [i] beats Mephi's; the level select marks it. */
+    fun mephiBeaten(i: Int) = MephiTimes.beaten(i, progress.bestTime(i))
+    /** Mephi's time (ms) for the pause menu; 0 until the level has really been beaten (a skip is no win), and outside the campaign. */
+    val pauseTarget get() = if (mode == GameMode.CAMPAIGN && sandbox == null && progress.bestDeaths(levelIndex) != null) MephiTimes.of(levelIndex) else 0
+    /** The best time (ms) next to [pauseTarget]; 0 when there is none yet. */
+    val pauseBest get() = progress.bestTime(levelIndex) ?: 0
     /** The clear screen's BEST: a real best score, or this win's deaths; a skip sets no record and shows none. */
     val clearBest get() = progress.bestDeaths(levelIndex) ?: deaths.takeUnless { skippedLevel }
     fun cardFound(c: Card) = progress.cardFound(c)
@@ -458,6 +516,7 @@ class Game(private val progress: Progress, private val audio: Audio, private val
         ) {
             progress.unlocked++
         }
+        tickets.refresh(silent = true)
         if (!progress.introSeen) startIntro(first = true)
     }
 
@@ -543,6 +602,7 @@ class Game(private val progress: Progress, private val audio: Audio, private val
 
     /** Turns the card album [d] pages, or steps to the next/previous found card when inspecting one. */
     fun albumPage(d: Int) {
+        if (tickets.shown) { if (tickets.turn(d)) click(); return }
         if (selectedAlbum >= 0) {
             val found = Card.entries.indices.filter { progress.cardFound(Card.entries[it]) }
             val pos = found.indexOf(selectedAlbum)
@@ -555,6 +615,18 @@ class Game(private val progress: Progress, private val audio: Audio, private val
             return
         }
         albumTo(albumPage + d)
+    }
+
+    /** Switches the album between cards and tickets (a zoomed card has to be closed first). */
+    fun toggleTickets() {
+        if (screen != Screen.ALBUM || selectedAlbum >= 0) return
+        tickets.toggle()
+        click()
+    }
+
+    /** Keyboard/gamepad: opens the album from the title or the level select, and switches to the tickets inside it. */
+    fun albumKey() {
+        if (screen == Screen.TITLE || screen == Screen.SELECT) go(Screen.ALBUM) else toggleTickets()
     }
 
     /** Keyboard/gamepad quick-restart while playing (counted as a death, matching pause-restart). */
@@ -594,6 +666,7 @@ class Game(private val progress: Progress, private val audio: Audio, private val
         worldAge += dt
         actAge += dt
         endAge += dt
+        if (tickets.update(dt, screen)) { audio.play(Sound.BONUS); pulse(Haptic.WIN) }
         if (!paused) {
             shake = (shake - dt * 3f).coerceAtLeast(0f)
             heat = (heat - dt * 0.8f).coerceAtLeast(0f)
@@ -602,6 +675,10 @@ class Game(private val progress: Progress, private val audio: Audio, private val
             endlessMutatorAge += dt
             endlessBonusLifeAge += dt
             bubbleAge += dt
+            if (hintReadAt > 0f && screen == Screen.PLAY && bubbleAge >= hintReadAt) {
+                hintReadAt = 0f
+                hinted = true
+            }
             if (bubble != null && bubbleAge > bubbleLife) clearBubble()
             if (moodTimer > 0f) {
                 moodTimer -= dt
@@ -635,6 +712,7 @@ class Game(private val progress: Progress, private val audio: Audio, private val
         }
         val wasGrounded = w.player.grounded
         val preVx = w.player.vx
+        tickets.idle(dt, input, w.state == WorldState.PLAYING && w.fake == null)
         w.step(dt, input)
         if (w.state == WorldState.PLAYING && wasGrounded && w.player.grounded && w.player.facing != prevFacing && abs(preVx) > 4.5f) {
             dust(w, 2, 2.2f)
@@ -717,7 +795,7 @@ class Game(private val progress: Progress, private val audio: Audio, private val
             }
             is Event.Pan -> audio.play(Sound.FLIP)
             is Event.Shake -> shake = maxOf(shake, e.amount)
-            is Event.Say -> { say(e.text.toString(), 2.6f); bubbleIsTrap = bubble != null }
+            is Event.Say -> { say(e.text.toString(), 2.6f); bubbleIsTrap = hintReadAt == 0f && bubble != null }
             is Event.Played -> {
                 card = e.card
                 cardBluff = e.bluff
@@ -761,6 +839,7 @@ class Game(private val progress: Progress, private val audio: Audio, private val
                 deadTimer = 0f
             }
             Event.FakeWon -> {
+                if (mode == GameMode.CAMPAIGN) timeRun(w.fakeTime)
                 audio.play(Sound.WIN)
                 pulse(Haptic.WIN)
                 setMood(Mood.SHOCK, 99f)
@@ -768,6 +847,7 @@ class Game(private val progress: Progress, private val audio: Audio, private val
                 say(line.toString(), 3f)
             }
             Event.Unfaked -> {
+                tickets.close(Achievement.FAKE_WIN)
                 glitch = GLITCH_TIME * 1.6f
                 heat = 1f
                 shake = maxOf(shake, 0.8f)
@@ -1009,6 +1089,11 @@ class Game(private val progress: Progress, private val audio: Audio, private val
     }
 
     private fun say(text: String, life: Float) {
+        // an unread hint keeps the bubble while the round is played, deaths included; other lines are dropped. A win
+        // (a fake one too, which must look like any other) takes it
+        val w = world
+        if (hintReadAt > 0f && screen == Screen.PLAY && w?.state != WorldState.WON && w?.fake == null) return
+        hintReadAt = 0f
         bubbleIsTrap = false
         // an empty line is Mephi saying nothing: no bubble (the layout can't wrap "")
         if (text.isBlank()) { clearBubble(); return }
@@ -1043,8 +1128,11 @@ class Game(private val progress: Progress, private val audio: Audio, private val
         val (cpRound, cpDeaths) = if (sandbox == null) progress.checkpoint(i) else 0 to 0
         round = cpRound.coerceIn(0, level.rounds.lastIndex)
         deaths = if (round > 0) cpDeaths else 0
+        wonTime = if (round > 0) Float.NaN else 0f
+        clearTime = 0
+        clearTarget = 0
         rematchAge = if (round > 0) 0f else 99f
-        hinted = false
+        newHint()
         rareFind = null
         // deaths of a round reached before (checkpoint) count for the level, not toward this session's hint
         roundDeaths = 0
@@ -1096,7 +1184,7 @@ class Game(private val progress: Progress, private val audio: Audio, private val
         round = 0
         deaths = 0
         roundDeaths = 0
-        hinted = false
+        newHint()
         rematchAge = 99f
         endlessMutatorAge = 0f
         endlessBonusLifeAge = 99f
@@ -1125,12 +1213,22 @@ class Game(private val progress: Progress, private val audio: Audio, private val
         hintIfStuck()
     }
 
-    /** Died [HINT_DEATHS] times in this round: on the respawn Mephi can't resist the round's hint (once per round). */
+    /** A new round, level or floor: its hint is still to come, and an old one in the bubble gives way. */
+    private fun newHint() {
+        hinted = false
+        hintReadAt = 0f
+    }
+
+    /**
+     * Died [HINT_DEATHS] times in this round: on the respawn Mephi can't resist the round's hint. Deaths don't stop it
+     * typing; if something else cut it off before it was read, it comes back on the next respawn.
+     */
     private fun hintIfStuck() {
         val hint = stage.hint ?: return
-        if (hinted || roundDeaths < HINT_DEATHS) return
-        hinted = true
-        say(hint.toString(), 3.5f)
+        if (hinted || hintReadAt > 0f || roundDeaths < HINT_DEATHS) return
+        val line = hint.toString()
+        say(line, 3.5f)
+        hintReadAt = line.length / BUBBLE_CPS + HINT_READ
         setMood(Mood.SULK, 1.5f)
     }
 
@@ -1141,7 +1239,8 @@ class Game(private val progress: Progress, private val audio: Audio, private val
         if (!alreadyDead) countDeath()
         particles.clear()
         setMood(Mood.GRIN, 0f)
-        clearBubble()
+        // an unread hint types on through the restart
+        if (hintReadAt == 0f) clearBubble()
         val run = endless
         if (mode == GameMode.ENDLESS && run != null) {
             if (!alreadyDead) run.onDeath()
@@ -1161,8 +1260,12 @@ class Game(private val progress: Progress, private val audio: Audio, private val
 
     /** The bluff card turned over while Bevel is still alive: he didn't fall for it, and Mephi takes it badly. */
     private fun bluffRevealed() {
+        // left the level with the card still in the air: nobody saw it turn over
+        val w = world ?: return
+        if (w.state == WorldState.PLAYING && screen != Screen.PLAY) return
         progress.findCard(Card.BLUFF)
-        if (world?.state != WorldState.PLAYING) return
+        if (w.state != WorldState.DEAD) tickets.close(Achievement.BLUFF)
+        if (w.state != WorldState.PLAYING) return
         setMood(Mood.SULK, 1.4f)
         // a level's own line (a hint, say) wins over the sulking
         if (!(bubbleIsTrap && bubble != null)) say(BLUFF_LINES[rng.nextInt(BLUFF_LINES.size)].toString(), 1.6f)
@@ -1170,9 +1273,10 @@ class Game(private val progress: Progress, private val audio: Audio, private val
 
     /** Through the door, but Mephi deals another hand in the same room: the next round. */
     private fun nextRound() {
+        wonTime += world?.stateTime ?: 0f
         round++
         if (sandbox == null) progress.saveCheckpoint(levelIndex, round, deaths)
-        hinted = false
+        newHint()
         rareFind = null
         roundDeaths = 0
         releaseInput()
@@ -1199,7 +1303,7 @@ class Game(private val progress: Progress, private val audio: Audio, private val
         if (bonus) { endlessBonusLifeAge = 0f; audio.play(Sound.BONUS); pulse(Haptic.WIN) }
         endlessMutatorAge = 0f
         rareFind = null
-        hinted = false
+        newHint()
         round = 0
         roundDeaths = 0
         deaths = 0
@@ -1217,10 +1321,21 @@ class Game(private val progress: Progress, private val audio: Audio, private val
 
     private fun saveEndlessBest(run: EndlessRun) {
         if (run.cleared > progress.endlessBestStreak) progress.endlessBestStreak = run.cleared
+        // first, so an old save's dailyBestDate is read before this run overwrites it
+        if (run.isDaily && run.cleared > 0) days.record(run.dateKey)
         if (run.isDaily && run.cleared > 0 && (progress.dailyBestDate != run.dateKey || run.cleared > progress.dailyBestStreak)) {
             progress.dailyBestDate = run.dateKey
             progress.dailyBestStreak = run.cleared
         }
+    }
+
+    /** Hands the Daily result to the share sheet; only from its game-over screen, and not twice in a row. */
+    fun share() {
+        val run = endless ?: return
+        if (adShowing || screen != Screen.ENDLESS_OVER || !run.isDaily || time - sharedAt < SHARE_COOLDOWN) return
+        sharedAt = time
+        click()
+        sharing.share(DailyShare.text(run.dateKey, run.cleared, endlessNewBest, dayStreak(run.dateKey)))
     }
 
     private fun continueEndless() {
@@ -1253,11 +1368,28 @@ class Game(private val progress: Progress, private val audio: Audio, private val
         go(Screen.TITLE)
     }
 
+    /**
+     * Times the run for the clear screen: the rounds won before plus [attempt] seconds of the current one. Saves nothing,
+     * a fake win uses it too. Full hundredths, as shown: a record is always a visible one.
+     */
+    private fun timeRun(attempt: Float) {
+        val total = wonTime + attempt
+        clearTime = if (total.isNaN()) 0 else (total * 100f).roundToInt().coerceIn(1, MAX_TIME) * 10
+        val best = if (sandbox == null) progress.bestTime(levelIndex) else null
+        clearBestTime = minOf(best ?: clearTime, clearTime)
+        clearTimeGain = if (best == null || clearTime == 0) 0 else (best - clearTime).coerceAtLeast(0)
+        val known = progress.bestDeaths(levelIndex) != null || levelIndex == Levels.all.lastIndex
+        clearTarget = if (sandbox == null && clearTime > 0 && known) MephiTimes.of(levelIndex) else 0
+    }
+
     private fun finishLevel() {
+        timeRun(world?.stateTime ?: Float.NaN)
+        if (sandbox == null && clearTime > 0 && (clearTimeGain > 0 || progress.bestTime(levelIndex) == null)) progress.saveBestTime(levelIndex, clearTime)
         if (sandbox == null) progress.saveCheckpoint(levelIndex, 0, 0)
         val best = progress.bestDeaths(levelIndex)
         clearNewBest = best != null && deaths < best
         if (best == null || deaths < best) progress.saveBest(levelIndex, deaths)
+        tickets.beaten(deaths)
         skippedLevel = false
         clearsSinceAd++
         if (progress.unlocked < levelIndex + 2) progress.unlocked = minOf(Levels.all.size, levelIndex + 2)
@@ -1291,6 +1423,8 @@ class Game(private val progress: Progress, private val audio: Audio, private val
         if (sandbox == null) progress.saveCheckpoint(levelIndex, 0, 0)
         clearsSinceAd = 0
         skippedLevel = true
+        clearTime = 0
+        clearTarget = 0
         lastAdAt = time
         go(Screen.CLEAR)
         clearAt = time
@@ -1396,6 +1530,8 @@ class Game(private val progress: Progress, private val audio: Audio, private val
                 }
                 val first = albumPage * Ui.ALBUM_PAGE
                 when {
+                    p in Ui.albumTickets -> toggleTickets()
+                    tickets.shown -> if (p in Ui.back) toggleTickets() else if (p in Ui.pagePrev) albumPage(-1) else if (p in Ui.pageNext) albumPage(1)
                     p in Ui.back -> go(Screen.TITLE)
                     p in Ui.pagePrev && albumPages() > 1 -> albumTo(albumPage - 1)
                     p in Ui.pageNext && albumPages() > 1 -> albumTo(albumPage + 1)
@@ -1417,6 +1553,7 @@ class Game(private val progress: Progress, private val audio: Audio, private val
                     if (endless?.isDaily == true) startDaily() else startEndless()
                 }
                 p in Ui.endlessTitle -> exitEndlessToTitle()
+                p in shareHit -> share()
             }
         }
     }
@@ -1485,7 +1622,7 @@ class Game(private val progress: Progress, private val audio: Audio, private val
 
     private fun go(s: Screen) {
         click()
-        if (s == Screen.ALBUM) { selectedAlbum = -1; albumPage = 0 }
+        if (s == Screen.ALBUM) { selectedAlbum = -1; albumPage = 0; tickets.shown = false }
         if (s == Screen.TITLE || s == Screen.SELECT) setMood(Mood.GRIN, 0f)
         if (s != Screen.TITLE) titleLockAge = 99f
         if (s == Screen.PAUSE && screen == Screen.PLAY) pausedAt = time
@@ -1498,7 +1635,7 @@ class Game(private val progress: Progress, private val audio: Audio, private val
         when (screen) {
             Screen.TITLE -> return false
             Screen.SELECT, Screen.END -> go(Screen.TITLE)
-            Screen.ALBUM -> if (selectedAlbum >= 0) { selectedAlbum = -1; click() } else go(Screen.TITLE)
+            Screen.ALBUM -> if (selectedAlbum >= 0) { selectedAlbum = -1; click() } else if (tickets.shown) toggleTickets() else go(Screen.TITLE)
             Screen.PLAY -> if (world?.state != WorldState.WON && world?.fake == null) go(Screen.PAUSE)
             Screen.SETTINGS -> go(settingsFrom)
             Screen.INTRO -> finishIntro()
@@ -1520,6 +1657,7 @@ class Game(private val progress: Progress, private val audio: Audio, private val
 
     companion object {
         const val CARD_LIFE = 2.2f
+        const val SHARE_COOLDOWN = 1.5f
         /** Seconds the card takes to glide to another slot when a later trap goes off under it. */
         const val CARD_GLIDE = 0.3f
         /** Most chunks a crumbling floor ([Event.Crumble]) throws, however big it is. */
@@ -1554,8 +1692,14 @@ class Game(private val progress: Progress, private val audio: Audio, private val
         const val RESPAWN = 0.7f
         /** Deaths in one round before Mephi gives its [Level.hint], on the next respawn. */
         const val HINT_DEATHS = 2
+        /** Letters per second the speech bubble types. */
+        const val BUBBLE_CPS = 30f
+        /** Seconds a fully typed hint stays safe from other lines, to be read. */
+        const val HINT_READ = 1.5f
         /** Seconds before a tap anywhere leaves the clear screen. */
         const val CLEAR_ANYWHERE = 0.5f
+        /** Longest run time shown, in hundredths: 99:59.99. */
+        const val MAX_TIME = 599_999
 
         val TAUNTS = listOf(
             T("Segmentation fault. Yours.", "Segmentation Fault. Deiner."),

@@ -8,7 +8,10 @@ import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityManager
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityNodeProvider
+import com.robinrehbein.beveldevil.game.Achievement
 import com.robinrehbein.beveldevil.game.Card
+import com.robinrehbein.beveldevil.game.DailyShare
+import com.robinrehbein.beveldevil.game.EndlessRun
 import com.robinrehbein.beveldevil.game.Game
 import com.robinrehbein.beveldevil.game.GameMode
 import com.robinrehbein.beveldevil.game.Hit
@@ -16,6 +19,7 @@ import com.robinrehbein.beveldevil.game.Intro
 import com.robinrehbein.beveldevil.game.Levels
 import com.robinrehbein.beveldevil.game.Screen
 import com.robinrehbein.beveldevil.game.T
+import com.robinrehbein.beveldevil.game.Tickets
 import com.robinrehbein.beveldevil.game.Txt
 import com.robinrehbein.beveldevil.game.Ui
 import com.robinrehbein.beveldevil.game.Worlds
@@ -37,7 +41,8 @@ internal data class A11yNode(
     val boundsPx: Rect,
     val selected: Boolean = false,
     val enabled: Boolean = true,
-    val action: NodeAction,
+    /** What a click does; null for plain text. */
+    val action: NodeAction?,
 )
 
 /** Zero-dependency framework [AccessibilityNodeProvider] exposing virtual buttons for TalkBack over [GameView]. */
@@ -54,6 +59,7 @@ internal class GameA11y(
     private var lastKey = 0L
     private var lastScreen: Screen? = null
     private var lastZoom = false
+    private var announced: Achievement? = null
     private val loc = IntArray(2)
 
     private fun vid(s: Screen, slot: Int) = (s.ordinal shl 8) or slot
@@ -80,6 +86,8 @@ internal class GameA11y(
         mix(game.selWorld.number)
         mix(game.selPage)
         mix(game.albumPage)
+        mix(if (game.tickets.shown) game.tickets.page + 1 else 0)
+        mix(game.tickets.toastOn(game.screen)?.ordinal ?: -1)
         mix(if (game.fakeShown) 1 else 0)
         mix(if (game.endAge >= Intro.endDuration) 1 else 0)
         mix(if (game.worldAge > 0.4f) 1 else 0)
@@ -125,11 +133,30 @@ internal class GameA11y(
         if (!changed) 0 else if (reset) 2 else 1
     }
 
+    /** The run on the clear screen or the final card: its time and the best. */
+    private fun spokenRun(): String {
+        val best = if (game.clearTimeGain > 0) Txt.newBestTime.toString() else "${Txt.bestTime} ${Txt.spokenTime(game.clearBestTime)}"
+        return "${Txt.time} ${Txt.spokenTime(game.clearTime)}. $best."
+    }
+
+    /** Mephi's time and how the run did against it. */
+    private fun spokenTarget(): String {
+        val verdict = when {
+            game.clearTargetBeaten -> Txt.mephiBeaten.toString()
+            game.clearTime == game.clearTarget -> Txt.mephiTie.toString().removeSuffix(".")
+            else -> "+${Txt.spokenTime(game.clearTime - game.clearTarget)}"
+        }
+        return "${Txt.mephiTime} ${Txt.spokenTime(game.clearTarget)}, $verdict."
+    }
+
     internal fun nodes(): List<A11yNode> = synchronized(lock) {
         val s = game.screen
         val out = ArrayList<A11yNode>()
         fun addStage(slot: Int, h: Hit, label: String, selected: Boolean = false, enabled: Boolean = true, action: NodeAction = stageAction(h)) {
             out += A11yNode(vid(s, slot), label, stageRect(h, s), selected = selected, enabled = enabled, action = action)
+        }
+        game.tickets.toastOn(s)?.let {
+            out += A11yNode(vid(s, TOAST_SLOT), "${Tickets.TOAST}: ${it.title}", stageRect(Tickets.toastBox, s), action = null)
         }
         when (s) {
             Screen.TITLE -> {
@@ -137,7 +164,9 @@ internal class GameA11y(
                 addStage(1, Ui.titlePlay, Txt.play.toString())
                 addStage(2, Ui.titleAlbum, Txt.album.toString())
                 addStage(3, Ui.titleEndless, Txt.endless.toString() + if (game.endlessUnlocked) "" else locked, enabled = game.endlessUnlocked)
-                addStage(4, Ui.titleDaily, Txt.daily.toString() + if (game.endlessUnlocked) "" else locked, enabled = game.endlessUnlocked)
+                val days = game.dayStreak(EndlessRun.dailyDateKey())
+                val daysLabel = if (game.endlessUnlocked && days > 0) ", ${DailyShare.dayLine(days)}" else ""
+                addStage(4, Ui.titleDaily, Txt.daily.toString() + daysLabel + if (game.endlessUnlocked) "" else locked, enabled = game.endlessUnlocked)
                 addStage(5, Ui.titleStory, Txt.story.toString())
                 addStage(6, Ui.gear, Txt.settings.toString())
                 addStage(7, Ui.sound, (if (game.soundOn) Txt.soundOn else Txt.soundOff).toString())
@@ -160,7 +189,7 @@ internal class GameA11y(
                 for (slot in 0 until Ui.PAGE) {
                     val idx = game.selLevel(slot)
                     if (idx < 0) continue
-                    val label = "${Worlds.label(idx)} ${Levels.all[idx].name}"
+                    val label = "${Worlds.label(idx)} ${Levels.all[idx].name}" + if (idx < game.unlocked() && game.mephiBeaten(idx)) ", ${Txt.mephiTime} ${Txt.mephiBeaten}" else ""
                     addStage(20 + slot, Ui.levelTile(slot), label, enabled = idx < game.unlocked())
                 }
             }
@@ -175,8 +204,24 @@ internal class GameA11y(
                         addStage(130, Ui.albumCardPrev, T("Previous card", "Vorherige Karte").toString())
                         addStage(131, Ui.albumCardNext, T("Next card", "Nächste Karte").toString())
                     }
+                } else if (game.tickets.shown) {
+                    val tickets = game.tickets
+                    addStage(1, Ui.back, T("Back", "Zurück").toString())
+                    addStage(4, Ui.albumTickets, Tickets.CARDS.toString())
+                    addStage(2, Ui.pagePrev, T("Previous page", "Vorherige Seite").toString(), enabled = tickets.page > 0)
+                    addStage(3, Ui.pageNext, T("Next page", "Nächste Seite").toString(), enabled = tickets.page < tickets.pages - 1)
+                    for (a in Achievement.entries) if (a.ordinal / Tickets.PAGE == tickets.page) {
+                        val state = when {
+                            tickets.isClosed(a) -> Tickets.CLOSED.toString()
+                            a.goal > 1 -> "${Tickets.OPEN}, ${tickets.count(a)} ${T("of", "von")} ${a.goal}"
+                            else -> Tickets.OPEN.toString()
+                        }
+                        val h = Tickets.row(a.ordinal)
+                        out += A11yNode(vid(s, 140 + a.ordinal), "${tickets.title(a)}: ${tickets.how(a)} $state", stageRect(h, s), action = null)
+                    }
                 } else {
                     addStage(1, Ui.back, T("Back", "Zurück").toString())
+                    addStage(4, Ui.albumTickets, Tickets.TITLE.toString())
                     val pages = game.albumPages()
                     if (pages > 1) {
                         addStage(2, Ui.pagePrev, T("Previous page", "Vorherige Seite").toString(), enabled = game.albumPage > 0)
@@ -192,6 +237,12 @@ internal class GameA11y(
             Screen.PAUSE -> {
                 val resumeHit = if (game.pauseSwapped) Ui.pauseLevels else Ui.pauseResume
                 val exitHit = if (game.pauseSwapped) Ui.pauseResume else Ui.pauseLevels
+                val target = game.pauseTarget
+                if (target > 0) {
+                    val best = if (game.pauseBest > 0) "${Txt.bestTime} ${Txt.spokenTime(game.pauseBest)}. " else ""
+                    val beaten = if (game.mephiBeaten(game.levelIndex)) ", ${Txt.mephiBeaten}" else ""
+                    out += A11yNode(vid(s, 6), "$best${Txt.mephiTime} ${Txt.spokenTime(target)}$beaten.", stageRect(Hit(28, 39, 200, 10), s), action = null)
+                }
                 addStage(1, resumeHit, Txt.resume.toString())
                 addStage(2, Ui.pauseRestart, Txt.restart.toString())
                 addStage(3, exitHit, (if (game.mode == GameMode.ENDLESS) Txt.toTitle else Txt.levels).toString())
@@ -205,11 +256,21 @@ internal class GameA11y(
                     addStage(5, Ui.pauseSkip, skipLabel.toString(), enabled = game.skipReady)
                 }
             }
-            Screen.CLEAR -> addStage(1, Ui.clearNext, Txt.next.toString())
+            Screen.CLEAR -> {
+                if (game.clearTime > 0) {
+                    out += A11yNode(vid(s, 2), "${Txt.cleared} ${spokenRun()}", stageRect(Hit(28, 12, 200, 38), s), action = null)
+                    if (game.clearTarget > 0) out += A11yNode(vid(s, 3), spokenTarget(), stageRect(Hit(28, 97, 200, 12), s), action = null)
+                }
+                addStage(1, Ui.clearNext, Txt.next.toString())
+            }
             Screen.END -> {
                 if (game.endAge < Intro.endDuration) {
                     out += A11yNode(vid(s, 1), Txt.tapContinue.toString(), Rect(0, 0, layout.w, layout.h), action = stageAction(Hit(0, 0, Ui.W, Ui.H)))
                 } else {
+                    if (game.clearTime > 0) {
+                        out += A11yNode(vid(s, 3), "${Txt.endTitle} ${spokenRun()}", stageRect(Hit(28, 12, 80, 58), s), action = null)
+                        if (game.clearTarget > 0) out += A11yNode(vid(s, 4), spokenTarget(), stageRect(Hit(148, 48, 80, 22), s), action = null)
+                    }
                     addStage(2, Ui.endTitle, Txt.toTitle.toString())
                 }
             }
@@ -224,6 +285,11 @@ internal class GameA11y(
                 }
                 addStage(2, Ui.endlessAgain, Txt.again.toString())
                 addStage(3, Ui.endlessTitle, Txt.toTitle.toString())
+                val run = game.endless
+                if (run?.isDaily == true) {
+                    val days = game.dayStreak(run.dateKey)
+                    addStage(4, game.shareHit, Txt.share.toString() + if (days > 0) ", ${DailyShare.dayLine(days)}" else "")
+                }
             }
             Screen.SETTINGS -> {
                 addStage(1, Ui.back, T("Back", "Zurück").toString())
@@ -286,17 +352,17 @@ internal class GameA11y(
         info.setParent(view)
         info.setSource(view, virtualViewId)
         info.packageName = view.context.packageName
-        info.className = "android.widget.Button"
+        info.className = if (n.action != null) "android.widget.Button" else "android.widget.TextView"
         info.contentDescription = n.label
         info.text = n.label
-        info.isClickable = n.enabled
+        info.isClickable = n.enabled && n.action != null
         info.isEnabled = n.enabled
         info.isSelected = n.selected
         info.isVisibleToUser = true
         info.setBoundsInParent(n.boundsPx)
         view.getLocationOnScreen(loc)
         info.setBoundsInScreen(Rect(n.boundsPx.left + loc[0], n.boundsPx.top + loc[1], n.boundsPx.right + loc[0], n.boundsPx.bottom + loc[1]))
-        if (n.enabled) info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_CLICK)
+        if (info.isClickable) info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_CLICK)
         if (focusedId == virtualViewId) {
             info.isAccessibilityFocused = true
             info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_CLEAR_ACCESSIBILITY_FOCUS)
@@ -316,7 +382,8 @@ internal class GameA11y(
         val node = nodes().firstOrNull { it.id == virtualViewId } ?: return false
         return when (action) {
             AccessibilityNodeInfo.ACTION_CLICK -> {
-                if (!node.enabled) return false
+                val clicked = node.action
+                if (!node.enabled || clicked == null) return false
                 val clickedLabel = node.label
                 val beforeScreen: Screen
                 val beforeZoom: Boolean
@@ -324,7 +391,7 @@ internal class GameA11y(
                     beforeScreen = game.screen
                     beforeZoom = beforeScreen == Screen.ALBUM && game.albumSelection >= 0
                 }
-                onAction(node.action)
+                onAction(clicked)
                 val afterScreen: Screen
                 val afterZoom: Boolean
                 synchronized(lock) {
@@ -385,8 +452,14 @@ internal class GameA11y(
             if (focusedId != INVALID_ID && live.none { it.id == focusedId }) focusedId = INVALID_ID
             if (hoveredId != INVALID_ID && live.none { it.id == hoveredId }) hoveredId = INVALID_ID
         }
+        // the toast is gone again before anyone could explore to it, so it is also spoken
+        val toast = synchronized(lock) { game.tickets.toastOn(game.screen) }
+        val speak = toast != null && toast != announced
+        announced = toast
         if (am?.isEnabled == true) {
             view.sendAccessibilityEvent(AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED)
+            @Suppress("DEPRECATION")
+            if (speak) view.announceForAccessibility("${Tickets.TOAST}: ${toast?.title}")
         }
     }
 
@@ -405,5 +478,6 @@ internal class GameA11y(
 
     private companion object {
         const val INVALID_ID = -1
+        const val TOAST_SLOT = 250
     }
 }

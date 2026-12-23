@@ -21,7 +21,7 @@ object World1Part2B {
         Level(
             name = T("Night Shift", "Nachtschicht"),
             intro = T("Management is saving money now. On everything.", "Die Hausverwaltung spart neuerdings. An allem."),
-            hint = T("Jump the first cut early, keep moving off the landing, and stay off the far roof terrace. The door sits up on the left.", "Spring früh über den ersten Schnitt, bleib auf der Landung nicht stehen, und betritt ganz hinten die Dachterrasse nicht. Die Tür steht oben links."),
+            hint = T("Jump the first hole and run on at once. Up top, don't go all the way right: the door is up on the left.", "Spring über das erste Loch und lauf gleich weiter. Oben nicht ganz nach rechts: Die Tür ist links oben."),
             traps = listOf(
                 trap(PastX(4f), Play(Card.CRUMBLE), Fall('a'), Move('c', 0f, 6f, 14f), Say(T("Budget cut: floor, tiles 7 to 9.", "Kürzung: Boden, Kacheln 7 bis 9."))),
                 trap(Landed(10f, 13f), Fall('b'), Say(T("Landing fee: cancelled.", "Landegebühr: gestrichen.")), delay = 0.5f),
@@ -32,7 +32,7 @@ object World1Part2B {
             rematch = listOf(
                 Round(
                     T("Rematch. The cuts have been restructured.", "Revanche. Die K\u00fcrzungen wurden umstrukturiert."),
-                    hint = T("Don't hop on the ground floor this time: walk until the upper slab drops in front of you, then jump it. Keep moving upstairs.", "Hüpf diesmal unten nicht: Geh weiter, bis die obere Platte vor dir fällt, dann spring drüber. Oben nicht stehen bleiben."),
+                    hint = T("Don't hop at the start. Walk until a slab drops in front of you, then jump it. Keep moving upstairs.", "Hüpf am Anfang nicht. Geh, bis eine Platte vor dir fällt, dann spring drüber. Oben in Bewegung bleiben."),
                     traps = listOf(
                         trap(Airborne(3f, 8.5f), Fall('a'), Fall('b'), Say(T("Hopping is a cost center. Cut.", "H\u00fcpfen ist eine Kostenstelle. Gestrichen."))),
                         trap(Zone(9.0f, 12f, 10.0f, 15.5f), Move('k', 0f, 5f, 20f), Say(T("Cuts go where you are going.", "Gek\u00fcrzt wird dort, wo du hinwillst."))),
@@ -68,7 +68,7 @@ object World1Part2B {
             rematch = listOf(
                 Round(
                     T("Rematch. The clock runs backwards now.", "Revanche. Die Uhr läuft jetzt rückwärts."),
-                    hint = T("First saw from the front, second from behind. Downstairs your keys flip and a fast saw rushes from the right until midnight.", "Die erste Säge kommt von vorn, die zweite von hinten. Unten drehen sich die Tasten und eine schnelle Säge rast von rechts, bis Mitternacht schlägt."),
+                    hint = T("Hop one saw from the front, then one from behind. Downstairs the keys swap and a third gives chase.", "Erst kommt eine Säge von vorn, dann eine von hinten. Unten tauschen die Tasten, und die dritte jagt dich."),
                     traps = listOf(
                         trap(PastX(5f), Saw(33f, 7.4f, -10f, 0f, 0.62f), Say(T("Ding. Time zone: behind you.", "Ding. Zeitzone: hinter dir."))),
                         trap(Landed(14f, 25f), Saw(8f, 7.4f, 17f, 0f, 0.62f), Say(T("The cuckoo came out the back.", "Der Kuckuck kam hinten raus."))),
@@ -92,7 +92,7 @@ object World1Part2B {
         Level(
             name = T("Waiting Room", "Wartezimmer"),
             intro = T("Have a seat for a second. I'll fetch the door.", "Setz dich kurz. Ich hole die Tür."),
-            hint = T("Jump the two floor gaps, step on the pad and leap straight up through the hatch. Wait for each falling slab before you pass.", "Spring über die beiden Bodenlücken, tritt auf den Schalter und hüpf direkt durch die Luke nach oben. Warte vor jeder fallenden Platte, bevor du vorbeigehst."),
+            hint = T("From the pad, jump through the hatch and out to the right. Let both slabs fall, then run for the door.", "Spring vom Schalter durch die Luke und oben nach rechts. Lass beide Platten fallen, dann renn zur Tür."),
             start = listOf(Circuit('w'), Pad('1', at = 26 to 12, circuits = "w", mode = PadMode.HOLD)),
             traps = listOf(
                 trap(PastX(7.6f), Fall('a'), Say(T("Please mind the gap. I dug it myself.", "Bitte Abstand halten. Ich habe ihn selbst gegraben."))),
@@ -118,7 +118,7 @@ object World1Part2B {
         Level(
             name = T("Disco Night", "Discoabend"),
             intro = T("Disco tonight. You're not invited.", "Heute Abend ist Disco. Du hast keine Einladung."),
-            hint = T("The first stones vanish for good; the wide ones blink. Keep hopping across and back upstairs before the spiked ceiling catches you.", "Die schmalen Steine sind dauerhaft weg, die breiten blinken. Hüpf ohne Pause hinüber und oben zurück, bevor dich die Stacheldecke einholt."),
+            hint = T("Only the wide stones come back. Hop across without a break, then back upstairs ahead of the ceiling.", "Nur die breiten Steine kommen wieder. Hüpf ohne Pause hinüber und oben zurück, bevor die Decke da ist."),
             legend = mapOf('C' to Glyph(spike = true, dir = Dir.DOWN)),
             traps = listOf(
                 trap(PastX(3.5f), Blink('p', on = 0.05f, off = 60f), Blink('q', on = 0.05f, off = 60f), Blink('r', on = 0.05f, off = 60f), Blink('s', on = 0.05f, off = 60f),
@@ -152,7 +152,7 @@ object World1Part2B {
         Level(
             name = T("Foundation", "Fundament"),
             intro = T("Concrete. Two inches. Fully inspected.", "Beton. Fünf Zentimeter. Alles geprüft."),
-            hint = T("Jump the sinking strip and the spikes ahead, step onto the far bank to pour the stairs, then dodge the last bucket and climb quickly.", "Spring über den sinkenden Streifen und die Stacheln davor, tritt hinten aufs Ufer, um die Treppe zu gießen, weich dem letzten Eimer aus und klettere schnell hoch."),
+            hint = T("The slab at the far end pours the stairs. Let them land, then climb fast, before the last bucket arrives.", "Die Platte ganz hinten gießt dir die Treppe. Lass sie landen, dann schnell hoch, bevor der letzte Eimer kommt."),
             legend = mapOf('A' to Glyph(spike = true, hidden = true), 'B' to Glyph(spike = true, hidden = true)),
             traps = listOf(
                 trap(PastX(8.0f), Move('f', 0f, 4f, 12f), Say(T("Floor strip 9 to 11: collected for recycling.", "Bodenstreifen 9 bis 11: wird recycelt."))),
@@ -167,7 +167,7 @@ object World1Part2B {
             rematch = listOf(
                 Round(
                     T("Rematch. The concrete needs to cure.", "Revanche. Der Beton muss abbinden."),
-                    hint = T("Walk, don't hop, across the ground floor this time. On the far bank, stop short of the corner and wait for the stairs to set.", "Geh unten diesmal, ohne zu hüpfen. Auf dem Ufer hinten bleib vor der Ecke stehen und warte, bis die Treppe gegossen ist."),
+                    hint = T("Walk, don't hop, across the floor. On the far bank, stop before the corner and wait for the stairs.", "Geh unten, ohne zu hüpfen. Bleib hinten auf dem Ufer vor der Ecke stehen und warte auf die Treppe."),
                     traps = listOf(
                         trap(Airborne(6.8f, 12.4f), Move('g', 0f, 4f, 14f), Say(T("Landing gear: removed. Nobody hops on my site.", "Fahrwerk: ausgebaut. Auf meiner Baustelle wird nicht gehüpft."))),
                         trap(Touch('f'), Move('f', 0f, 4f, 12f), Say(T("Walk, don't hop. The strip is still on its break.", "Gehen, nicht hüpfen. Der Streifen hat noch Pause.")), delay = 0.5f),
@@ -201,7 +201,7 @@ object World1Part2B {
         Level(
             name = T("Airlock", "Schleuse"),
             intro = T("Cycle time: a few seconds. Survivors: variable.", "Zykluszeit: wenige Sekunden. Überlebende: variabel."),
-            hint = T("Cross the first beam when dark and dash straight to the pad. After the rewind, wait for the scanner flash to fade before dropping down for the last beam.", "Lauf bei Dunkelheit durch den ersten Strahl direkt zum Schalter. Nach dem Zurückspulen warte den kurzen Scan-Blitz ab, dann lass dich fallen und pass den letzten Strahl ab."),
+            hint = T("Once the first beam is dark, dash to the pad. After the rewind, stand still for one flash, then go on.", "Ist der erste Strahl dunkel, renn zum Schalter. Nach dem Zurückspulen: stehen bleiben, bis es geblitzt hat."),
             start = listOf(Circuit('w'), Pad('1', at = 22 to 7, circuits = "w", mode = PadMode.OFF)),
             traps = listOf(
                 trap(PastX(6f), Laser('A', 12 to 1, 12 to 7, on = 0.9f, off = 1.5f, delay = 0.2f), Say(T("Outer door: pulsing. Please wait for the green.", "Außentür: pulsiert. Bitte auf Grün warten."))),
@@ -223,7 +223,7 @@ object World1Part2B {
         Level(
             name = T("Carpentry", "Zimmerei"),
             intro = T("Everything here is still handmade.", "Hier ist noch alles Handarbeit."),
-            hint = T("Slip under the first saw, hop the log without dawdling, and drop to the middle floor. Jump the saw there, drop off the left end, and time the two blades below.", "Schlüpf unter der ersten Säge durch, hüpf zügig über den Klotz und fall ins Mittelgeschoss. Spring dort über das Blatt, lass dich links fallen und pass unten die zwei Sägen ab."),
+            hint = T("Pass the bobbing saws when they are up. Once you hop the log, don't stop: another one is behind you.", "Lauf unter den Sägen durch, wenn sie oben sind. Nach dem Klotz nicht anhalten: Hinter dir rollt eine."),
             legend = mapOf('b' to Glyph(spike = false, hidden = true, bonk = true)),
             traps = listOf(
                 trap(PastX(3.5f), PathSaw(6f, 8f to 4.4f, 8f to 0.7f, delay = 0.5f), Say(T("Measure twice. Cut once. Mind the first cut.", "Zweimal messen. Einmal sägen. Vorsicht beim ersten Schnitt."))),
@@ -247,7 +247,7 @@ object World1Part2B {
         Level(
             name = T("Merge Conflict", "Merge-Konflikt"),
             intro = T("<<<<<<< HEAD  Commit message: 'minor changes'.", "<<<<<<< HEAD  Commit-Nachricht: 'kleine Änderungen'."),
-            hint = T("Jump the first gap ahead of the wall, let the upper block drop and hop it, climb the stairs quickly, and leap over the branch coming down the top floor.", "Spring vor der Wand über das erste Loch, lass den Block von oben fallen und hüpf drüber, nimm schnell die Treppe und spring oben über den entgegenkommenden Branch."),
+            hint = T("Stay ahead of the wall. Let the falling block land, then hop it. Upstairs, jump the one sliding at you.", "Bleib vor der Wand. Lass den Block landen, dann spring drüber. Oben spring über den, der dir entgegenkommt."),
             legend = mapOf('C' to Glyph(spike = true, dir = Dir.DOWN)),
             traps = listOf(
                 trap(PastX(6f), Fall('a'), Say(T("Conflict in floor.txt. Resolving by deleting.", "Konflikt in boden.txt. Wird durch Löschen gelöst."))),
@@ -259,7 +259,7 @@ object World1Part2B {
             rematch = listOf(
                 Round(
                     T("Rematch. Rebased onto your mistakes.", "Revanche. Auf deine Fehler rebased."),
-                    hint = T("Step off the rising lift as soon as you reach the top floor, before the ceiling spikes. Upstairs, two branches come at you now.", "Steig vom Aufzug ab, sobald du oben ankommst, bevor du in die Deckenstacheln fährst. Auf dem Dach kommen dir diesmal zwei Branches entgegen."),
+                    hint = T("Jump off the lift at the top floor: it carries on into the spikes. Up there, two blocks come at you.", "Spring im Obergeschoss vom Aufzug: Er fährt weiter in die Stacheln. Oben kommen dir zwei Blöcke entgegen."),
                     traps = listOf(
                         trap(PastX(6f), Fall('a'), Say(T("Conflict in floor.txt. Again. Merging it away.", "Konflikt in boden.txt. Schon wieder. Wegmergen."))),
                         trap(PastX(7.5f), Play(Card.GRAND_FINALE), Chase('h', 6f, left = 0f, right = 26f), Say(T("Every branch at once. Squash everything.", "Alle Branches auf einmal. Alles zusammendrücken."))),

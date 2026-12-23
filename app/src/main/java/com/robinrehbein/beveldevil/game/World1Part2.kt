@@ -90,7 +90,7 @@ object World1Part2 {
         Level(
             name = T("42", "42"),
             intro = T("The answer to everything. I forgot the question.", "Die Antwort auf alles. Die Frage habe ich vergessen."),
-            hint = T("Ones become zeroes and zeroes become ones. Keep walking.", "Einsen werden zu Nullen und Nullen zu Einsen. Geh einfach weiter."),
+            hint = T("Ones become zeroes and zeroes become ones: jump the new gaps, not the old ones. And keep moving.", "Aus Einsen werden Nullen und umgekehrt: Spring über die neuen Löcher, nicht die alten. Und bleib in Bewegung."),
             traps = listOf(
                 trap(PastX(4.5f), Shake(0.5f)),
                 trap(PastX(4.5f), Play(Card.CRUMBLE), Hide('b'), Hide('d'), Hide('f'), Say(T("Bit flip! Cosmic ray. Not my fault.", "Bit gekippt! Kosmische Strahlung. Nicht meine Schuld.")), delay = 0.3f),
@@ -125,7 +125,7 @@ object World1Part2 {
             rematch = listOf(
                 Round(
                     T("Rematch. Evening class: the horse is hot now.", "Revanche. Abendkurs: Das Pferd ist jetzt heiß."),
-                    hint = T("Let the saw pass before you mount. The jump rope is a motion sensor now: wait until the beam is dark. Mind the gap in the balcony.", "Lass die Säge vorbei, bevor du aufsteigst. Das Seil ist jetzt ein Bewegungsmelder: Warte, bis der Strahl dunkel ist. Achtung, Lücke im Balkon."),
+                    hint = T("Let the saw pass before you mount. The rope is a beam now: go when it's dark. The balcony has a gap.", "Erst die Säge vorbeilassen, dann aufs Pferd. Beim Strahl auf Dunkel warten. Und der Balkon hat eine Lücke."),
                     traps = listOf(
                         trap(PastX(3.2f), Play(Card.DEVIL_SAW), PathSaw(5.5f, 5f to 11.9f, 11f to 11.9f, 11f to 14.4f, 5f to 14.4f, loop = true), Say(T("Evening class. Same horse, sharper lap.", "Abendkurs. Gleiches Pferd, schärfere Runde."))),
                         trap(PastX(12f), Laser('A', 17 to 10, 17 to 14, on = 0.9f, off = 1.6f, delay = 0.2f), Say(T("Motion sensor installed. Please do not exercise.", "Bewegungsmelder installiert. Bitte nicht bewegen."))),
@@ -205,7 +205,7 @@ object World1Part2 {
         Level(
             name = T("Meadow", "Wiesengrund"),
             intro = T("Sunny day. Birds singing. Nothing with teeth.", "Sonniger Tag. Vögel zwitschern. Nichts mit Zähnen."),
-            hint = T("The river is for mowers. Take the stairs, and keep moving on the upper meadow.", "Der Fluss gehört den Mähern. Nimm die Treppe, und bleib oben in Bewegung."),
+            hint = T("The river is for mowers: take the stairs. Wait for each swing to pass, but not on the short middle piece.", "Der Fluss gehört den Mähern: Nimm die Treppe. Lass jede Schaukel vorbei, aber nicht auf dem kurzen Mittelstück."),
             traps = listOf(
                 trap(Zone(19f, 13.5f, 24.9f, 15.5f), PathSaw(7f, 20f to 17.4f, 20f to 12.6f), PathSaw(7f, 12f to 17.4f, 12f to 12.6f, delay = 0.5f),
                     Say(T("Sunbathers, please leave the water. The mowers are in.", "Sonnenanbeter bitte das Wasser verlassen. Die Mäher sind drin."))),

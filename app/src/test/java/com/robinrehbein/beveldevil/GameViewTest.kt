@@ -7,14 +7,20 @@ import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityNodeProvider
+import com.robinrehbein.beveldevil.game.Achievement
 import com.robinrehbein.beveldevil.game.Audio
 import com.robinrehbein.beveldevil.game.Card
 import com.robinrehbein.beveldevil.game.Game
 import com.robinrehbein.beveldevil.game.Intro
+import com.robinrehbein.beveldevil.game.Lang
+import com.robinrehbein.beveldevil.game.WorldState
+import com.robinrehbein.beveldevil.game.Progress
+import com.robinrehbein.beveldevil.game.MephiTimes
 import com.robinrehbein.beveldevil.game.Levels
 import com.robinrehbein.beveldevil.game.SAVE_VERSION
 import com.robinrehbein.beveldevil.game.Screen
 import com.robinrehbein.beveldevil.game.Sound
+import com.robinrehbein.beveldevil.game.Tickets
 import com.robinrehbein.beveldevil.game.Txt
 import com.robinrehbein.beveldevil.game.Ui
 import com.robinrehbein.beveldevil.render.Layout
@@ -110,6 +116,114 @@ class GameViewTest {
         assertFalse(game.input.right)
         evRight.recycle()
         evNeutral.recycle()
+    }
+
+    private fun GameView.press(code: Int) {
+        onKeyDown(code, KeyEvent(KeyEvent.ACTION_DOWN, code))
+        onKeyUp(code, KeyEvent(KeyEvent.ACTION_UP, code))
+    }
+
+    @Test
+    fun keyboardAndGamepadReachTheTickets() {
+        val (game, view) = makeView()
+        for (open in listOf(KeyEvent.KEYCODE_BUTTON_Y, KeyEvent.KEYCODE_S)) {
+            view.press(open)
+            assertEquals(Screen.ALBUM, game.screen)
+            assertFalse(game.tickets.shown)
+            view.press(open)
+            assertTrue(game.tickets.shown)
+            view.press(KeyEvent.KEYCODE_DPAD_RIGHT)
+            assertEquals(1, game.tickets.page)
+            view.press(KeyEvent.KEYCODE_DPAD_LEFT)
+            assertEquals(0, game.tickets.page)
+            view.press(KeyEvent.KEYCODE_BUTTON_L1)
+            assertFalse(game.tickets.shown)
+            view.press(KeyEvent.KEYCODE_BUTTON_R1)
+            assertTrue(game.tickets.shown)
+            view.press(KeyEvent.KEYCODE_BUTTON_B)
+            assertEquals(Screen.ALBUM, game.screen)
+            assertFalse(game.tickets.shown)
+            view.press(KeyEvent.KEYCODE_ESCAPE)
+            assertEquals(Screen.TITLE, game.screen)
+        }
+        view.press(KeyEvent.KEYCODE_BUTTON_A)
+        view.press(KeyEvent.KEYCODE_BUTTON_Y)
+        assertEquals("from the level select too", Screen.ALBUM, game.screen)
+    }
+
+    @Test
+    fun touchTogglesSwipesAndLeavesTheTickets() {
+        val (game, view) = makeView()
+        val layout = Layout().apply { update(1920, 1080, RuntimeEnvironment.getApplication().resources.displayMetrics.density) }
+        fun swipe(x0: Float, y0: Float, x1: Float) {
+            fun send(action: Int, x: Float) = MotionEvent.obtain(0L, 0L, action, (x + layout.sx) * layout.sc, (y0 + layout.sy) * layout.sc, 0).let { view.onTouchEvent(it); it.recycle() }
+            send(MotionEvent.ACTION_DOWN, x0); send(MotionEvent.ACTION_UP, x1)
+        }
+        game.albumKey()
+        swipe(Ui.albumTickets.x + 20f, Ui.albumTickets.y + 5f, Ui.albumTickets.x + 20f)
+        assertTrue(game.tickets.shown)
+        swipe(160f, 70f, 90f)
+        assertEquals(1, game.tickets.page)
+        swipe(90f, 70f, 160f)
+        assertEquals(0, game.tickets.page)
+        assertTrue(view.back())
+        assertFalse(game.tickets.shown)
+        assertEquals(Screen.ALBUM, game.screen)
+    }
+
+    @Test
+    fun talkBackReadsTheTicketsAndTheToast() {
+        val (game, view) = makeView()
+        val provider = view.accessibilityNodeProvider!!
+        fun click(label: String) = provider.performAction(findNodeByLabel(view, label)!!, AccessibilityNodeInfo.ACTION_CLICK, null)
+        assertTrue(click(Txt.album.toString()))
+        assertTrue(click(Tickets.TITLE.toString()))
+        assertTrue(game.tickets.shown)
+        val seen = ArrayList<String>()
+        for (page in 0 until game.tickets.pages) {
+            val rows = view.a11y.nodes().filter { it.action == null }
+            assertEquals(minOf(Tickets.PAGE, Achievement.entries.size - page * Tickets.PAGE), rows.size)
+            seen += rows.map { it.label }
+            val info = provider.createAccessibilityNodeInfo(rows[0].id)!!
+            assertFalse("read out, not a button", info.isClickable)
+            assertTrue(info.isEnabled)
+            assertFalse(provider.performAction(rows[0].id, AccessibilityNodeInfo.ACTION_CLICK, null))
+            assertTrue(provider.performAction(rows[0].id, AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null))
+            val key = view.a11y.stateKey()
+            if (page < game.tickets.pages - 1) {
+                game.albumPage(1)
+                assertNotEquals(key, view.a11y.stateKey())
+            }
+        }
+        val deaths = seen[Achievement.DEATHS_100.ordinal]
+        assertTrue(deaths, Achievement.DEATHS_100.title.toString() in deaths && "57" in deaths && "100" in deaths)
+        assertTrue(Tickets.CLOSED.toString() in seen[Achievement.FIRST_DEATH.ordinal])
+        assertTrue("no spoilers", seen.none { Achievement.FAKE_WIN.title.toString() in it || Achievement.FAKE_WIN.how.toString() in it })
+        assertTrue(click(Tickets.CARDS.toString()))
+        assertFalse(game.tickets.shown)
+
+        game.back()
+        val quiet = view.a11y.stateKey()
+        game.tickets.close(Achievement.IDLE)
+        repeat(120) { game.update(1f / 120f) }
+        assertNotEquals(quiet, view.a11y.stateKey())
+        val toast = view.a11y.nodes().single { it.action == null }
+        assertEquals("${Tickets.TOAST}: ${Achievement.IDLE.title}", toast.label)
+    }
+
+    @Test
+    fun closedTicketsSurviveARelaunch() {
+        val app = RuntimeEnvironment.getApplication()
+        app.getSharedPreferences("progress", Context.MODE_PRIVATE).edit().clear().commit()
+        val first = PrefsProgress(app).apply { introSeen = true }
+        assertTrue(Achievement.entries.none { first.achieved(it) })
+        Game(first, silent).tickets.close(Achievement.IDLE)
+        val again = PrefsProgress(app)
+        assertEquals(listOf(Achievement.IDLE), Achievement.entries.filter { again.achieved(it) })
+        val game = Game(again, silent)
+        assertTrue(game.tickets.isClosed(Achievement.IDLE))
+        repeat(240) { game.update(1f / 120f) }
+        assertNull(game.tickets.toast)
     }
 
     @Test
@@ -334,6 +448,125 @@ class GameViewTest {
     }
 
     @Test
+    fun bestTimesPersistAndOldOrBrokenSavesHaveNone() {
+        val ctx = RuntimeEnvironment.getApplication()
+        val prefs = ctx.getSharedPreferences("progress", Context.MODE_PRIVATE)
+        prefs.edit().clear().putInt("unlocked", 5).putInt("best_3", 2).putInt("best_time_4", -8).commit()
+        val p = PrefsProgress(ctx)
+        assertNull(p.bestTime(3))
+        assertNull(p.bestTime(4))
+        p.saveBestTime(3, 5430)
+        assertEquals(5430, PrefsProgress(ctx).bestTime(3))
+        assertEquals("the deaths are kept apart", 2, p.bestDeaths(3))
+    }
+
+    @Test
+    fun clearScreenSpeaksTheTime() {
+        val german = Lang.german
+        try {
+            Lang.german = false
+            val (game, view) = makeView()
+            fun clear(ticks: Int) {
+                game.startLevel(0)
+                repeat(ticks) { game.update(1f / 120f) }
+                val w = game.world!!
+                val d = w.door.box
+                w.player.box.x = d.x + d.w / 2 - w.player.box.w / 2
+                w.player.box.y = d.y + d.h - w.player.box.h
+                while (game.screen == Screen.PLAY) game.update(1f / 120f)
+                assertEquals(Screen.CLEAR, game.screen)
+            }
+            clear(59)
+            val node = view.a11y.nodes().first()
+            assertEquals("CLEARED! TIME 0.50 seconds. BEST 0.50 seconds.", node.label)
+            val info = view.accessibilityNodeProvider!!.createAccessibilityNodeInfo(node.id)!!
+            assertFalse("plain text, not a button", info.isClickable)
+            assertFalse(view.accessibilityNodeProvider!!.performAction(node.id, AccessibilityNodeInfo.ACTION_CLICK, null))
+            assertEquals(Screen.CLEAR, game.screen)
+            assertNotNull(findNodeByLabel(view, Txt.next.toString()))
+            Lang.german = true
+            assertEquals("GESCHAFFT! ZEIT 0,50 Sekunden. BESTZEIT 0,50 Sekunden.", view.a11y.nodes().first().label)
+        } finally { Lang.german = german }
+    }
+
+    @Test
+    fun talkBackSpeaksMephisTime() {
+        val german = Lang.german
+        try {
+            Lang.german = false
+            val (game, view) = makeView(unlocked = 192)
+            fun labels() = view.a11y.nodes().map { it.label }
+            fun clear(level: Int, seconds: Float) {
+                game.startLevel(level)
+                while (game.screen == Screen.PLAY) {
+                    val w = game.world!!
+                    if (w.time >= seconds - 0.012f && w.state == WorldState.PLAYING && !w.panning && !w.door.moving) {
+                        val d = w.door.box
+                        w.player.box.x = d.x + d.w / 2 - w.player.box.w / 2
+                        w.player.box.y = d.y + d.h - w.player.box.h
+                    }
+                    game.update(1f / 120f)
+                }
+            }
+            clear(0, 4.5f)
+            assertTrue(labels().toString(), labels().any { it == "MEPHI'S TIME 4.00 seconds, +0.50 seconds." })
+            clear(0, 1f)
+            assertTrue(labels().toString(), "MEPHI'S TIME 4.00 seconds, BEATEN." in labels())
+            Lang.german = true
+            assertTrue("MEPHIS ZEIT 4,00 Sekunden, GESCHLAGEN." in labels())
+
+            clear(191, 0.5f)
+            assertEquals(Screen.END, game.screen)
+            assertTrue("the terminal is still typing", labels().none { Txt.mephiTime.toString() in it || Txt.time.toString() in it })
+            game.confirm()
+            assertTrue(labels().toString(), labels().any { it.startsWith("${Txt.endTitle} ${Txt.time}") })
+            assertTrue(labels().any { it.startsWith("MEPHIS ZEIT 17,00 Sekunden") })
+        } finally { Lang.german = german }
+    }
+
+    @Test
+    fun talkBackReadsMephisTimeInThePauseMenu() {
+        val german = Lang.german
+        try {
+            Lang.german = false
+            val best = HashMap<Int, Int>()
+            val times = object : Progress by MemoryProgress() { override fun bestTime(level: Int): Int? = best[level] }
+            val game = Game(times, silent)
+            val view = GameView(RuntimeEnvironment.getApplication(), game)
+            view.surfaceChanged(view.holder, 0, 1920, 1080)
+            fun texts() = view.a11y.nodes().filter { it.action == null }.map { it.label }
+            game.startLevel(0); game.pause()
+            assertEquals(listOf("MEPHI'S TIME 4.00 seconds."), texts())
+            best[0] = 4870
+            assertEquals(listOf("BEST 4.87 seconds. MEPHI'S TIME 4.00 seconds."), texts())
+            best[0] = 3500
+            Lang.german = true
+            assertEquals(listOf("BESTZEIT 3,50 Sekunden. MEPHIS ZEIT 4,00 Sekunden, GESCHLAGEN."), texts())
+            // level 7 has not been beaten yet
+            game.startLevel(6); game.pause()
+            assertEquals(emptyList<String>(), texts())
+        } finally { Lang.german = german }
+    }
+
+    @Test
+    fun talkBackNamesTheMarkInTheLevelSelect() {
+        val german = Lang.german
+        try {
+            Lang.german = false
+            val times = object : Progress by MemoryProgress() {
+                // level 1 beats Mephi, level 2 ties with him, level 9 is still locked
+                override fun bestTime(level: Int): Int? = when (level) { 0, 8 -> 10; 1 -> MephiTimes.of(1); else -> null }
+            }
+            val game = Game(times, silent)
+            val view = GameView(RuntimeEnvironment.getApplication(), game)
+            view.surfaceChanged(view.holder, 0, 1920, 1080)
+            game.tap(Ui.titlePlay.x + 2f, Ui.titlePlay.y + 2f)
+            val named = view.a11y.nodes().map { it.label }.filter { Txt.mephiTime.toString() in it }
+            assertEquals(listOf("1-1 ${Levels.all[0].name}, MEPHI'S TIME BEATEN"), named)
+        } finally { Lang.german = german }
+    }
+
+    @Test
     fun mixedSensorDeviceStillReadsTiltSensorOnDualMotionLevel() {
         val (game, view) = makeView(unlocked = 192)
         val dualLevel = com.robinrehbein.beveldevil.game.Level(
@@ -456,5 +689,55 @@ class GameViewTest {
         layout.controls.y = (layout.tiltL.y + 5) * layout.sc.toFloat()
         assertFalse("sensor-mode passive indicator must not swallow idle stick capsule taps",
             view.motionTapForTest(layout.tiltL.x + 4f, layout.tiltL.y + 5f))
+    }
+
+    @Test
+    fun theDailyResultIsSharedByGamepadTalkBackAndTouchThroughTheShareSheet() {
+        val activity = org.robolectric.Robolectric.buildActivity(android.app.Activity::class.java).setup().get()
+        val game = Game(MemoryProgress().apply { introSeen = true }, silent, sharing = ShareSheet(activity))
+        val view = GameView(activity, game)
+        view.surfaceChanged(view.holder, 0, 1920, 1080)
+        game.startEndless(seed = 11L, daily = true, dateKey = "2026-12-23")
+        var guard = 0
+        while (game.screen != Screen.ENDLESS_OVER && guard++ < 10) {
+            game.world!!.player.box.y = game.world!!.rows + 6f
+            repeat(240) { game.update(1f / 120f) }
+        }
+        assertEquals(Screen.ENDLESS_OVER, game.screen)
+        val shadow = Shadows.shadowOf(activity)
+        assertNull(shadow.nextStartedActivity)
+
+        fun chooserText(): String {
+            Shadows.shadowOf(Looper.getMainLooper()).idle()
+            val chooser = shadow.nextStartedActivity
+            assertNotNull("no share sheet", chooser)
+            assertEquals(android.content.Intent.ACTION_CHOOSER, chooser.action)
+            @Suppress("DEPRECATION")
+            val send = chooser.getParcelableExtra<android.content.Intent>(android.content.Intent.EXTRA_INTENT)!!
+            assertEquals(android.content.Intent.ACTION_SEND, send.action)
+            assertEquals("text/plain", send.type)
+            return send.getStringExtra(android.content.Intent.EXTRA_TEXT)!!
+        }
+        fun later() {
+            repeat(240) { game.update(1f / 120f) }
+            org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofSeconds(2))
+        }
+
+        view.onKeyDown(KeyEvent.KEYCODE_BUTTON_Y, KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_BUTTON_Y))
+        assertTrue("2026-12-23" in chooserText())
+        later()
+        val node = view.a11y.nodes().first { it.label.startsWith(Txt.share.toString()) }
+        assertTrue(view.accessibilityNodeProvider.performAction(node.id, AccessibilityNodeInfo.ACTION_CLICK, null))
+        chooserText()
+        later()
+        game.tap(game.shareHit.x + 2f, game.shareHit.y + 2f)
+        chooserText()
+
+        // the sheet itself drops a second request right behind the first
+        val sheet = ShareSheet(activity)
+        sheet.share("a")
+        sheet.share("b")
+        assertEquals("a", chooserText())
+        assertNull(shadow.nextStartedActivity)
     }
 }

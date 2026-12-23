@@ -3,6 +3,7 @@ package com.robinrehbein.beveldevil.render
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import org.robolectric.RuntimeEnvironment
+import com.robinrehbein.beveldevil.game.Achievement
 import com.robinrehbein.beveldevil.game.Audio
 import com.robinrehbein.beveldevil.game.Action
 import com.robinrehbein.beveldevil.game.AdRules
@@ -59,6 +60,17 @@ class MemoryProgress : Progress {
     override fun findCard(card: Card) { found += card }
     override fun cardDeaths(card: Card) = deaths[card] ?: 0
     override fun addCardDeath(card: Card) { deaths[card] = cardDeaths(card) + 1 }
+}
+
+/** A save that keeps the Daily records, for the day-streak screens. */
+class DailyProgress(private val base: MemoryProgress = MemoryProgress()) : Progress by base {
+    override var unlocked = Levels.all.size
+    override var endlessBestStreak = 0
+    override var dailyBestDate = ""
+    override var dailyBestStreak = 0
+    override var dayStreak = 0
+    override var dayStreakLast = ""
+    override fun bestDeaths(level: Int): Int? = base.bestDeaths(level) ?: 0
 }
 
 /** Renders real screens to PNGs in app/build/screenshots, for eyeballing the look without a device. */
@@ -271,6 +283,120 @@ class ScreenshotTest {
         Lang.german = true
         val g = Game(MemoryProgress(), silent); g.startLevel(1); run(g, 0.5f); g.pause()
         shoot("15-pause-de", g)
+    }
+
+    /** The clear screen's time line in both languages on every aspect: a first time, a slower run, a record, a long one, none. */
+    @Test
+    fun clearTimes() {
+        for (de in listOf(true, false)) {
+            Lang.german = de
+            fun shootClear(name: String, best: Int?, only: List<Size> = sizes, level: Int = 0, idle: Float = 0f, restarts: Int = 0) {
+                val prog = object : Progress by MemoryProgress() { override fun bestTime(level: Int) = best }
+                val g = Game(prog, silent); g.startLevel(level)
+                repeat(restarts) { run(g, 0.1f); g.pause(); g.tap(Ui.pauseRestart.x + 1f, Ui.pauseRestart.y + 1f) }
+                run(g, 0.5f + idle)
+                val w = g.world!!; val d = w.door.box
+                w.player.box.x = d.x + d.w / 2 - w.player.box.w / 2; w.player.box.y = d.y + d.h - w.player.box.h
+                while (g.screen == Screen.PLAY) g.update(1f / 120f)
+                run(g, 0.6f)
+                shoot("$name-${if (de) "de" else "en"}", g, only)
+            }
+            shootClear("230-clear-time-first", null, sizes.take(1), restarts = 4)
+            shootClear("231-clear-time-slower", 4870, idle = 4.9f)
+            shootClear("232-clear-time-record", 6120, idle = 4.9f)
+            shootClear("233-clear-time-long-record", 5_000_000, sizes.take(1), idle = 760f, restarts = 12)
+        }
+        Lang.german = true
+    }
+
+    /** Mephi's time on the clear screen (beaten, missed, a tie, beaten with a record), the level select and the final card, in both languages on every aspect. */
+    @Test
+    fun mephiTimes() {
+        for (de in listOf(true, false)) {
+            Lang.german = de
+            val lang = if (de) "de" else "en"
+            fun doorAt(g: Game, seconds: Float) {
+                while (g.world!!.time < seconds - 1.5f / 120f) g.update(1f / 120f)
+                val w = g.world!!; val d = w.door.box
+                w.player.box.x = d.x + d.w / 2 - w.player.box.w / 2; w.player.box.y = d.y + d.h - w.player.box.h
+                while (g.screen == Screen.PLAY) g.update(1f / 120f)
+            }
+            fun shootClear(name: String, best: Int?, seconds: Float, first: Boolean = false, toast: Boolean = false) {
+                val prog = object : Progress by MemoryProgress() {
+                    override fun bestTime(level: Int) = best
+                    override fun bestDeaths(level: Int) = if (first) null else 3
+                }
+                val g = Game(prog, silent); g.startLevel(0); doorAt(g, seconds)
+                run(g, 0.6f)
+                if (toast) { g.tickets.close(Achievement.WORLD_4); run(g, 0.9f); check(g.tickets.toast != null) }
+                shoot("$name-$lang", g, sizes.take(3))
+            }
+            shootClear("240-mephi-clear-first", null, 3.6f, first = true)
+            shootClear("241-mephi-clear-beaten", 3500, 3.62f)
+            shootClear("242-mephi-clear-missed", 4870, 5.42f)
+            shootClear("243-mephi-clear-tie", 3800, 4f)
+            shootClear("244-mephi-clear-record-toast", 6120, 3.42f, toast = true)
+            shootClear("245-mephi-clear-long", 5000, 760f)
+
+            // the marks next to flawless sparkles, best deaths, a skip, a new level and locked ones
+            val marks = object : Progress by MemoryProgress() {
+                override var unlocked = 15
+                override fun bestDeaths(level: Int) = if (level == 5 || level >= 14) null else if (level % 3 == 0) 0 else level * 9
+                override fun bestTime(level: Int) = if (bestDeaths(level) == null) null else if (level % 4 < 2) 2000 else 60_000
+                override fun skipped(level: Int) = level == 5
+            }
+            val select = Game(marks, silent); run(select, 0.5f)
+            select.tap(Ui.titlePlay.x + 2f, Ui.titlePlay.y + 2f); run(select, 0.6f)
+            shoot("246-mephi-select-$lang", select, sizes.take(3))
+
+            fun shootEnd(name: String, best: Int?, seconds: Float) {
+                val prog = object : Progress by MemoryProgress() { override var unlocked = 192; override fun bestTime(level: Int) = best }
+                val g = Game(prog, silent); g.startLevel(191)
+                var guard = 0
+                while (g.screen != Screen.END && guard++ < 200_000) {
+                    val w = g.world!!; val d = w.door.box
+                    check(w.state != WorldState.DEAD)
+                    // the first room at once, the second when the time is up
+                    if (w.state == WorldState.PLAYING && !w.panning && !w.door.moving && (w.cracks.isEmpty() || w.time >= seconds)) {
+                        w.player.box.x = d.x + d.w / 2 - w.player.box.w / 2; w.player.box.y = d.y + d.h - w.player.box.h
+                    }
+                    g.update(1f / 120f)
+                }
+                run(g, Intro.endDuration + 0.2f)
+                shoot("$name-$lang", g, sizes.take(3))
+            }
+            shootEnd("247-mephi-end-beaten", 21_400, 15.4f)
+            shootEnd("248-mephi-end-missed", null, 23.4f)
+        }
+        Lang.german = true
+    }
+
+    /** The pause menu's line of times: missed, beaten, no time yet, an unbeaten level; with and without the skip offer, and while the buttons swap. */
+    @Test
+    fun mephiPause() {
+        val noAds = object : Monetization { override val adsRemoved = true }
+        for (de in listOf(true, false)) {
+            Lang.german = de
+            val lang = if (de) "de" else "en"
+            fun shootPause(name: String, best: Int?, skip: Boolean = false, known: Boolean = true, swapAfter: Float = -1f, level: Int = 0) {
+                val prog = object : Progress by MemoryProgress() {
+                    override fun bestTime(level: Int) = best
+                    override fun bestDeaths(level: Int) = if (known) 3 else null
+                }
+                val g = Game(prog, silent, noAds); g.startLevel(level); run(g, 0.3f)
+                if (skip) repeat(AdRules.SKIP_AFTER_DEATHS) { g.pause(); g.tap(Ui.pauseRestart.x + 1f, Ui.pauseRestart.y + 1f); run(g, 0.1f) }
+                if (swapAfter >= 0f) com.robinrehbein.beveldevil.game.World::class.java.getDeclaredField("pauseTrick").apply { isAccessible = true }.set(g.world, PauseTrick.SWAP)
+                g.pause(); run(g, if (swapAfter >= 0f) swapAfter else 0.6f)
+                check(g.skipOffered == skip && g.pauseSwapped == (swapAfter >= 0f))
+                shoot("$name-$lang", g, sizes.take(3))
+            }
+            shootPause("250-mephi-pause-missed", 4870)
+            shootPause("251-mephi-pause-beaten-skip", 3500, skip = true)
+            shootPause("252-mephi-pause-no-time-skip", null, skip = true)
+            shootPause("253-mephi-pause-unbeaten", null, known = false)
+            shootPause("254-mephi-pause-swapping", 725_430, swapAfter = 0.4f, level = 31)
+        }
+        Lang.german = true
     }
 
     /** A skip after the deaths: SKIPPED instead of CLEARED, no BEST from a skip, and the tile says so in the select. */
@@ -991,6 +1117,74 @@ class ScreenshotTest {
     }
 
     @Test
+    fun dailyStreak() {
+        val free = object : Monetization { override val adsRemoved = true }
+        val ad = object : Monetization { override fun rewardedReady() = true }
+        val today = java.time.LocalDate.now()
+        val aspects = listOf(sizes[0], sizes[1], sizes[2], sizes[4])
+
+        fun die(g: Game) {
+            var guard = 0
+            while (g.screen != Screen.ENDLESS_OVER && guard++ < 10) {
+                val w = g.world!!
+                w.player.box.y = w.rows + 6f
+                run(g, Game.RESPAWN + 0.25f)
+            }
+            check(g.screen == Screen.ENDLESS_OVER)
+        }
+        fun winFloor(g: Game) {
+            var guard = 0
+            while (g.world!!.state != WorldState.WON && guard++ < 10) {
+                val w = g.world!!
+                w.player.box.x = w.door.box.x + w.door.box.w / 2f - w.player.box.w / 2f
+                w.player.box.y = w.door.box.y + w.door.box.h - w.player.box.h
+                run(g, 0.1f)
+            }
+            run(g, Game.WIN_DELAY + 0.1f)
+        }
+        fun over(floors: Int, days: Int, lastDay: Long, m: Monetization = ad, best: Int = 0): Game {
+            val p = DailyProgress().apply {
+                dayStreak = days
+                if (days > 0) dayStreakLast = today.minusDays(lastDay).toString()
+                if (best > 0) { dailyBestDate = today.toString(); dailyBestStreak = best }
+            }
+            val g = Game(p, silent, m)
+            g.startEndless(seed = 100L, daily = true, dateKey = today.toString())
+            repeat(floors) { winFloor(g) }
+            die(g)
+            run(g, 1.5f)
+            return g
+        }
+
+        for (de in listOf(true, false)) {
+            Lang.german = de
+            val lang = if (de) "de" else "en"
+            // counted today, new best, CONTINUE offered
+            shoot("210-daily-over-$lang", over(4, 11, 1), aspects)
+            // CONTINUE used up
+            val used = over(2, 2, 1, free, best = 9)
+            used.tap(Ui.endlessContinue.x + 2f, Ui.endlessContinue.y + 2f)
+            die(used)
+            run(used, 1.5f)
+            shoot("211-daily-over-used-$lang", used, aspects)
+            // no floor today: the streak from yesterday is at stake
+            shoot("212-daily-over-risk-$lang", over(0, 6, 1, best = 3), aspects)
+            // first day, and no streak at all
+            shoot("213-daily-over-first-$lang", over(1, 0, 0), aspects.take(1))
+            shoot("214-daily-over-none-$lang", over(0, 0, 0), aspects.take(1))
+
+            for ((tag, days) in listOf("215" to 12, "216" to 1)) {
+                val g = Game(DailyProgress().apply {
+                    dayStreak = days; dayStreakLast = today.toString()
+                    endlessBestStreak = 14; dailyBestDate = today.toString(); dailyBestStreak = 8
+                }, silent, ad)
+                run(g, 0.8f)
+                shoot("$tag-daily-title-$lang", g, aspects)
+            }
+        }
+    }
+
+    @Test
     fun endless() {
         val three = sizes.take(3) // 20x9 (SIDE), 16x9 (OVERLAY), 4x3 (TOP)
         val fakeAds = object : Monetization {
@@ -1195,5 +1389,47 @@ class ScreenshotTest {
             save("220-readme-devil-card")
         }
         Lang.german = false
+    }
+
+    /** The album's ticket page (all open, mixed, all closed) and the toast on the title, the level select and the clear screen. */
+    @Test
+    fun tickets() {
+        fun prog(kind: String) = object : Progress by MemoryProgress() {
+            override var unlocked = when (kind) { "open" -> 1; "mixed" -> 40; else -> Levels.all.size }
+            override var totalDeaths = when (kind) { "open" -> 0; "mixed" -> 437; else -> 1234 }
+            override var endlessBestStreak = if (kind == "all") 12 else 0
+            override fun bestDeaths(level: Int) = if (kind == "open" || level >= 39 && kind == "mixed") null else if (level % 6 == 0) 0 else 11
+            override fun cardFound(card: Card) = kind == "all" || kind == "mixed" && card.ordinal < 9
+            override fun achieved(a: Achievement) = kind == "all"
+        }
+        for (de in listOf(true, false)) {
+            Lang.german = de
+            val lang = if (de) "de" else "en"
+            for (kind in listOf("open", "mixed", "all")) {
+                val g = Game(prog(kind), silent)
+                g.albumKey(); g.toggleTickets()
+                for (p in 1..g.tickets.pages) {
+                    run(g, 0.5f)
+                    shoot("210-tickets-$kind-p$p-$lang", g, if (kind == "mixed" && p == 1) sizes else sizes.take(1))
+                    g.albumPage(1)
+                }
+            }
+            // the longest title there is, on each menu that shows toasts
+            val title = Game(prog("mixed"), silent)
+            title.tickets.close(Achievement.ALBUM_FULL)
+            run(title, 1.5f); check(title.tickets.toast != null)
+            shoot("211-toast-title-$lang", title)
+            val select = Game(prog("mixed"), silent)
+            select.tickets.close(Achievement.WORLD_4)
+            select.tap(Ui.titlePlay.x + 2f, Ui.titlePlay.y + 2f); run(select, 1.5f); check(select.tickets.toast != null)
+            shoot("212-toast-select-$lang", select)
+            val clear = Game(MemoryProgress(), silent)
+            clear.startLevel(0); run(clear, 2f, right = true, jumpAt = 1.75f)
+            var wait = 0; while (clear.tickets.toast == null && wait++ < 50) run(clear, 0.1f, right = true)
+            run(clear, 1f)
+            check(clear.screen == Screen.CLEAR && clear.tickets.toast == Achievement.FLAWLESS)
+            shoot("213-toast-clear-$lang", clear)
+        }
+        Lang.german = true
     }
 }

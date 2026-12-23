@@ -1,6 +1,7 @@
 package com.robinrehbein.beveldevil
 
 import android.content.Context
+import com.robinrehbein.beveldevil.game.Achievement
 import com.robinrehbein.beveldevil.game.Card
 import com.robinrehbein.beveldevil.game.Progress
 import com.robinrehbein.beveldevil.game.SAVE_VERSION
@@ -73,6 +74,8 @@ class PrefsProgress(context: Context) : Progress {
     override fun bestDeaths(level: Int): Int? = prefs.getInt("best_$level", -1).takeIf { it >= 0 }
     override fun saveBest(level: Int, deaths: Int) =
         prefs.edit().putInt("best_$level", deaths.coerceAtLeast(0)).remove("skipped_$level").apply()
+    override fun bestTime(level: Int): Int? = prefs.getInt("best_time_$level", 0).takeIf { it > 0 }
+    override fun saveBestTime(level: Int, ms: Int) = prefs.edit().putInt("best_time_$level", ms.coerceAtLeast(1)).apply()
     override fun skipped(level: Int) = prefs.getBoolean("skipped_$level", false)
     override fun saveSkipped(level: Int) = prefs.edit().putBoolean("skipped_$level", true).apply()
     override fun cardFound(card: Card) = prefs.getBoolean("card_${card.name}", false)
@@ -83,6 +86,9 @@ class PrefsProgress(context: Context) : Progress {
         val next = if (cur < Int.MAX_VALUE) cur + 1 else cur
         prefs.edit().putInt("card_deaths_${card.name}", next).apply()
     }
+
+    override fun achieved(a: Achievement) = prefs.getBoolean("ticket_${a.name}", false)
+    override fun saveAchieved(a: Achievement) = prefs.edit().putBoolean("ticket_${a.name}", true).apply()
 
     override var endlessBestStreak: Int
         get() = prefs.getInt("endless_best", 0).coerceAtLeast(0)
@@ -95,4 +101,12 @@ class PrefsProgress(context: Context) : Progress {
     override var dailyBestStreak: Int
         get() = prefs.getInt("daily_best", 0).coerceAtLeast(0)
         set(v) = prefs.edit().putInt("daily_best", v.coerceAtLeast(0)).apply()
+
+    override var dayStreak: Int
+        get() = prefs.getInt("day_streak", 0).coerceAtLeast(0)
+        set(v) = prefs.edit().putInt("day_streak", v.coerceAtLeast(0)).apply()
+
+    override var dayStreakLast: String
+        get() = prefs.getString("day_streak_last", "") ?: ""
+        set(v) = prefs.edit().putString("day_streak_last", v).apply()
 }

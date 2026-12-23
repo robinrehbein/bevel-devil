@@ -159,7 +159,7 @@ object EndlessTemplates {
         val level = Level(
             name = T("Ceiling Ambush", "Deckensturz"),
             intro = T("Look up. Or don't.", "Schau nach oben. Oder auch nicht."),
-            hint = T("Bait the spikes, then wait for the lift back up.", "Stacheln locken, dann kurz warten."),
+            hint = T("Bait the ceiling spikes, then wait until they are back up.", "Lock die Deckenstacheln an, dann warten, bis sie wieder oben sind."),
             legend = mapOf('C' to ceilingSpike, 'B' to hiddenSpike),
             traps = listOf(
                 trap(Trigger.PastX(x1 - 4.0f), Action.Play(Card.HEADBUTT), Action.Fall('a')),
@@ -308,7 +308,7 @@ object EndlessTemplates {
         val level = Level(
             name = T("Port Redirect", "Port-Umleitung"),
             intro = T("Packet routed upstairs.", "Paket nach oben umgeleitet."),
-            hint = T("Take the port, wait for the firewall, hop the hole.", "Durchs Portal, auf den Laser warten, Loch überspringen."),
+            hint = T("Take the portal, wait out the laser, hop the hole.", "Durchs Portal, Laser abwarten, Loch überspringen."),
             start = listOf(
                 Action.Portal('a', pIn to 14, 28 to 8, twoWay = false),
             ),
@@ -411,7 +411,7 @@ object EndlessTemplates {
         val level = Level(
             name = T("Bus Reversal", "Bus-Umkehr"),
             intro = T("Traffic flows both ways today.", "Heute herrscht Gegenverkehr."),
-            hint = T("Clear the firewall, fight the reversed bus, bait the slab.", "Laser abwarten, gegen das Band springen, Block locken."),
+            hint = T("Wait out the laser, jump against the belt, then bait the slab.", "Laser abwarten, gegen das Band springen, Block locken."),
             start = listOf(
                 Action.Laser('L', lX to 1, lX to 14, on = 0.75f, off = 1.6f, delay = 0.15f),
                 Action.Belt('b', 3.2f),
@@ -510,7 +510,7 @@ object EndlessTemplates {
         val level = Level(
             name = T("Packet Loop", "Paketschleife"),
             intro = T("Express lane to the upper deck.", "Express-Spur ins Oberdeck."),
-            hint = T("Ride the bus into the port, then dodge the pit, slab, and spike.", "Über Band und Portal hoch, dann Grube, Block und Stachel meiden."),
+            hint = T("Ride the belt into the portal, then dodge the pit, slab, and spike.", "Über Band und Portal hoch, dann Grube, Block und Stachel meiden."),
             legend = mapOf('S' to hiddenSpike),
             start = listOf(
                 Action.Belt('b', 3.5f),
@@ -561,7 +561,7 @@ object EndlessTemplates {
         val level = Level(
             name = T("Thermal Sprint", "Hitzesprint"),
             intro = T("Flip the breaker. Chill the floor.", "Schalter umlegen. Boden kühlen."),
-            hint = T("Hit the pad to cut the trace and power the rail, cool the hot floor on the heatsink, then hop the exit pit.", "Schalter treten für Wand und Schiene, am Kühlkörper die heiße Platte kühlen, dann über die letzte Grube."),
+            hint = T("The pad opens the wall and powers the rail. Cool the floor on the heatsink before you cross.", "Der Schalter öffnet die Wand und speist die Schiene. Kühl die Platte am Kühlkörper, dann rüber."),
             legend = mapOf('T' to Glyph(spike = true)),
             start = listOf(
                 Action.Circuit('T', on = true),
@@ -757,7 +757,7 @@ object EndlessTemplates {
         val level = Level(
             name = T("Zero Pendulum", "Null-Pendel"),
             intro = T("Clocked rail straight into a vertical blade.", "Getakteter Steg direkt in eine Pendelklinge."),
-            hint = T("Clear the first hole, time the copper rail, dash under the rising saw, and leap the final pit.", "Nimm das erste Loch, pass die Kupferschiene ab, schlüpf unter der steigenden Säge durch und spring über die Schlussgrube."),
+            hint = T("Clear the first hole, time the copper rail, dash under the rising saw, and leap the final pit.", "Warte auf die Kupferschiene, dann unter der Säge durch, wenn sie hochfährt. Am Ende eine Grube."),
             start = listOf(
                 Action.Circuit('r', on = true),
                 Action.Clock('r', on = 1.6f, off = 1.0f, phase = 1.6f),

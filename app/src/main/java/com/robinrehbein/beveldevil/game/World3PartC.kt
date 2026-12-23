@@ -98,7 +98,7 @@ object World3PartC {
                 trap(Zone(25.5f, 13f, 29f, 15.2f), Saw(-3f, 14.4f, 7f, 0f), say("Two-way traffic on the chip. Blades keep right.", "Gegenverkehr auf dem Chip. Messer fahren rechts."), delay = 1.5f),
                 trap(BeforeX(4.4f), PathSaw(4f, 4.5f to 16.2f, 4.5f to 14.2f), say("Leaning on the door before it opens? The floor has a blade for that.", "An die Tür lehnen, bevor sie aufgeht? Der Boden hat ein Messer dafür."), delay = 0.3f),
             ),
-            hint = T("Cross the chip at once, it only gets hotter. On the way back cool it on the sink first, but the blade is on your heels.", "Geh sofort über den Chip, er wird nur heißer. Zurück erst am Kühlkörper kühlen, aber das Messer ist dir auf den Fersen."),
+            hint = T("Cross the chip at once, it only heats up. Before the way back, cool it on the sink. Briefly.", "Sofort über den Chip, er wird nur heißer. Vor dem Rückweg am Kühlkörper kühlen, aber kurz."),
         ) {
             border(); floor()
             fill(3..3, 1..14, 'w')
@@ -173,11 +173,11 @@ object World3PartC {
                 trap(PastX(19f), Chase('S', 9f, 0f, 20f), say("The runner behind you just found his second wind.", "Der Läufer hinter dir hat seinen zweiten Atem gefunden.")),
                 trap(Zone(10f, 6f, 20.9f, 10.5f), Chase('U', 4.5f, 5f, 6f), say("Last leg. The baton runs towards you.", "Letzte Etappe. Das Staffelholz läuft dir entgegen.")),
             ),
-            hint = T("Cool the far plate on the sink, but the wall behind you does not wait. Upstairs, hop what comes at you.", "Kühl die hintere Platte am Kühlkörper, aber die Wand hinter dir wartet nicht. Oben spring über das, was auf dich zuläuft."),
+            hint = T("Cool the far plate on the sink, but briefly: the wall is coming. Upstairs, hop the fin.", "Kühl die hintere Platte am Kühlkörper, aber kurz: Die Wand kommt. Oben spring über die Finne."),
             rematch = listOf(
                 Round(
                     T("Same baton. New hand-over.", "Gleiches Staffelholz. Neue Übergabe."),
-                    hint = T("The sink hands the wall over at full speed now. Hop the stove on the blocks, and do not stand on the first one: it heats up.", "Der Kühlkörper übergibt die Wand jetzt mit Vollgas. Spring auf den Klötzen über den Herd, und bleib nicht auf dem ersten stehen: Er wird heiß."),
+                    hint = T("Stay off the sink, it launches the wall. Hop across on the blocks, the first one heats up.", "Nicht auf den Kühlkörper, der jagt die Wand los. Über die Klötze hüpfen, der erste wird heiß."),
                     traps = listOf(
                         trap(Zone(4.4f, 13.5f, 5.2f, 15.2f), Heat('q', rise = 1.0f, cool = 3f), say("The blocks are hot-swappable. Please do not stand on them.", "Die Klötze sind hot-swap-fähig. Bitte nicht draufstellen.")),
                         trap(Landed(6f, 9.8f), HeatSpike('q', 1f), say("Block one: a little warm. Under you.", "Klotz eins: ein bisschen warm. Unter dir."), delay = 0.55f),
@@ -218,7 +218,7 @@ object World3PartC {
                 trap(Zone(10.3f, 13.9f, 11.6f, 15.2f), HeatSpike('q', 1f), say("Exercise two. The same warm part, one floor down.", "Übung zwei. Der gleiche warme Teil, ein Stockwerk tiefer.")),
                 trap(Zone(15.5f, 13f, 17f, 15.2f), Move('G', -16f, 0f, 5f), say("Cool-down: a strip from the other side of the door.", "Abkühlen: ein Streifen von der anderen Seite der Tür.")),
             ),
-            hint = T("Three floors down, and back to the door. Hop the warm plates and whatever slides at you.", "Drei Stockwerke runter, und zurück zur Tür. Spring über die warmen Platten und alles, was auf dich zugleitet."),
+            hint = T("Hop the warm plates and whatever slides at you. Do not wait under the sagging floor.", "Spring über warme Platten und alles, was auf dich zugleitet. Nicht unter der Decke trödeln."),
         ) {
             border(); floor()
             fill(1..19, 4..5); fill(9..12, 4..5, 'c'); fill(11..30, 9..10)
@@ -240,7 +240,7 @@ object World3PartC {
                 trap(Zone(17f, 11f, 21f, 15f), Fall('m'), say("Number two. I did not say wait this time.", "Nummer zwei. Diesmal hatte ich nicht gesagt, Sie sollen warten."), delay = 0.45f),
                 trap(Zone(23f, 11f, 26f, 15f), Fall('e'), say("Number three. Take the stairs.", "Nummer drei. Nehmen Sie die Treppe."), delay = 0.45f),
             ),
-            hint = T("Some of them want you to wait for them to land, one wants you gone before it does. Wait where it falls ahead of you, run where it falls behind.", "Manche wollen, dass du wartest, bis sie unten liegen, eine will, dass du weg bist, bevor sie fällt. Warte, wo sie vor dir fällt, lauf, wo sie hinter dir fällt."),
+            hint = T("Slab ahead of you: let it land, then climb. Slab above you: run.", "Platte vor dir: landen lassen, dann rauf. Platte über dir: rennen."),
         ) {
             border(); floor()
             fill(1..3, 6..14)
@@ -264,7 +264,7 @@ object World3PartC {
                 trap(Touch('w'), HeatSpike('b', 1f), Heat('w', rise = 1.4f, cool = 1.3f), say("The second set was just plugged in. So was the stone.", "Der zweite Satz wurde gerade eingesteckt. Der Stein auch.")),
                 trap(Zone(8f, 13f, 9.9f, 15.2f), Play(Card.SHORT_CIRCUIT), Clock('Z', on = 0.45f, off = 2.0f), say("The last set is wired differently. It blinks. Politely.", "Der letzte Satz ist anders verdrahtet. Er blinkt. Höflich.")),
             ),
-            hint = T("Wait until the fins have cooled, but not too long: the stone between them warms up as well. The last set pulses: cross it while it is dark.", "Warte, bis die Rippen abgekühlt sind, aber nicht zu lange: Der Stein dazwischen wird auch warm. Der letzte Satz pulsiert: lauf drüber, solange er dunkel ist."),
+            hint = T("Let the fins cool, but don't linger on the stone between them. Cross the last set while dark.", "Lass die Rippen abkühlen, aber trödle nicht auf dem Stein. Über die letzten, wenn sie dunkel sind."),
         ) {
             border(); floor()
             fill(28..30, 6..14); fill(1..2, 11..14); fill(3..3, 13..14)

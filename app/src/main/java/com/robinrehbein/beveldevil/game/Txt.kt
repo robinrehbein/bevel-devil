@@ -25,6 +25,16 @@ object Txt {
     val round = T("ROUND", "RUNDE")
     val deaths = T("DEATHS", "TODE")
     val best = T("BEST", "BESTWERT")
+    val time = T("TIME", "ZEIT")
+    val bestTime = T("BEST", "BESTZEIT")
+    val newBestTime = T("NEW RECORD", "NEUE BESTZEIT")
+    /** The target of [MephiTimes], and how a run did against it; [mephiTie] is a miss, too. */
+    val mephiTime = T("MEPHI'S TIME", "MEPHIS ZEIT")
+    val mephiBeaten = T("BEATEN", "GESCHLAGEN")
+    val mephiTie = T("TIE. MY WIN.", "PATT. MEIN SIEG.")
+    private val minute = T("minute", "Minute")
+    private val minutes = T("minutes", "Minuten")
+    private val seconds = T("seconds", "Sekunden")
     val trap = T("TRAP", "FALLE")
     val bluff = T("BLUFF", "BLUFF")
     val albumTitle = T("DEVIL CARDS", "TEUFELSKARTEN")
@@ -63,6 +73,21 @@ object Txt {
     val endless = T("ENDLESS", "ENDLOS")
     val daily = T("DAILY", "TAGESLAUF")
     val endlessOver = T("RUN TERMINATED.", "LAUF BEENDET.")
+    // days in a row with a cleared Daily floor ([streak] is floors in a row)
+    val dayOne = T("DAY ONE IN A ROW", "TAG EINS AM STÜCK")
+    val daysInARow = T("%d DAYS IN A ROW", "%d TAGE AM STÜCK")
+    val dayAtRisk = T("ONE FLOOR KEEPS IT", "EINE ETAGE HÄLT SIE")
+    val titleDayOne = T("1 DAY", "1 TAG")
+    val titleDays = T("%d DAYS", "%d TAGE")
+    val share = T("SHARE", "TEILEN")
+    val shareFloors = T("Floors", "Etagen")
+    val shareNewBest = T("New best!", "Neuer Rekord!")
+    val shareZero = T("I barely woke up.", "Dafür bin ich kaum aufgewacht.")
+    val shareQuips = listOf(
+        T("I let him have those.", "Die habe ich ihm geschenkt."),
+        T("Beat it. I have all night.", "Mach's besser. Ich hab Zeit."),
+        T("The next floor was lying too.", "Die nächste Etage lügt auch."),
+    )
     val streak = T("STREAK", "SERIE")
     val bestStreak = T("BEST", "REKORD")
     val floor = T("FLOOR", "ETAGE")
@@ -73,6 +98,19 @@ object Txt {
     val continueAd = T("CONTINUE: AD", "WEITER: WERBUNG")
     val endlessLockedHint = T("Beat all %d levels!", "Schaffe alle %d Level!")
     val endlessUnlocked = T("ENDLESS & DAILY UNLOCKED!", "ENDLOS & TAGESLAUF FREIGESCHALTET!")
+
+    /** [ms] in the UI's language, whatever the device locale: "5.43 s" / "5,43 s", from a minute on "1:05.43". */
+    fun clock(ms: Int): String =
+        if (ms < 60_000) "${decimal(ms)} s" else "${ms / 60_000}:${decimal(ms % 60_000).padStart(5, '0')}"
+
+    /** [ms] as TalkBack should say it: "1 minute 5.43 seconds". */
+    fun spokenTime(ms: Int): String {
+        val m = ms / 60_000
+        return (if (m > 0) "$m ${if (m == 1) minute else minutes} " else "") + "${decimal(ms % 60_000)} $seconds"
+    }
+
+    private fun decimal(ms: Int) = "${ms / 1000}${if (Lang.german) ',' else '.'}${(ms % 1000 / 10).toString().padStart(2, '0')}"
+
     val endlessQuips = listOf(
         T("Out of lives. Back to square one.", "Keine Leben mehr. Zurück auf Los."),
         T("Process out of memory. Run killed.", "Speicher voll. Lauf beendet."),

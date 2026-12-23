@@ -50,7 +50,7 @@ object World3PartB {
                 trap(BeforeX(18.5f), Move('b', 26f, 0f, 14f), say("Common side effect: a second wall.", "Häufige Nebenwirkung: eine zweite Wand.")),
                 trap(BeforeX(13.5f), Play(Card.SHORT_CIRCUIT), Power('Z', true), say("Rare: the floor goes live. Rare, I said.", "Selten: Der Boden steht unter Strom. Selten, sagte ich.")),
             ),
-            hint = T("The first roof is behind you. The second one is in front.", "Das erste Dach liegt hinter dir. Das zweite vor dir."),
+            hint = T("When a wall comes, duck into a pit: first the one behind you, then the one ahead.", "Kommt eine Wand, ab ins Loch: erst in das hinter dir, beim zweiten Mal in das vor dir."),
         ) {
             border(); floor()
             pit(24..25); fill(24..25, 17..17); put(27, 16, 'Y')
@@ -134,7 +134,7 @@ object World3PartB {
                 Round(
                     T("Same button. Different mood.", "Gleicher Knopf. Er hat heute Montag."),
                     start = listOf(Pad('1', at = 15 to 14)),
-                    hint = T("The blade card was a bluff. The button under the slab is not.", "Die Messerkarte war geblufft. Der Knopf unter der Platte nicht."),
+                    hint = T("Press the button under the slab and step back out at once: what falls is your stair.", "Drück den Knopf unter der Platte und geh sofort zurück: Was da runterkommt, ist deine Treppe."),
                     traps = listOf(
                         trap(Zone(19.5f, 12f, 23.5f, 15f), Fall('d'), say("Hurry up. Nobody likes standing under a ceiling.", "Beeil dich. Niemand steht gern unter einer Decke."), delay = 0.4f),
                         trap(BeforeX(19.5f), Bluff(Card.DEVIL_SAW), say("A second blade. Cancelled: budget cuts.", "Ein zweites Messer. Gestrichen: Sparmaßnahmen.")),
@@ -172,7 +172,7 @@ object World3PartB {
                 trap(Zone(24.3f, 7f, 25.2f, 9.2f), Power('F', true), delay = 1.8f),
                 trap(Touch('g'), Fall('g'), say("The far side is rented out too. Sorry. All of it.", "Die andere Seite ist auch vermietet. Tut mir leid. Alles hier."), delay = 0.3f),
             ),
-            hint = T("Wait on the island for the bridge, but not long: it trips. At the wall, wait for the surge to die down: it only goes off once.", "Warte auf der Insel auf die Brücke, aber nicht lange: Sie löst aus. An der Wand warte, bis der Stromstoß abklingt: Er kommt nur einmal."),
+            hint = T("Wait for the bridge on the island, but not long. At the wall, let the surge pass, then go.", "Warte auf der Insel auf die Brücke, aber kurz. An der Wand: Stromstoß abwarten, dann los."),
         ) {
             border(); floor()
             fill(1..4, 9..14)
@@ -201,7 +201,7 @@ object World3PartB {
                 trap(Touch('p'), Move('B', 0f, -4f, 14f), delay = 1.3f),
                 trap(BeforeX(10.5f), Move('W', 6f, 0f, 12f), say("Small print: the wall signs too.", "Kleingedrucktes: Die Wand unterschreibt mit.")),
             ),
-            hint = T("Step off the lift as soon as you can. The plate in the shelf slams the fin ahead: stop in front of it. And read the wall at the door.", "Steig vom Aufzug, sobald es geht. Die Platte im Regal lässt die Finne vor dir runterkrachen: Bleib davor stehen. Und lies die Wand an der Tür."),
+            hint = T("Get off the lift early. Let the fin slam and rise again. At the door, hop the pin.", "Steig früh aus dem Aufzug. Lass die Finne krachen und wieder hoch. An der Tür: über den Stift."),
         ) {
             border(); floor()
             fill(21..23, 15..16, 'l')

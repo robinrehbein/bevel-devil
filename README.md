@@ -24,9 +24,13 @@ A 192-level troll platformer for Android with a custom Hell-CRT pixel renderer �
 - **48 Level** in Welt 3 „Platine“ (Schicht 3: Hardware, grünes Board in Akt 1 und 2, blaues in Akt 3), drei Akte à 16: **Stromkreise** (Kupferbahnen, Schaltknöpfe, Takte, Leiterbahnen unter Strom, Mephi kappt den Strom unter dir, Bit-Flip), **Überhitzung** (Herdplatten, Chips unter Last, Kühlkörper, übertakteter Boden, Schmelzplatten, dann mit den Stromkreisen kombiniert) und **Lüfter** (Aufwind, Seitenwind, Gegenwind im Takt, Schubumkehr, Kombinationen; Finale in drei Stufen: Selbsttest, Boot-Reihenfolge, BIOS-Setup). Meta-Twists: falsche Tür, verkehrter Monitor, Bildrollen.
 - **48 Level** in Welt 4 „Root #“ (Schicht 4: Kernel-Space, Karmesinrot in Akt 1–2, Obsidian-Violett im Ring Null), drei Akte à 16: **Kernel Panic** (`kill -9 mephi`), **Root Shell** (`rm -rf /mephi`) und **Ring Null** (`sudo halt -p` in zwei Räumen). Alle Mechaniken aus Welt 1–3 werden eskaliert; nach 4-48 folgt das echte Terminal-Ende.
 - **Endlos & Tageslauf:** Nach den 192 Kampagnen-Leveln schalten sich Endlos-Modus und täglicher Lauf frei — gespeist aus den Einzelraum-Leveln plus 14 prozeduralen Fallen-Templates und Mutatoren (Spiegel, Turbo, Geist, Bluff, Kopfüber).
+- **Tage am Stück:** Der Tageslauf zählt aufeinanderfolgende Tage mit mindestens einer geschafften Etage und lässt sich über das Teilen-Menü von Android weitergeben.
 - **V2:** Revanche-Runden im selben Raum mit neuem Blatt, Bluff-Karten, die Karten Strg+Z und Verfolger, Tipps für Festgefahrene (siehe „Revanche-Runden“ unten) und kurze Story-Beats zwischen den Akten. Der Stand davor ist als `V1` getaggt.
+- **Bestzeiten:** Der Clear-Screen zeigt die Zeit des erfolgreichen Laufs und die Bestzeit des Levels (reine Spielzeit über alle Runden).
+- **Mephis Zeit:** Zielzeit für jedes der 192 Level, abgeleitet aus dem Bot-Lauf der Tests (`game/MephiTimes.kt`); geschlagene Level tragen in der Auswahl eine Stoppuhr, das Pause-Menü zeigt das Ziel, sobald ein Level geschafft ist.
 - **Mephi** im goldenen Rahmen mit vier Stimmungen (grinst, lacht, schmollt, entsetzt). Er kommentiert jeden Tod und jede Falle, auf Deutsch oder Englisch je nach Gerätesprache.
 - **Teufelskarten:** Jede Falle wird als Karte ausgespielt, die aus Mephis Rahmen ins Bild fliegt. Gefundene Karten landen im Album, zusammen mit einem Zähler, wie oft sie dich erwischt haben.
+- **Tickets:** 20 Erfolge, die Mephi als Störungsmeldungen über dich führt, im Album unter „TICKETS“ (Tastatur S, Gamepad Y).
 - **Höllen-CRT-Look:** 256×144-Spielfeld (8 px pro Tile) in einem Pixelpuffer, der mit ganzzahliger Skalierung jedes Seitenverhältnis ohne Balken füllt, Farbstrudel mit Dithering, Bevel-Kanten, harte Schlagschatten, Scanlines und Vignette.
 - **Mauerwerk statt Kacheln:** Berührende Blöcke verschmelzen per Autotiling zu Massen aus unregelmäßigen Goldsteinen, mit Bevel nur an freien Kanten. Fallen sind bis zum Auslösen pixelgleich mit normalem Boden (`TrapInvisibilityTest`).
 - **Leben im Bild:** aufsteigende Glut, eine Parallax-Skyline der Hölle, glühende Risse im Fels, Türlicht, blitzende Spikes, Staubwolken, zersplitternder Würfel, Sog in die Tür und Dither-/Iris-Blenden zwischen Screens.
@@ -184,7 +188,7 @@ trap(PastX(10f), Bluff(Card.COLLAPSE), Say(T("Kidding.", "Spaß.")))
 trap(PastX(24f), Play(Card.UNDO), Undo(2f))
 trap(PastX(8f), Play(Card.STALKER), Show('S'), Chase('S', speed = 4f, left = 3f, right = 18f))
 
-// Tipp: Mephi verrät ihn einmal pro Runde, beim Respawn nach dem zweiten Tod in dieser Runde. Runden erben start und hint vom Level.
+// Tipp: Mephi verrät ihn beim Respawn nach dem zweiten Tod der Runde; er gilt erst als gegeben, wenn er lesbar stand. Runden erben start und hint vom Level.
 hint = T("Ceilings are overrated.", "Decken werden überschätzt."),
 ```
 
