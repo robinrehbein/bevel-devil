@@ -903,7 +903,7 @@ class UiPainter(px: Pixels) : Painter(px) {
             dayDays = days; dayKept = kept; dayGerman = Lang.german
             dayText = if (days > 0) DailyShare.dayLine(days) else ""
         }
-        val cx = 118f
+        val cx = 112f
         val hit = game.shareHit
         val cy = hit.y + hit.h / 2f + 0.5f
         if (days > 0) {

@@ -104,8 +104,8 @@ object Ui {
     val endlessContinue = Hit(54, 91, 148, 16)
     val endlessAgain = Hit(54, 111, 72, 14)
     /** Daily game-over only, beside the day streak; [dailyShareLow] once the continue is used up. */
-    val dailyShare = Hit(158, 77, 60, 12)
-    val dailyShareLow = Hit(158, 92, 60, 13)
+    val dailyShare = Hit(148, 77, 54, 12)
+    val dailyShareLow = Hit(148, 92, 54, 13)
     val endlessTitle = Hit(130, 111, 72, 14)
     val sound = Hit(224, 6, 26, 12)
     val gear = Hit(196, 6, 24, 12)
