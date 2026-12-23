@@ -102,7 +102,7 @@ object World1Part1 {
         Level(
             name = T("Stairwell", "Treppenhaus"),
             intro = T("Take the stairs. The elevator is broken. Again.", "Nimm die Treppe. Der Aufzug ist kaputt. Schon wieder."),
-            hint = T("Stairs go up. So did the door.", "Treppen führen nach oben. Die Tür auch."),
+            hint = T("Up the stairs, and straight back down: the door changes its mind, and the lift is coming.", "Treppe hoch und sofort wieder runter: Die Tür überlegt es sich anders, und der Aufzug kommt."),
             traps = listOf(
                 trap(PastX(26.4f), Play(Card.SHY_DOOR), DoorTo(29, 6, speed = 18f), Say(T("Whoops. Up there now.", "Hoppla. Jetzt ist sie da oben."))),
                 trap(Touch('b'), Fall('b'), delay = 0.7f),
@@ -122,7 +122,7 @@ object World1Part1 {
         Level(
             name = T("House Rules", "Hausordnung"),
             intro = T("The floor here is a bit shaky. Watch your feet.", "Der Boden hier ist etwas wackelig. Schau auf deine Füße."),
-            hint = T("That ceiling slab falls ahead of you, and another drops where you stopped. Step back, let it land, then climb over.", "Die Deckenplatte fällt vor dir, und noch eine fällt auf deinen Warteplatz. Geh ein Stück zurück, lass sie landen, und klettere drüber."),
+            hint = T("When the slab falls, step back: the next one drops where you stand. Then climb over both.", "Fällt die Platte, geh zurück: Gleich fällt noch eine auf dich. Dann klettere über beide."),
             traps = listOf(
                 trap(PastX(13.1f), Play(Card.HEADBUTT), Fall('c'), Say(T("Ceiling delivery!", "Deckenlieferung!"))),
                 trap(PastX(13.1f), Fall('b'), Say(T("And one for whoever waits.", "Und eins für alle, die warten.")), delay = 0.9f),
@@ -134,7 +134,7 @@ object World1Part1 {
             rematch = listOf(
                 Round(
                     T("Rematch. Same ceiling, new grudge.", "Revanche. Gleiche Decke, frischer Groll."),
-                    hint = T("The first slab only rattles. Keep walking, stop for the third, and jump it before the next one joins you.", "Die erste Platte klappert nur. Geh weiter, bleib vor der dritten stehen und spring drüber, bevor die nächste nachkommt."),
+                    hint = T("The rattling is a bluff: keep walking. Stop for the slab further on, then jump it quickly.", "Das Klappern ist nur Show: Geh weiter. Halt erst vor der nächsten Platte, dann schnell drüber."),
                     traps = listOf(
                         trap(PastX(13.1f), Shake(0.5f), Say(T("Flinched. Cute.", "Gezuckt. Niedlich."))),
                         trap(PastX(13.1f), Fall('b'), delay = 0.45f),
@@ -154,7 +154,7 @@ object World1Part1 {
         Level(
             name = T("Obstacle Course", "Hindernislauf"),
             intro = T("That wall is too high. Giving up is the only option.", "Die Wand ist zu hoch. Da hilft nur Aufgeben."),
-            hint = T("Ever headbutted thin air? Try it just before the wall.", "Schon mal mit dem Kopf gegen Luft gesprungen? Kurz vor der Wand."),
+            hint = T("Headbutt the air just before the wall. Beyond it: over the spikes, then jump again at once.", "Spring vor der Wand mit dem Kopf gegen die Luft. Dahinter: über die Stacheln und gleich nochmal."),
             legend = mapOf('b' to Glyph(spike = false, hidden = true, bonk = true), 'A' to hiddenSpike, 'f' to Glyph(spike = false)),
             traps = listOf(
                 trap(Touch('b'), Play(Card.GHOST_BLOCK), Say(T("Hey! That one was secret.", "Hey! Der war geheim."))),
@@ -174,7 +174,7 @@ object World1Part1 {
         Level(
             name = T("Cozy", "Gemütlich"),
             intro = T("Take your time.", "Lass dir ruhig Zeit."),
-            hint = T("Outrun the saw behind you, jump the floor before it gives way, and save a hop for the saw from the front.", "Lauf der Säge hinter dir davon, spring über den Boden, bevor er nachgibt, und heb dir einen Sprung für die Säge von vorn auf."),
+            hint = T("Outrun the saw, jump where the floor gives way, then hop the saw from the front.", "Lauf der Säge davon, spring, wo der Boden nachgibt, und dann über die Säge von vorn."),
             legend = mapOf('A' to hiddenSpike),
             traps = listOf(
                 trap(PastX(5f), Play(Card.DEVIL_SAW), Saw(-1.5f, 14.4f, 6.5f, 0f, 0.62f), Say(T("It only wants a hug!", "Sie will nur kuscheln!"))),
@@ -247,7 +247,7 @@ object World1Part1 {
             rematch = listOf(
                 Round(
                     T("Rematch. I hung the room the other way round.", "Revanche. Ich habe den Raum andersrum aufgehängt."),
-                    hint = T("The room turns over at once and turns back halfway. Land on the floor before the spike, not on it.", "Der Raum dreht sich sofort und dreht halbwegs zurück. Lande vor dem Stachel auf dem Boden, nicht darauf."),
+                    hint = T("Brake when the room flips at the start. When it flips back, keep running and you sail past the spike.", "Brems, wenn der Raum am Start kippt. Kippt er zurück, lauf weiter, dann fliegst du über den Stachel."),
                     traps = listOf(
                         trap(PastX(4f), Play(Card.UPSIDE_DOWN), Gravity(true), Say(T("Ceiling first. Floor later. Maybe.", "Erst die Decke. Der Boden später. Vielleicht."))),
                         trap(Zone(12.5f, 0.5f, 14.5f, 2.6f), Show('S'), Say(T("The stalactites moved in early.", "Die Stalaktiten sind früher eingezogen."))),
@@ -318,7 +318,7 @@ object World1Part1 {
         Level(
             name = T("The Creek", "Bachlauf"),
             intro = T("Fresh water, fresh stones. Don't get attached.", "Frisches Wasser, frische Steine. Bind dich nicht."),
-            hint = T("The fish bites whoever hops at once: let it dive. The stones don't like being stood on. Hop on, hop off.", "Der Fisch beißt alle, die sofort springen: Lass ihn abtauchen. Die Steine mögen es nicht, wenn man auf ihnen steht. Drauf, runter."),
+            hint = T("The fish bites whoever hops at once: let it dive. The stones don't like being stood on. Hop on, hop off.", "Der Fisch beißt alle Ungeduldigen: Lass ihn erst abtauchen. Und auf den Steinen nicht stehen bleiben."),
             traps = listOf(
                 trap(BeforeX(16f), Fall('d'), Say(T("Bridge works ahead. Surprise.", "Brückenarbeiten voraus. Überraschung."))),
                 trap(Zone(2.2f, 13f, 4.5f, 15.5f), PathSaw(9f, 4.5f to 17.0f, 4.5f to 12.2f, 4.5f to 19.4f, loop = true), Say(T("Fresh fish. Very fresh. It bites.", "Frischer Fisch. Sehr frisch. Er beißt."))),
@@ -339,7 +339,7 @@ object World1Part1 {
         Level(
             name = T("Return Trip", "Rückreise"),
             intro = T("The door is on the left. I know. Unusual.", "Die Tür ist links. Ich weiß. Ungewohnt."),
-            hint = T("After the first hop your keys change sides. Think fast, not long: the spike behind you is not done with you.", "Nach dem ersten Sprung wechseln die Tasten die Seite. Denk schnell, nicht lang: Der Stachel hinter dir ist noch nicht fertig mit dir."),
+            hint = T("After the first hop your keys change sides. Think fast, not long: the spike behind you is not done with you.", "Nach dem ersten Sprung sind die Tasten vertauscht. Denk schnell: Der Stachel hinter dir kommt nach."),
             legend = mapOf('M' to Glyph(spike = true), 'N' to Glyph(spike = true)),
             traps = listOf(
                 trap(Landed(15f, 23.8f), Swap(true), Move('M', -10f, 0f, 4.5f), Say(T("Return trip. Your keys didn't get the memo.", "Rückreise. Deine Tasten haben's nicht mitbekommen."))),
@@ -435,7 +435,7 @@ object World1Part1 {
             rematch = listOf(
                 Round(
                     T("Rematch. I shifted everything by one.", "Revanche. Alles um eins verschoben."),
-                    hint = T("The lower block stays up this time, the floor under it does not: jump the hole. The door goes up, and comes back down. The way down is the hole upstairs.", "Der untere Block bleibt diesmal oben, der Boden darunter nicht: Spring über das Loch. Die Tür geht hoch und kommt wieder runter. Der Weg nach unten ist das Loch oben."),
+                    hint = T("The floor under the block goes: jump it. When the door drops back down, follow through the upstairs hole.", "Der Boden unter dem Block verschwindet: spring. Kehrt die Tür nach unten zurück, nimm das Loch im Obergeschoss."),
                     traps = flee(PastX(7f), 14, 14, listOf(Play(Card.SHY_DOOR), Say(T("Off by one. Again.", "Um eins daneben. Schon wieder."))),
                         DoorTo(14, 2, speed = 14f), DoorTo(20, 8, speed = 14f)) + listOf(
                         trap(Zone(17.2f, 12f, 18.2f, 15f), Move('f', 6f, 0f, 16f), Say(T("Off by one: the block stays. The floor under it shifts.", "Um eins verrutscht: Der Block bleibt. Der Boden darunter rutscht weg."))),

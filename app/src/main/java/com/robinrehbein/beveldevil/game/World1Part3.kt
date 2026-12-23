@@ -93,7 +93,7 @@ object World1Part3 {
         Level(
             name = T("Monday Morning", "Montagmorgen"),
             intro = T("Everything is a bit slow today. Coffee is brewing.", "Heute ist alles etwas langsam. Der Kaffee läuft."),
-            hint = T("The wall is closed for a break. Pause the game: the back button works, the button on screen runs away.", "Die Wand hat Pause. Pausiere das Spiel: Die Zurück-Taste geht, der Knopf auf dem Bildschirm läuft weg."),
+            hint = T("Pause with the back button; the one on screen runs away. Then jump, and jump again: the floor takes a break too.", "Pausiere mit der Zurück-Taste, der Knopf läuft weg. Dann gleich zweimal springen: Der Boden macht auch Pause."),
             traps = listOf(
                 trap(After(0.2f), PauseTrap(PauseTrick.DODGE)),
                 trap(Zone(5.6f, 10f, 8f, 15f), Say(T("Closed for a break. Pause the game to open it.", "Wegen Pause geschlossen. Pausier das Spiel, dann geht's auf."))),
@@ -119,7 +119,7 @@ object World1Part3 {
         Level(
             name = T("Home Network", "Heimnetz"),
             intro = T("My internet is slow today. Don't mind me.", "Mein Internet ist heute lahm. Lass dich nicht stören."),
-            hint = T("The door buffers: it goes where you are not. Climb up over the step, not under it, and come straight back down, before the platform uploads you.", "Die Tür lädt: Sie geht dorthin, wo du nicht bist. Klettere über die Stufe, nicht unten durch, und komm direkt wieder runter, bevor die Plattform dich hochlädt."),
+            hint = T("Climb over the step, not under it. When the door leaves the ledge, come straight back down.", "Klettere über die Stufe, nicht unten durch. Verschwindet oben die Tür, komm sofort wieder runter."),
             traps = listOf(
                 trap(PastX(8f), Play(Card.SHY_DOOR), DoorTo(30, 8, speed = 14f), Say(T("Buffering... 23%", "Lädt... 23 %"))),
                 trap(Landed(24f, 30.5f), DoorTo(30, 2, speed = 25f), Say(T("Connection lost. Retrying...", "Verbindung verloren. Neuer Versuch..."))),
@@ -166,7 +166,7 @@ object World1Part3 {
         Level(
             name = T("git push --force", "git push --force"),
             intro = T("Mephi already pushed. You just need to pull.", "Mephi hat schon gepusht. Du musst nur noch pullen."),
-            hint = T("History is rewritten behind you: do not stop. The first step is deleted once you have left it. The door is up at the far wall.", "Die Historie wird hinter dir umgeschrieben: Bleib nicht stehen. Die erste Stufe ist gelöscht, sobald du sie verlassen hast. Die Tür ist oben an der hinteren Wand."),
+            hint = T("Never stop, the floor is deleted behind you: right, up the steps, then all the way back left to the door.", "Nie anhalten, hinter dir wird gelöscht: rechts, die Stufen hoch, dann ganz zurück nach links zur Tür."),
             traps = listOf(
                 trap(PastX(12.5f), Play(Card.COLLAPSE), Fall('a'), delay = 0.45f),
                 trap(PastX(12.5f), Say(T("Force-pushed. Your commits are gone.", "Force-gepusht. Deine Commits sind weg."))),
@@ -212,7 +212,7 @@ object World1Part3 {
         Level(
             name = T("Clear View", "Durchblick"),
             intro = T("Nice picture today. Sharper than ever.", "Sch\u00f6nes Bild heute. Sch\u00e4rfer als je zuvor."),
-            hint = T("When the picture turns over, left and right follow the screen: run from the saw with the key that points to the stairs on screen.", "Wenn das Bild kippt, folgen links und rechts dem Bildschirm: Lauf vor der S\u00e4ge mit der Taste, die auf dem Bildschirm zur Treppe zeigt."),
+            hint = T("When the picture flips, steer by what you see: press toward the stairs on the screen, and don't dawdle.", "Wenn das Bild kippt, steuere nach Augenmaß: Drück dahin, wo du die Treppe siehst, und trödel nicht."),
             traps = listOf(
                 trap(BeforeX(27.5f), Saw(0.5f, 14.4f, 6.5f, 0f, 0.62f), Say(T("Oncoming traffic. Sharper than ever.", "Gegenverkehr. Sch\u00e4rfer als je zuvor."))),
                 trap(Landed(8.4f, 20f), Play(Card.UPSIDE_DOWN), Flip(1.2f)),
@@ -263,7 +263,7 @@ object World1Part3 {
         Level(
             name = T("Boot Sequence", "Systemstart"),
             intro = T("Everything is fine. Really.", "Alles in Ordnung. Wirklich."),
-            hint = T("After the panic left is right. Wait for the beam to go dark. The way home is down the shaft and back: the keys change twice more.", "Nach der Panik ist links rechts. Warte, bis der Strahl dunkel ist. Der Heimweg führt den Schacht hinunter und zurück: Die Tasten wechseln noch zweimal."),
+            hint = T("After the panic left is right. Only go when the beam is dark. The keys will change twice more.", "Nach der Panik ist links rechts. Geh erst, wenn der Strahl dunkel ist. Die Tasten wechseln noch zweimal."),
             traps = listOf(
                 trap(PastX(4.5f), Play(Card.TWISTED), Swap(true), Shake(1.2f), Say(T("KERNEL PANIC - not syncing", "KERNEL PANIC - nicht synchronisiert"))),
                 trap(PastX(8f), Laser('A', 14 to 3, 14 to 8, on = 1.4f, off = 1.6f, delay = 0.2f), Say(T("Memory test. Please do not cross the beam.", "Speichertest. Bitte den Strahl nicht kreuzen."))),
@@ -287,7 +287,7 @@ object World1Part3 {
         Level(
             name = T("TV Night", "Fernsehabend"),
             intro = T("Reception is great today. No static.", "Der Empfang ist heute super. Kein Rauschen."),
-            hint = T("The wall is too high, the way is behind you: a bracket on the left shows where the shelf is missing a piece. Butt the air.", "Die Wand ist zu hoch, der Weg liegt hinter dir: Eine Halterung links zeigt, wo dem Regal ein Stück fehlt. Spring gegen die Luft."),
+            hint = T("The way is behind you: jump under the lonely block on the left, against the empty air. Watch the ceiling.", "Der Weg liegt hinter dir: Spring links unter dem einsamen Block in die Luft. Und behalt die Decke im Auge."),
             legend = mapOf('S' to ceilingSpike, 'T' to ceilingSpike, 'U' to ceilingSpike, 'V' to ceilingSpike, 'b' to ghost),
             traps = listOf(
                 trap(BeforeX(13f), Fall('S'), Say(T("Technical difficulties.", "Bildstörung."))),
@@ -315,7 +315,7 @@ object World1Part3 {
         Level(
             name = T("Tailwind", "Rückenwind"),
             intro = T("Look ahead. There's nothing behind you.", "Schau nach vorne. Hinter dir ist nichts."),
-            hint = T("Every floor has its own wall, and every wall is slower than you. Keep moving and drop at the end of each floor.", "Jedes Stockwerk hat seine eigene Wand, und jede ist langsamer als du. Bleib in Bewegung und spring am Ende jedes Stockwerks runter."),
+            hint = T("Every floor has its own wall, and every wall is slower than you. Keep moving and drop at the end of each floor.", "Jedes Stockwerk hat seine eigene Wand, alle langsamer als du. Lauf weiter und lass dich am Ende fallen."),
             legend = mapOf('W' to Glyph(spike = true, dir = Dir.RIGHT), 'Y' to Glyph(spike = true, dir = Dir.LEFT), 'X' to Glyph(spike = true, dir = Dir.RIGHT)),
             traps = listOf(
                 trap(PastX(5.5f), Play(Card.STALKER), Chase('W', 6.8f, left = 0f, right = 20f), Say(T("Tailwind! Free of charge. So are the brakes.", "Rückenwind! Gratis. Bremsen auch."))),
@@ -361,7 +361,7 @@ object World1Part3 {
         Level(
             name = T("git blame", "git blame"),
             intro = T("I keep a log. Of everything you do.", "Ich f\u00fchre Buch. \u00dcber alles, was du tust."),
-            hint = T("The wall is open only while you stand on the pad, and the pad is what sets the saws rolling. Look through the wall, then dash. Take the lift before the saw takes you.", "Die Wand ist nur offen, solange du auf dem Schalter stehst, und der Schalter setzt die S\u00e4gen in Gang. Schau durch die Wand, dann renn. Nimm den Aufzug, bevor dich die S\u00e4ge nimmt."),
+            hint = T("The pad opens the wall and starts the saws: dash through the wall, take the lift, get off at the door.", "Der Schalter öffnet die Wand und startet die Sägen: Renn durch, nimm den Aufzug und steig bei der Tür aus."),
             start = listOf(Circuit('w'), Pad('1', at = 10 to 14, circuits = "w", mode = PadMode.HOLD)),
             traps = listOf(
                 trap(PastX(3f), Play(Card.DEVIL_SAW), PathSaw(7f, 7f to 14.4f, 7f to 10.6f, delay = 0.6f), Say(T("git blame: the rope was you.", "git blame: Das Seil warst du."))),
@@ -385,7 +385,7 @@ object World1Part3 {
         Level(
             name = T("Wallflower", "Mauerblümchen"),
             intro = T("The wall won't budge. Neither will I.", "Die Wand bewegt sich nicht. Ich auch nicht."),
-            hint = T("Each plank is shy: it is gone until you stand on the one before it. Wait for it. The wall comes down if you shake the phone.", "Jede Diele ist schüchtern: Sie fehlt, bis du auf der davor stehst. Warte auf sie. Die Wand fällt, wenn du das Handy schüttelst."),
+            hint = T("Step on a plank and the next one hides: wait until it's back. The wall falls if you shake the phone.", "Betrittst du eine Diele, versteckt sich die nächste: Warte auf sie. Die Wand fällt, wenn du das Handy schüttelst."),
             traps = listOf(
                 trap(PastX(6.5f), Blink('p', on = 3.4f, off = 1f), Say(T("Planks! Shy ones.", "Dielen! Schüchterne."))),
                 trap(Touch('p'), Blink('q', on = 2.6f, off = 1.15f, phase = 2.6f), Say(T("Wallflowers only dance when nobody looks.", "Mauerblümchen tanzen nur, wenn keiner hinsieht."))),
@@ -412,7 +412,7 @@ object World1Part3 {
         Level(
             name = T("sudo rm -rf /", "sudo rm -rf /"),
             intro = T("Please log in as root. Password: hunter2.", "Bitte als root anmelden. Passwort: hunter2."),
-            hint = T("The floor is deleted just ahead of you, top floor first: hop early, before the hole shows, drop down the shaft, and hop again on the ground. The shelf in between is all spikes.", "Der Boden wird direkt vor dir gelöscht, zuerst oben: Spring früh, bevor das Loch da ist, lass dich durch den Schacht fallen und spring unten wieder. Das Regal dazwischen besteht nur aus Stacheln."),
+            hint = T("The floor ahead of you is deleted, first up here, then below: jump early, before the hole shows.", "Der Boden vor dir wird gelöscht, erst oben, dann unten: Spring früh, bevor das Loch zu sehen ist."),
             traps = listOf(
                 trap(BeforeX(25.6f), Play(Card.COLLAPSE), Hide('a'), Say(T("rm: removing '/usr' ... done. You wanted root.", "rm: entferne '/usr' ... erledigt. Du wolltest doch root."))),
                 trap(BeforeX(28.5f), Hide('s'), Say(T("rm: removing '~' ... you were standing on it.", "rm: entferne '~' ... du standest drauf.")), delay = 0.6f),
@@ -484,7 +484,7 @@ object World1Part3 {
         Level(
             name = T("sudo make me a sandwich", "sudo mach mir ein Sandwich"),
             intro = T("I'm hungry. Make me a sandwich.", "Ich habe Hunger. Mach mir ein Sandwich."),
-            hint = T("Look up: the bread floats over a block you cannot see, and so does the pickle. Butt them from below, and then hurry.", "Schau nach oben: Das Brot schwebt über einem Block, den du nicht siehst, die Gurke auch. Spring von unten dagegen, und dann beeil dich."),
+            hint = T("An invisible block floats under the bread, and another under the pickle. Butt them, then hurry.", "Unter dem Brot schwebt ein unsichtbarer Block, unter der Gurke auch. Spring von unten dagegen, dann beeil dich."),
             legend = mapOf('k' to ghost, 'm' to ghost, 'Z' to Glyph(spike = true, dir = Dir.RIGHT), 'q' to Glyph(spike = true, dir = Dir.LEFT)),
             traps = listOf(
                 trap(Touch('k'), Move('g', 0f, -13f, 1.0f), Move('Z', 12f, 0f, 3.5f), Say(T("Okay.", "Okay."))),
@@ -535,7 +535,7 @@ object World1Part3 {
         Level(
             name = T("Exit", "Ausgang"),
             intro = T("Last level. Promise.", "Letztes Level. Versprochen."),
-            hint = T("A wall locks the door. The switch is on the roof: up the stairs, under the jump rope, and off the end. Then follow the door.", "Eine Wand versperrt die Tür. Der Schalter liegt auf dem Dach: Treppe hoch, unterm Seil durch, und am Ende runter. Dann lauf der Tür nach."),
+            hint = T("The switch is on the roof: slip under the rope when it's up, press it, then follow the door.", "Der Schalter liegt auf dem Dach: unterm Seil durch, wenn es oben ist, drücken und der Tür hinterher."),
             rooms = 2,
             legend = mapOf('S' to ceilingSpike, 'V' to ceilingSpike, 'U' to ceilingSpike, 'W' to ceilingSpike),
             start = listOf(Circuit('w'), Pad('1', at = 17 to 10, circuits = "w", mode = PadMode.OFF)),

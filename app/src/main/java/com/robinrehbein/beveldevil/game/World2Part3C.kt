@@ -47,7 +47,7 @@ object World2Part3C {
         Level(
             name = T("sudo !!", "sudo !!"),
             intro = T("The last command is still warm.", "Der letzte Befehl ist noch warm."),
-            hint = T("Hop both holes on the ground, climb off the top step before the ceiling hits, and upstairs wait for the falling block so you can jump over it.", "Überspring unten beide Gruben, verlass die oberste Stufe vor dem Deckenblock und warte oben kurz, bis der Block gefallen ist, um drüberzuhüpfen."),
+            hint = T("Hop both holes and leave the top step at once. On the deck, stop until the block has dropped, then jump it.", "Spring über beide Löcher und runter von der obersten Stufe. Oben halt an, bis der Block gefallen ist, dann drüber."),
             traps = listOf(
                 trap(PastX(4.5f), Play(Card.CRUMBLE), Fall('a'), say("Command: make hole. Done.", "Befehl: Loch machen. Erledigt.")),
                 trap(PastX(11.0f), Fall('b'), say("sudo !!  Again. Louder.", "sudo !!  Nochmal. Lauter.")),
@@ -60,7 +60,7 @@ object World2Part3C {
             rematch = listOf(
                 Round(
                     T("Same command. Check your privileges.", "Gleicher Befehl. Prüf deine Rechte."),
-                    hint = T("The first hole is solid now, spikes hide just past it. Jump the later hole, get off the top step before it drops, and keep running upstairs.", "Das erste Loch ist jetzt fest, dahinter wachsen Stacheln. Spring über das spätere Loch, runter von der obersten Stufe vor dem Fall, und lauf oben ohne Halt durch."),
+                    hint = T("The first hole is solid: jump the spikes behind it instead, then the later hole. From then on, never stop.", "Das erste Loch ist fest: Spring lieber über die Stacheln dahinter, dann übers nächste Loch. Ab da nie anhalten."),
                     legend = mapOf('E' to hidden),
                     traps = listOf(
                         trap(PastX(4.5f), Bluff(Card.CRUMBLE), say("Command: make hole. (Not this time.)", "Befehl: Loch machen. (Diesmal nicht.)")),
@@ -96,7 +96,7 @@ object World2Part3C {
         Level(
             name = T("Reverse Proxy", "Reverse Proxy"),
             intro = T("Everything goes through me here. Everything.", "Hier läuft alles über mich. Alles."),
-            hint = T("When gravity flips, go left along the ceiling, not right. Take the top-left portal down to the ledge, then hop the floor lights to the door.", "Wenn die Schwerkraft kippt, geh an der Decke nach links statt nach rechts. Nimm das Portal oben links aufs Sims und hüpf unten über die LEDs zur Tür."),
+            hint = T("On the ceiling, go left, not right: the portal there takes you down. Then hop the lights to the door.", "An der Decke nach links, nicht nach rechts: Das Portal dort bringt dich runter. Dann über die LEDs zur Tür."),
             start = listOf(
                 Portal('3', 6 to 1, 3 to 10, twoWay = false), Power('3', false), Portal('q', 15 to 14, 17 to 13, twoWay = false),
             ),
@@ -112,7 +112,7 @@ object World2Part3C {
             rematch = listOf(
                 Round(
                     T("Cache cleared. Please reload.", "Cache geleert. Bitte neu laden."),
-                    hint = T("Hop the floor lights first so gravity flips at the far end. On the ceiling, wait for the portal to renew before entering, then hop the lights again.", "Hüpf zuerst über die LEDs, damit die Schwerkraft erst ganz hinten kippt. Warte an der Decke, bis das Portal erneuert ist, und hüpf unten nochmal über die LEDs."),
+                    hint = T("Hop the floor lights, both times. On the ceiling, wait a second before the portal: only then does it lead on.", "Spring unten beide Male über die LEDs. Oben warte eine Sekunde vor dem Portal: Erst dann führt es weiter."),
                     start = listOf(Portal('3', 17 to 1, 22 to 1, twoWay = false), Portal('q', 25 to 14, 20 to 13, twoWay = false)),
                     traps = listOf(
                         trap(Zone(23f, 10f, 24.4f, 15.5f), Gravity(true), say("Flipped at the other end now. Old habits, cached.", "Jetzt am anderen Ende gekippt. Alte Gewohnheiten, im Cache.")),
@@ -141,7 +141,7 @@ object World2Part3C {
         Level(
             name = T("Pipeline", "Datenleitung"),
             intro = T("Line is clear. I checked.", "Leitung frei. Ich habe nachgesehen."),
-            hint = T("Go left first and hop the two holes, then climb the stairs without stopping under the ceiling. On top, push through the duct and hop across the last belt.", "Geh erst nach links über beide Löcher und steig die Treppe hoch, ohne unter der Decke zu trödeln. Oben drück dich durch den Schacht und hüpf über das letzte Band."),
+            hint = T("Go left, hop both holes, don't rest on the stairs. Up top, push on against the belt and hop the second one.", "Links über beide Löcher, auf der Treppe nicht rasten. Oben gegen das erste Band anrennen, über das zweite hüpfen."),
             start = listOf(Belt('d', 3f), Belt('e', 3f)),
             traps = listOf(
                 trap(BeforeX(19f), Play(Card.COLLAPSE), Fall('a'), say("Keep the packets moving.", "Halte die Pakete in Bewegung.")),
@@ -171,7 +171,7 @@ object World2Part3C {
         Level(
             name = T("Access Log", "Zugriffsprotokoll"),
             intro = T("Nothing new here. Honestly.", "Nichts Neues hier. Ehrlich."),
-            hint = T("Wait until the pendulum stays high so the rewind doesn't trap you under it, then jump the saw out of the stairs, climb fast, and hop the roof blade.", "Pass das Pendel ab, wenn es länger oben bleibt, damit dich das Zurückspulen nicht darunter setzt. Spring dann über die Säge an der Treppe, klettere zügig und hüpf übers Dachblatt."),
+            hint = T("Pass the pendulum just as it swings all the way up: the rewind puts you back under it. Then climb fast.", "Geh unterm Pendel durch, wenn es ganz hochschwingt: Das Zurückspulen setzt dich wieder darunter. Dann zügig hoch."),
             traps = listOf(
                 trap(PastX(2.6f), PathSaw(6f, 7.5f to 9.5f, 7.5f to 14f, 7.5f to 5f, r = 1f), say("Login 1: it hangs, and it swings.", "Login 1: Er hängt, und er pendelt.")),
                 trap(PastX(12f), Play(Card.UNDO), Undo(0.5f), Saw(15.5f, 14.4f, -5.5f, 0f), say("Login 2: it comes to you. And your last half second, replayed: under the pendulum.", "Login 2: Er kommt zu dir. Und deine letzte halbe Sekunde, nochmal abgespielt: unter dem Pendel.")),
@@ -196,7 +196,7 @@ object World2Part3C {
         Level(
             name = T("Two-Factor Auth", "Zwei-Faktor-Login"),
             intro = T("Your code was sent by post. Arrival: soon.", "Dein Code wurde per Post verschickt. Ankunft: bald."),
-            hint = T("Fetch the first pad on the left, then let the ceiling block drop so you can climb it to the roof. Press the second pad and drop through the gap back down to the door.", "Hol zuerst den Schalter links, lass dann den Deckenblock fallen und klettere darüber aufs Dach. Drück den zweiten Schalter und fall durch die Lücke hinunter zur Tür."),
+            hint = T("First switch on the left, second on the roof: press and get away. The falling block becomes your step.", "Erster Schalter links, zweiter oben auf dem Dach: drücken und weg. Der fallende Block wird deine Stufe."),
             start = listOf(
                 Circuit('a'), Circuit('b'),
                 Pad('1', at = 2 to 14, circuits = "a", mode = PadMode.OFF),
@@ -228,7 +228,7 @@ object World2Part3C {
         Level(
             name = T("Bobby Tables", "Klein Bobby Tables"),
             intro = T("Welcome, Robert. Good to have you.", "Willkommen, Robert. Schön, dass du da bist."),
-            hint = T("Jump the first pit, it only loops home. Drop into the second pit to reach the roof, then keep moving right and jump the second loose slab up top.", "Spring über die erste Grube, sie führt nur zurück. Fall in die zweite Grube aufs Dach, lauf oben rechts weiter und spring über die zweite lockere Platte."),
+            hint = T("Jump the first hole, but drop into the second. On the roof, keep running and jump where the floor gives way.", "Spring über das erste Loch und ins zweite hinein. Auf dem Dach weiterlaufen und springen, wo der Boden nachgibt."),
             start = listOf(
                 Portal('1', 14 to 17, 3 to 14, twoWay = false), Portal('2', 15 to 17, 4 to 14, twoWay = false),
                 Portal('3', 21 to 17, 3 to 7, twoWay = false), Portal('4', 22 to 17, 4 to 7, twoWay = false),
@@ -270,7 +270,7 @@ object World2Part3C {
                 trap(After(0.3f), PauseTrap(PauseTrick.DODGE)),
                 trap(Resumed(live = 'F'), Power('F', false), say("Session reset. The firewall forgot you.", "Sitzung zurückgesetzt. Die Firewall hat dich vergessen.")),
             ),
-            hint = T("Off and on again: pause the game. The button runs away, the back button does not.", "Aus und wieder an: Pausiere das Spiel. Der Knopf läuft weg, die Zurück-Taste nicht."),
+            hint = T("At the stuck beam, pause the game: off and on again. The button runs away, the back button doesn't.", "Pausiere vor dem klemmenden Strahl: aus und wieder an. Der Knopf läuft weg, die Zurück-Taste nicht."),
         ) {
             border(); floor()
             fill(1..20, 9..9)

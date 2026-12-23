@@ -177,7 +177,7 @@ object World2Part2 {
             rematch = listOf(
                 Round(
                     T("Stateless now. I forgot everything. Almost.", "Zustandslos jetzt. Ich merk mir nur noch dich."),
-                    hint = T("Nothing expires while you are moving. Everything does when you stop.", "Nichts läuft ab, solange du dich bewegst. Alles, sobald du stehst."),
+                    hint = T("On the first step, wait for the next one to light up. After that, don't stop: everything expires behind you.", "Warte auf der ersten Stufe, bis die nächste leuchtet. Danach nicht mehr anhalten: Hinter dir läuft alles ab."),
                     start = listOf(
                         Circuit('x'), Circuit('w', on = false), Circuit('k'), Circuit('u'),
                         Circuit('y'), Circuit('z'), Circuit('q'), Circuit('r'),
@@ -305,7 +305,7 @@ object World2Part2 {
                 trap(Zone(22f, 12.5f, 26.9f, 15.5f), Move('r', 0f, 6f, 4.8f), say("Uplink full. Try the downlink.", "Uplink voll. Versuch's mit dem Downlink.")),
                 trap(Landed(23f, 31f), Play(Card.DEVIL_SAW), PathSaw(15f, 10f to 6.5f, 10f to 14.4f, 30f to 14.4f), say("Downlink traffic. It came through your hole.", "Downlink-Verkehr. Er kam durch dein Loch.")),
             ),
-            hint = T("The gap in the deck moves: stop when it does, then jump it. Under the deck, keep running, and hop what comes down the hole.", "Die Lücke im Deck wandert: Bleib stehen, wenn sie es tut, dann spring. Unter dem Deck: weiterlaufen, und spring über das, was durchs Loch kommt."),
+            hint = T("Stop until the gap in the deck has moved, then jump it. Below, keep running and hop the saw.", "Warte, bis die Lücke im Deck gewandert ist, dann spring. Unten: weiterlaufen und über die Säge."),
         ) {
             border(); floor()
             fill(0..26, 6..6); fill(6..7, 6..6, 'a'); fill(8..9, 6..6, '.')
@@ -328,14 +328,14 @@ object World2Part2 {
                 trap(Landed(14.5f, 18f), Move('e', 0f, -2.5f, 5f), delay = 0.9f),
                 trap(Touch('e'), Play(Card.HEADBUTT), Move('e', 0f, 3f, 6f), Move('k', 0f, 12f, 22f), say("Node 4: maintenance window. Starts now.", "Knoten 4: Wartungsfenster. Beginnt jetzt."), delay = 1.05f),
             ),
-            hint = T("Do not stop on the first two nodes. On the third, wait for the floor to come back, then hop the block that drops ahead.", "Bleib auf den ersten zwei Knoten nicht stehen. Auf dem dritten warte auf den Boden, dann spring über den Block, der vorn fällt."),
+            hint = T("Do not stop on the first two nodes. On the third, wait for the floor to come back, then hop the block that drops ahead.", "Auf den ersten zwei Knoten nicht halten. Auf dem dritten warte auf den Boden, dann spring über den Block vorn."),
             // rematch: rebalanced against what worked: the first node holds now, the second sinks under you (hop straight on), and the third,
             // where you waited, is a belt that runs back toward the pit: you cannot stand and wait on it. Walk against it, let it carry you back,
             // walk again, until the floor in front of the door is back, and then over it at once: its maintenance window is shorter (hop off its end)
             rematch = listOf(
                 Round(
                     T("Rebalanced. Your favorite node is busy.", "Neu verteilt. Dein Lieblingsknoten ist beschäftigt."),
-                    hint = T("The second node sinks, and the third runs back to the pit: keep walking against it until the floor ahead is back, then run and hop off its end.", "Der zweite Knoten sinkt, und der dritte läuft zur Grube: Lauf gegen ihn an, bis der Boden vorn zurück ist, dann renn und spring von seinem Ende."),
+                    hint = T("Don't stop on node two. On node three, walk against the belt until the floor is back, then run and jump off its end.", "Auf Knoten zwei nicht halten. Auf Knoten drei gegen das Band laufen, bis der Boden zurück ist, dann rüber und springen."),
                     traps = listOf(
                         trap(Touch('b'), Move('b', 0f, 3f, 2.4f), say("Node 2 is overloaded today.", "Knoten 2 ist heute überlastet.")),
                         trap(Touch('c'), Play(Card.BACKDRAFT), Belt('c', -4.5f), say("Node 3: backpressure. Do not get comfortable.", "Knoten 3: Gegendruck. Mach es dir nicht bequem.")),
@@ -368,7 +368,7 @@ object World2Part2 {
                 trap(Zone(0f, 8f, 24f, 10.6f), Play(Card.STALKER), Chase('S', speed = 7.5f, left = 0f, right = 23f), say("The queue moves up. Onto you.", "Die Schlange rückt auf. Auf dich.")),
                 trap(Zone(23f, 12f, 31f, 15.6f), Chase('Q', speed = 5.5f, left = 0f, right = 20f), say("Queue two. It skipped the line.", "Schlange zwei. Sie hat sich vorgedrängelt.")),
             ),
-            hint = T("Hop the hole on the top deck. Below, keep running: the queue is nearly as fast as you. The last one comes at you: hop it.", "Spring über das Loch oben. Unten: weiterlaufen, die Schlange ist fast so schnell wie du. Die letzte kommt dir entgegen: drüber."),
+            hint = T("Below, never stop: the queue is almost as fast as you. The last one comes head-on: hop it.", "Unten nie anhalten: Die Schlange ist fast so schnell wie du. Die letzte kommt dir entgegen: drüber."),
             rematch = listOf(
                 Round(
                     T("Number 42. Please come to counter 2. The queue is already there.", "Nummer 42. Bitte zu Schalter 2. Die Schlange ist schon da."),
@@ -407,7 +407,7 @@ object World2Part2 {
                 trap(PastX(19.5f), Move('f', 0f, 8f, 16f), say("And one more for the road.", "Und noch eins für unterwegs."), delay = 0.4f),
                 trap(Landed(22.0f, 25.9f), Play(Card.COLLAPSE), Move('g', 0f, 3f, 20f), say("Timeout on the last hop.", "Zeitüberschreitung beim letzten Sprung.")),
             ),
-            hint = T("Let each packet fall before you jump onto it, get off the lift at the walkway, and jump the last gap after the belt slows you.", "Lass jedes Paket fallen, bevor du draufspringst, steig am Steg vom Lift ab und spring nach der Drosselung über die letzte Lücke."),
+            hint = T("Let each packet land before you climb it. Get off the lift at the walkway, and jump the last gap.", "Lass jedes Paket landen, bevor du draufspringst. Steig am Steg vom Lift und spring über die letzte Lücke."),
         ) {
             border(); floor()
             fill(3..24, 15..15, 'b'); pit(26..27); fill(26..27, 17..17, '^')
@@ -433,7 +433,7 @@ object World2Part2 {
                 trap(Zone(24f, 6f, 29f, 9f), Laser('O', 21 to 1, 21 to 8, on = 0.4f, off = 2.0f, delay = 0.65f), say("Rule 4. This one is a rule I made up just now.", "Regel 4. Diese Regel habe ich mir gerade ausgedacht.")),
                 trap(Zone(15.5f, 6f, 19.5f, 9.2f), Laser('T', 15 to 8, 19 to 8, delay = 0.3f), say("Rule 5: no loitering in front of the door.", "Regel 5: Kein Herumlungern vor der Tür.")),
             ),
-            hint = T("The first tunnel moves its exit into the firewall gates. Wait for each dark beat, take the second tunnel up, and hop the tripwire before the door.", "Der erste Tunnel verlegt seinen Ausgang vor die Firewall-Tore. Warte auf jede Pause, nimm den zweiten Tunnel hoch und spring vor der Tür über den Stolperdraht."),
+            hint = T("Cross each beam as soon as it goes dark. The second tunnel leads up; in front of the door, hop the tripwire.", "Geh durch jeden Strahl, sobald er dunkel ist. Der zweite Tunnel führt nach oben. Vor der Tür: über den Stolperdraht."),
         ) {
             border(); floor()
             fill(2..30, 9..9)
@@ -461,7 +461,7 @@ object World2Part2 {
                 Round(
                     T("Rerun. Same threads, new scheduler.", "Nochmal. Gleiche Threads, neuer Scheduler."),
                     start = emptyList(),
-                    hint = T("Where you waited for the last saw, a fork comes up now. Wait further back, go in one run, and behind the last saw jump straight onto the stairs.", "Wo du auf die letzte Säge gewartet hast, kommt jetzt ein Fork hoch. Warte weiter hinten, lauf in einem Zug, und hinter der letzten Säge spring direkt auf die Treppe."),
+                    hint = T("Your old waiting spot has a saw now: wait further back. Then run through and jump straight onto the stairs.", "Dein alter Warteplatz hat jetzt eine Säge: Warte weiter hinten. Dann lauf durch und spring direkt auf die Treppe."),
                     traps = listOf(
                         trap(PastX(4f), PathSaw(3f, 9f to 12.2f, 9f to 14f, 9f to 6f, r = 1f), say("Thread 1 swings already. I am proud of it.", "Thread 1 schwingt schon. Ich bin stolz auf ihn.")),
                         trap(PastX(10.4f), Saw(13.4f, 19.5f, 0f, -16f, r = 0.8f), say("Thread 2 forks early.", "Thread 2 forkt früh.")),
@@ -501,7 +501,7 @@ object World2Part2 {
                 trap(Zone(roomX(1, 6f), 1f, roomX(1, 9.5f), 9f), Reroute('c', roomX(1, 20) to 16), say("TTL 0. The backup route is gone, too.", "TTL 0. Die Ersatzroute ist auch weg."), delay = 2.5f),
                 trap(Landed(roomX(1, 24.5f), roomX(1, 27.5f)), Show('A'), say("Hop 3 of 3: spikes. Right where the link drops you.", "Hop 3 von 3: Stacheln. Genau da, wo der Link dich absetzt."), delay = 0.4f),
             ),
-            hint = T("Jump the ledge gap before the door breaks through. Next room, the front portal goes home—take the back one under the ledge, then hop the spikes.", "Spring oben über die Lücke, bevor die Tür durchbricht. Im nächsten Raum führt das vordere Portal heim – nimm das hintere unterm Sims, dann über die Stacheln."),
+            hint = T("Jump the hole up top. Next room: the portal ahead ends in the pit, take the one under the ledge, fast.", "Spring oben über das Loch. Im nächsten Raum endet das vordere Portal in der Grube: Nimm schnell das unterm Sims."),
         ) {
             border(); floor()
             room(0) {
@@ -535,7 +535,7 @@ object World2Part2 {
                 trap(Zone(19f, 12f, 21f, 15.5f), Move('X', -25f, 0f, 9.5f), say("Oh, and they are in a hurry.", "Ach so, und sie haben es eilig.")),
                 trap(Landed(26.0f, 30.5f), Play(Card.SINKING), Move('a', 0f, 3f, 10f), say("Detention extended. The floor is leaving early.", "Nachsitzen verlängert. Der Boden geht früher.")),
             ),
-            hint = T("The walls are slower than you, the stones are not. Watch the floor drop on your way back to the door.", "Die Wände sind langsamer als du, die Steine nicht. Auf dem Rückweg sackt der Boden noch weg."),
+            hint = T("Jump when the next stone is back, the first wall is slow. Downstairs, don't stop: the second one is fast.", "Spring, wenn der nächste Stein wieder da ist, die erste Wand ist langsam. Unten nicht anhalten: Die zweite ist schnell."),
         ) {
             border(); floor()
             pit(19..21); fill(19..21, 17..17, '^'); fill(19..21, 15..15, 'a')
@@ -577,7 +577,7 @@ object World2Part2 {
                 trap(Zone(26.5f, 6f, 31f, 9.3f), Show('A'), say("Broadcast storm.", "Broadcast-Sturm.")),
                 trap(Zone(0f, 9.6f, 3f, 13.5f), Reroute('1', 19 to 14), say("DNS changed. Tunnel 1 comes out further on now.", "DNS geändert. Tunnel 1 kommt jetzt weiter hinten raus."), delay = 1.2f),
             ),
-            hint = T("Wait out Tunnel 1's reboot, hop the reversed belt, ride Tunnel 3 to the switch upstairs, then head back down and wait for Tunnel 2.", "Warte den Neustart von Tunnel 1 ab, spring über das gedrehte Band, nimm Tunnel 3 hoch zum Schalter, dann runter und auf Tunnel 2 warten."),
+            hint = T("If a tunnel dies, wait. Hop the belt behind it. The next tunnel leads to the switch, then do it all again.", "Fällt ein Tunnel aus, warte. Dahinter über das Band springen. Der nächste führt zum Schalter, dann alles nochmal."),
         ) {
             border(); floor()
             fill(3..30, 9..9)
