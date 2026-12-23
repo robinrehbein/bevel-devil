@@ -525,6 +525,30 @@ class GameViewTest {
     }
 
     @Test
+    fun talkBackReadsMephisTimeInThePauseMenu() {
+        val german = Lang.german
+        try {
+            Lang.german = false
+            val best = HashMap<Int, Int>()
+            val times = object : Progress by MemoryProgress() { override fun bestTime(level: Int): Int? = best[level] }
+            val game = Game(times, silent)
+            val view = GameView(RuntimeEnvironment.getApplication(), game)
+            view.surfaceChanged(view.holder, 0, 1920, 1080)
+            fun texts() = view.a11y.nodes().filter { it.action == null }.map { it.label }
+            game.startLevel(0); game.pause()
+            assertEquals(listOf("MEPHI'S TIME 4.00 seconds."), texts())
+            best[0] = 4870
+            assertEquals(listOf("BEST 4.87 seconds. MEPHI'S TIME 4.00 seconds."), texts())
+            best[0] = 3500
+            Lang.german = true
+            assertEquals(listOf("BESTZEIT 3,50 Sekunden. MEPHIS ZEIT 4,00 Sekunden, GESCHLAGEN."), texts())
+            // level 7 has not been beaten yet
+            game.startLevel(6); game.pause()
+            assertEquals(emptyList<String>(), texts())
+        } finally { Lang.german = german }
+    }
+
+    @Test
     fun talkBackNamesTheMarkInTheLevelSelect() {
         val german = Lang.german
         try {

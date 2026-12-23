@@ -30,6 +30,8 @@ class MephiTimeTextTest {
             val verdicts = listOf(Txt.mephiBeaten.toString(), Txt.mephiTie.toString(), "+${Txt.clock(5_999_990)}")
             val longest = Txt.clock(Levels.all.indices.maxOf { MephiTimes.of(it) })
             for (v in verdicts) fits("${Txt.mephiTime} $longest$v", 5.5f, 200f - 18f)
+            // the pause menu, in one line
+            fits("${Txt.bestTime} ${Txt.clock(5_999_990)}${Txt.mephiTime} $longest", 5.5f, 240f - 20f)
             // the final card: from the plaque's inner edge to Mephi's frame, on both sides
             val column = 78f
             fits("${Txt.mephiTime} ${Txt.clock(MephiTimes.of(Levels.all.lastIndex))}", 5f, column)

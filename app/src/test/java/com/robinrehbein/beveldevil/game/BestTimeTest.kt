@@ -286,6 +286,59 @@ class BestTimeTest {
         assertTrue(g.skippedLevel); assertEquals(0, g.clearTarget)
     }
 
+    @Test
+    fun thePauseMenuShowsTheTargetOnlyInABeatenLevel() {
+        val p = Prog()
+        val g = Game(p, silent, noAds)
+        fun paused(): Int { g.pause(); assertEquals(Screen.PAUSE, g.screen); return g.pauseTarget.also { g.tapOn(if (g.pauseSwapped) Ui.pauseLevels else Ui.pauseResume) } }
+        // new, then died in, then skipped: no word about it
+        g.startLevel(single)
+        assertEquals(0, paused())
+        repeat(AdRules.SKIP_AFTER_DEATHS) { g.pause(); assertEquals(0, g.pauseTarget); g.tapOn(Ui.pauseRestart); g.update(Bot.DT) }
+        g.pause(); g.tapOn(Ui.pauseSkip); assertTrue(g.skippedLevel)
+        g.startLevel(single)
+        assertEquals("only skipped", 0, paused())
+
+        g.win(ticksFor(MephiTimes.of(single) + 500))
+        g.startLevel(single)
+        assertEquals(MephiTimes.of(single), paused())
+        assertEquals(MephiTimes.of(single) + 500, g.pauseBest)
+
+        // a first run through a level with a rematch gives nothing away in round 2; a beaten one tells in any round
+        g.startLevel(double); g.win(59)
+        assertEquals(1, g.round)
+        while (g.rematchAge < 1f) g.update(Bot.DT)
+        assertEquals(0, paused())
+        p.saveBest(double, 2)
+        assertEquals(MephiTimes.of(double), paused())
+        assertEquals("an old save without a time", 0, g.pauseBest)
+    }
+
+    @Test
+    fun thePauseMenuShowsNoTargetInEndlessOrASandbox() {
+        val p = Prog().apply { unlocked = Levels.all.size; for (i in Levels.all.indices) saveBest(i, 0) }
+        val g = Game(p, silent)
+        g.startEndless(seed = 1L); g.pause()
+        assertEquals(Screen.PAUSE, g.screen); assertEquals(0, g.pauseTarget)
+        g.startCustom(plain); g.pause()
+        assertEquals(0, g.pauseTarget)
+    }
+
+    @Test
+    fun theTargetStaysWhenThePauseButtonsSwap() {
+        // no campaign level swaps them today (only sandbox rooms do), so the trick is slipped into one
+        val i = 31
+        val g = Game(Prog().apply { saveBest(i, 1) }, silent)
+        g.startLevel(i)
+        World::class.java.getDeclaredField("pauseTrick").apply { isAccessible = true }.set(g.world, PauseTrick.SWAP)
+        g.pause()
+        assertTrue(g.pauseSwapped); assertEquals(MephiTimes.of(i), g.pauseTarget)
+        // the line is no button: a tap on it resumes like anywhere else beside them
+        g.tap(128f, 44f); assertEquals(Screen.PLAY, g.screen)
+        g.pause()
+        g.tapOn(Ui.pauseLevels); assertEquals(Screen.PLAY, g.screen)
+    }
+
     /** The fake shows Mephi's time exactly when the real clear screen of the same attempt will. */
     @Test
     fun aFakeClearMatchesTheRealOne() {

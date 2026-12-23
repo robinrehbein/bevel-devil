@@ -371,6 +371,34 @@ class ScreenshotTest {
         Lang.german = true
     }
 
+    /** The pause menu's line of times: missed, beaten, no time yet, an unbeaten level; with and without the skip offer, and while the buttons swap. */
+    @Test
+    fun mephiPause() {
+        val noAds = object : Monetization { override val adsRemoved = true }
+        for (de in listOf(true, false)) {
+            Lang.german = de
+            val lang = if (de) "de" else "en"
+            fun shootPause(name: String, best: Int?, skip: Boolean = false, known: Boolean = true, swapAfter: Float = -1f, level: Int = 0) {
+                val prog = object : Progress by MemoryProgress() {
+                    override fun bestTime(level: Int) = best
+                    override fun bestDeaths(level: Int) = if (known) 3 else null
+                }
+                val g = Game(prog, silent, noAds); g.startLevel(level); run(g, 0.3f)
+                if (skip) repeat(AdRules.SKIP_AFTER_DEATHS) { g.pause(); g.tap(Ui.pauseRestart.x + 1f, Ui.pauseRestart.y + 1f); run(g, 0.1f) }
+                if (swapAfter >= 0f) com.robinrehbein.beveldevil.game.World::class.java.getDeclaredField("pauseTrick").apply { isAccessible = true }.set(g.world, PauseTrick.SWAP)
+                g.pause(); run(g, if (swapAfter >= 0f) swapAfter else 0.6f)
+                check(g.skipOffered == skip && g.pauseSwapped == (swapAfter >= 0f))
+                shoot("$name-$lang", g, sizes.take(3))
+            }
+            shootPause("250-mephi-pause-missed", 4870)
+            shootPause("251-mephi-pause-beaten-skip", 3500, skip = true)
+            shootPause("252-mephi-pause-no-time-skip", null, skip = true)
+            shootPause("253-mephi-pause-unbeaten", null, known = false)
+            shootPause("254-mephi-pause-swapping", 725_430, swapAfter = 0.4f, level = 31)
+        }
+        Lang.german = true
+    }
+
     /** A skip after the deaths: SKIPPED instead of CLEARED, no BEST from a skip, and the tile says so in the select. */
     @Test
     fun skippedClear() {

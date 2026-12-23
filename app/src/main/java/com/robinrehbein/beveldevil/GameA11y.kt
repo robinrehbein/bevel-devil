@@ -237,6 +237,12 @@ internal class GameA11y(
             Screen.PAUSE -> {
                 val resumeHit = if (game.pauseSwapped) Ui.pauseLevels else Ui.pauseResume
                 val exitHit = if (game.pauseSwapped) Ui.pauseResume else Ui.pauseLevels
+                val target = game.pauseTarget
+                if (target > 0) {
+                    val best = if (game.pauseBest > 0) "${Txt.bestTime} ${Txt.spokenTime(game.pauseBest)}. " else ""
+                    val beaten = if (game.mephiBeaten(game.levelIndex)) ", ${Txt.mephiBeaten}" else ""
+                    out += A11yNode(vid(s, 6), "$best${Txt.mephiTime} ${Txt.spokenTime(target)}$beaten.", stageRect(Hit(28, 39, 200, 10), s), action = null)
+                }
                 addStage(1, resumeHit, Txt.resume.toString())
                 addStage(2, Ui.pauseRestart, Txt.restart.toString())
                 addStage(3, exitHit, (if (game.mode == GameMode.ENDLESS) Txt.toTitle else Txt.levels).toString())

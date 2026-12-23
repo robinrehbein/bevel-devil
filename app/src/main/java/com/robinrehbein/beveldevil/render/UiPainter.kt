@@ -1272,10 +1272,34 @@ class UiPainter(px: Pixels) : Painter(px) {
 
     private fun dim(l: Layout) = rect(0, 0, l.lw, l.lh, 0xB0100818.toInt())
 
+    private var pauseOf = -1
+    private var pauseBest = -1
+    private var pauseGerman = false
+    private var pauseTargetText = ""
+    private var pauseBestText = ""
+    /** What there is to beat in a level already won, between the title and the buttons (which only ever move sideways and down): the best and Mephi's time. */
+    private fun pauseTimes(game: Game, target: Int) {
+        val best = game.pauseBest
+        if (pauseOf != target || pauseBest != best || pauseGerman != Lang.german) {
+            pauseOf = target; pauseBest = best; pauseGerman = Lang.german
+            pauseTargetText = "${Txt.mephiTime} ${Txt.clock(target)}"
+            pauseBestText = if (best > 0) "${Txt.bestTime} ${Txt.clock(best)}" else ""
+        }
+        val won = game.mephiBeaten(game.levelIndex)
+        val bestW = if (best > 0) px.fineWidth(pauseBestText, 5.5f) + 8f else 0f
+        val x = (128f - (bestW + 12f + px.fineWidth(pauseTargetText, 5.5f)) / 2f).roundToInt().toFloat()
+        if (best > 0) say(pauseBestText, x, PAUSE_TIMES_Y, 5.5f, CREAM)
+        val wx = (x + bestW).roundToInt().toFloat()
+        lc.drawBitmap(if (won) Icons.watch else Icons.watchOff, wx, PAUSE_TIMES_Y - 5f, null)
+        say(pauseTargetText, wx + 12f, PAUSE_TIMES_Y, 5.5f, if (won) MINT else CREAM)
+    }
+
     fun pause(game: Game, l: Layout) {
         dim(l)
         stage(l, Screen.PAUSE) {
             say(Txt.pause.toString(), 128f, 32f, 14f, GOLD_HI, Paint.Align.CENTER, GOLD_LO)
+            val target = game.pauseTarget
+            if (target > 0) pauseTimes(game, target)
             val exitLabel = if (game.mode == GameMode.ENDLESS) Txt.toTitle.toString() else Txt.levels.toString()
             if (game.pauseSwapped) {
                 // the two buttons trade places in front of you, swinging out to either side
@@ -1502,6 +1526,8 @@ class UiPainter(px: Pixels) : Painter(px) {
     }
 
     private companion object {
+        /** The pause menu's line of times: under the title, above RESUME. */
+        const val PAUSE_TIMES_Y = 44f
         val DIGRAPHS = setOf("ch", "ck", "ph", "th", "qu", "st", "sp")
         val BUBBLE_SIZES = floatArrayOf(5.0f, 4.5f, 4.0f)
         /** Seconds the locked Endless/Daily hint stays visible after tapping a locked button on Title. */

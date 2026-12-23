@@ -410,6 +410,10 @@ class Game(private val progress: Progress, private val audio: Audio, private val
     fun skipped(i: Int) = progress.skipped(i)
     /** The best time in level [i] beats Mephi's; the level select marks it. */
     fun mephiBeaten(i: Int) = MephiTimes.beaten(i, progress.bestTime(i))
+    /** Mephi's time (ms) for the pause menu; 0 until the level has really been beaten (a skip is no win), and outside the campaign. */
+    val pauseTarget get() = if (mode == GameMode.CAMPAIGN && sandbox == null && progress.bestDeaths(levelIndex) != null) MephiTimes.of(levelIndex) else 0
+    /** The best time (ms) next to [pauseTarget]; 0 when there is none yet. */
+    val pauseBest get() = progress.bestTime(levelIndex) ?: 0
     /** The clear screen's BEST: a real best score, or this win's deaths; a skip sets no record and shows none. */
     val clearBest get() = progress.bestDeaths(levelIndex) ?: deaths.takeUnless { skippedLevel }
     fun cardFound(c: Card) = progress.cardFound(c)
