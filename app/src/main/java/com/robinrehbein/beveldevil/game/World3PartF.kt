@@ -25,13 +25,13 @@ object World3PartF {
                 trap(Zone(21f, 5.8f, 24f, 8f), FanSet('g', 6f), say("The lift has a turbo. You're welcome.", "Der Aufzug hat einen Turbo. Gern geschehen.")),
                 trap(Touch('e'), Fall('e'), say("The landing strip has a lease. It just ran out.", "Die Landebahn hat einen Mietvertrag. Er ist gerade abgelaufen."), delay = 0.4f),
             ),
-            hint = T("Step off the first lift as soon as you are up: its ceiling drops. The planks ahead are the ones that go: hop as soon as you land, and hold on to the wall in the second lift.", "Tritt oben sofort aus dem ersten Lift: Seine Decke fällt. Die Planken vor dir gehen weg: Spring gleich nach der Landung und halt dich im zweiten Lift an der Wand."),
+            hint = T("First lift: get off fast. Planks: the next one drops, hop it. Second lift: hug the left wall.", "Erster Lift: schnell raus. Planken: Die nächste fällt, spring drüber. Zweiter Lift: linke Wand."),
             // rematch: the bridge holds its planks but not its jumpers: any hop in the air drops the plank it would land on (the card is a bluff), and the gap is
             // closed so you can just walk. Keep your feet down, keep moving: every other plank is on loan
             rematch = listOf(
                 Round(
                     T("Same bridge. Mephi read the manual.", "Gleiche Brücke. Mephi hat das Handbuch gelesen."),
-                    hint = T("Do not jump across the bridge: any hop hides the next plank. Keep walking straight over it, then step off the landing strip before it drops.", "Spring nicht auf der Brücke: Jeder Hüpfer lässt die nächste Planke verschwinden. Lauf einfach geradeaus drüber und tritt oben sofort von der Landebahn."),
+                    hint = T("Do not jump on the bridge: every hop takes a plank with it. Just keep walking.", "Nicht springen auf der Brücke: Jeder Hüpfer kostet eine Planke. Lauf einfach durch."),
                     traps = listOf(
                         trap(Zone(3f, 8.5f, 6.5f, 9.7f), Fall('k'), say("The lift ceiling, again. It missed you.", "Wieder die Liftdecke. Sie hat dich vermisst.")),
                         trap(Landed(6f, 9f), Bluff(Card.CRUMBLE), say("Planks ahead: crumbling. Or not. Trust me.", "Planken voraus: bröckeln. Oder nicht. Vertrau mir.")),
@@ -76,7 +76,7 @@ object World3PartF {
                 trap(Zone(2f, 7.3f, 5f, 12.5f), FanSet('D', -7f), say("The drain breathes in. So do the spikes up there.", "Der Abfluss atmet ein. Die Stacheln da oben auch.")),
                 trap(Zone(2f, 7.3f, 5f, 12.5f), FanSet('D', 3f), delay = 2.2f),
             ),
-            hint = T("Stand in the vent and let it carry you. Up top, the hood shuts ahead of you: wait for it, then hop it. Do not trust the slow descent: leave the draft.", "Stell dich in den Schacht und lass dich tragen. Oben schließt die Haube vor dir: Warte, dann spring drüber. Trau dem langsamen Abstieg nicht: Verlass den Luftstrom."),
+            hint = T("Ride the vent up. Let the hood shut, then hop it. When the shaft breathes in, dodge to the right.", "Hoch mit dem Luftzug. Haube erst schließen lassen, dann drüber. Saugt der Schacht: rechts raus."),
             rematch = listOf(
                 Round(
                     T("Same vent. It listens now.", "Gleicher Schacht. Er hört jetzt zu."),
@@ -120,7 +120,7 @@ object World3PartF {
                 trap(Touch('l'), Clock('l', on = 1.8f, off = 1.2f), say("The ledge is on a timer. Page two.", "Der Sims hat einen Timer. Seite zwei.")),
                 trap(Pressed('2'), Play(Card.BIT_FLIP), BitFlip('w', 'x'), say("Bit flip: the wall and the floor under it share one bit. They swap.", "Bitkipper: Die Wand und der Boden darunter teilen sich ein Bit. Sie tauschen.")),
             ),
-            hint = T("Press the first switch, then run: the bridge only has power for a moment. The second switch hides at the far end of the ledge.", "Drück den ersten Schalter und lauf los: Die Brücke hat nur kurz Strom. Der zweite Schalter liegt am anderen Ende des Simses."),
+            hint = T("Hit the switch and run: the bridge has power only briefly. The second switch is up on the ledge.", "Schalter drücken und rennen: Die Brücke hat nur kurz Strom. Der zweite liegt oben auf dem Sims."),
         ) {
             border(); floor()
             pit(15..23); put(23, 15, 'a')
@@ -149,7 +149,7 @@ object World3PartF {
                 trap(Zone(2f, 5.4f, 7f, 7.6f), Gravity(false), say("Auto-rotate is on. You had four seconds.", "Automatisch drehen ist an. Du hattest vier Sekunden."), delay = 4.0f),
                 trap(Zone(19f, 1f, 21f, 3f), Power('g', true), say("The cooling fan behind the screen kicks in. Upside down, it blows in your face.", "Der Lüfter hinterm Bildschirm springt an. Kopfüber bläst er dir ins Gesicht.")),
             ),
-            hint = T("The way over the wall is the ceiling. Ride the lift all the way up, and hurry along the ceiling: the screen rotates back soon.", "Der Weg über die Wand ist die Decke. Fahr mit dem Aufzug ganz nach oben, und beeil dich an der Decke: Der Bildschirm dreht sich bald zurück."),
+            hint = T("Ride the lift all the way up and run along the ceiling. Hurry: the screen soon turns back.", "Fahr ganz nach oben und lauf an der Decke weiter. Beeil dich: Das Bild dreht sich bald zurück."),
         ) {
             border(); floor()
             fill(14..17, 8..8)
@@ -176,7 +176,7 @@ object World3PartF {
                 trap(Landed(19f, 24f), Move('k', 0f, 6f, 6f), say("Raised floor. Lowered floor. Same floor.", "Doppelboden. Einfachboden. Gleicher Boden.")),
                 trap(BeforeX(15f), Move('L', 10f, 0f, 6f), say("Hot-swap in progress. You are the old part.", "Hot-Swap läuft. Du bist das alte Teil.")),
             ),
-            hint = T("Hug the left wall of the shaft on the way down, and do not land in it: slip into the gap under the wall. Hop the pin in the aisle.", "Halt dich im Schacht auf dem Weg nach unten links an der Wand, und lande nicht darin: Schlüpf in die Lücke unter der Wand. Spring im Gang über den Stift."),
+            hint = T("Hug the left wall down the shaft and slip into the gap under it before you land. Hop the pin.", "Bleib im Schacht links an der Wand und schlüpf vor der Landung in die Lücke. Dann über den Stift."),
         ) {
             border(); floor()
             fill(26..30, 4..14); fill(24..25, 4..7); fill(24..25, 10..14); fill(24..25, 8..9, 'Q')
@@ -204,7 +204,7 @@ object World3PartF {
                 trap(Zone(2f, 6f, 6f, 8f), FanSet('b', 7.5f), FrameCrack(5, 0, warn = 1.1f), say("Beep beep. Fan two: full speed. The frame did not pass the test.", "Piep piep. Lüfter zwei: Vollgas. Der Rahmen hat den Test nicht bestanden.")),
                 trap(Zone(14f, 3f, 18f, 5f), Undo(1.5f), FrameCrack(3, 0, 4, 0, warn = 0.5f), say("Beep beep beep. Memory: restored from backup. The frame over the backup: not so much.", "Piep piep piep. Speicher: aus Sicherung wiederhergestellt. Der Rahmen über der Sicherung: eher nicht.")),
             ),
-            hint = T("The serpentine goes up on the right, back left, up again, and right to the door. Hold on to the wall in the first lift, and do not dawdle at the second: the frame above it is cracked.", "Der Weg geht rechts hoch, links zurück, wieder hoch und rechts zur Tür. Halt dich im ersten Aufzug an der Wand, und trödle nicht am zweiten: Der Rahmen darüber hat einen Riss."),
+            hint = T("Up, back left, up again, then right to the door. Do not linger at the second lift: the frame cracks.", "Hoch, nach links, wieder hoch, rechts zur Tür. Trödle nicht am zweiten Lift: Der Rahmen bricht."),
         ) {
             border(); floor()
             fill(15..30, 10..14)
@@ -236,7 +236,7 @@ object World3PartF {
             ) + listOf(
                 trap(Zone(21.8f, 3.4f, 25f, 6.6f), FanSet('f', 16f), say("Boot loop. Overclocked, this time. Mind the ceiling.", "Bootschleife. Diesmal übertaktet. Vorsicht, Decke."), delay = 1.3f),
             ),
-            hint = T("The door that runs away is not the way out. Take the lift up, and when the door runs off to the far left, let the lift take you down and step out of it at once: it turns around again, all the way to the ceiling.", "Die Tür, die wegläuft, ist nicht der Ausgang. Fahr mit dem Lift hoch, und wenn die Tür nach ganz links läuft, lass dich vom Lift hinunterbringen und tritt sofort heraus: Er dreht wieder um, bis an die Decke."),
+            hint = T("Let the door run. Ride up after it, ride back down, and leave the lift at once: it turns again.", "Lass die Tür rennen. Fahr ihr nach, wieder runter, dann sofort raus: Der Lift dreht nochmal um."),
         ) {
             border(); floor()
             fill(23..25, 6..6); fill(26..30, 6..14)
@@ -268,7 +268,7 @@ object World3PartF {
                 trap(Zone(roomX(1, 4f), 7.9f, roomX(1, 8f), 10.1f), FanSet('D', 7f), say("Fan mode: FORWARD again. Down you go.", "Lüftermodus: wieder VORWÄRTS. Abwärts mit dir."), delay = 0.7f),
                 trap(Zone(roomX(1, 21f), 13f, roomX(1, 25f), 15.5f), HeatSpike('e', 0.45f), say("Thermal threshold: a matter of opinion.", "Temperaturgrenze: Ansichtssache.")),
             ),
-            hint = T("The switch on the hot shelf turns the second fan around. Cool the chip on the heatsink before you run.", "Der Schalter auf dem heißen Regal dreht den zweiten Lüfter um. Kühl den Chip am Kühlkörper, bevor du läufst."),
+            hint = T("The switch on the hot shelf turns the second fan around. Later, cool the chip before you run.", "Der Schalter auf dem heißen Regal dreht den zweiten Lüfter um. Später: Chip kühlen, dann los."),
         ) {
             border(); floor()
             room(0) {

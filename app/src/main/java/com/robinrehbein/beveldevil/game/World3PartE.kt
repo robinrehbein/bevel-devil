@@ -28,14 +28,14 @@ object World3PartE {
                 trap(Zone(26f, 3f, 28.8f, 6f), FanSet('g', 0f), say("Brief pause. Please hold your altitude.", "Kurze Pause. Bitte Höhe halten.")),
                 trap(Zone(26f, 2.9f, 28.8f, 6.1f), FanSet('g', 9f), say("And up again. Mind the wall, not the view.", "Und wieder hoch. Achte auf die Wand, nicht auf die Aussicht."), delay = 1.7f),
             ),
-            hint = T("Stand in the draft and hold on to the wall. Planks only give way once you are on them. When the second draft stops, drift back to the bridge.", "Stell dich in den Aufwind und halt dich an der Wand. Planken geben erst nach, wenn du drauf stehst. Bleibt der zweite Aufwind stehen, lass dich zur Brücke zurücktreiben."),
+            hint = T("Hug the wall in the draft, jump the planks fast. When the second draft pauses, drift back left.", "Im Aufwind an die Wand halten, Planken zügig überspringen. Pausiert der zweite, treib nach links."),
             // rematch: the planks hold now, and nothing waits for the second landing: but the first draft takes its lunch break while you
             // ride it (spikes on the floor of the pit: steer back to the edge as you fall, and ride again once it is back), and a stud has
             // grown on the far plank, exactly where the long leap from round one comes down. Hop it low instead
             rematch = listOf(
                 Round(
                     T("Same ride. A different bridge.", "Gleiche Fahrt. Eine andere Brücke."),
-                    hint = T("The first draft also pauses now: drift back left to the ledge before you hit the pit spikes. On the bridge, hop low over the stud on the far plank.", "Auch der erste Aufwind macht jetzt Pause: Lass dich zurück nach links auf den Sims treiben, bevor du in die Grubenstacheln fällst. Auf der Brücke spring flach über den Stift auf der hinteren Planke."),
+                    hint = T("The first draft pauses too now: drift back left at once. On the far plank, hop the stud low.", "Auch der erste Aufwind pausiert jetzt: Treib sofort nach links zurück. Hinten flach über den Stift."),
                     traps = listOf(
                         trap(Zone(7f, 9.5f, 12f, 12.5f), FanSet('f', 0f), say("Lunch break. The draft is out. Mid-ride, yes.", "Mittagspause. Der Aufwind ist aus. Mitten in der Fahrt, ja.")),
                         trap(Landed(3.5f, 9.7f), FanSet('f', 9f), say("Back from lunch. Boarding again.", "Zurück aus der Pause. Wieder einsteigen."), delay = 0.4f),
@@ -70,7 +70,7 @@ object World3PartE {
                 trap(Landed(25.5f, 27.4f), Play(Card.OVERCLOCKED), HeatSpike('h', 1f), say("Nice landing. The doormat is overclocked.", "Schöne Landung. Die Fußmatte ist übertaktet.")),
                 trap(Airborne(22f, 25f), FanSet('w', -6f), say("The gust loses breath mid-air.", "Der Böe geht mitten in der Luft die Luft aus.")),
             ),
-            hint = T("The gap is too wide for a run-up. Wait at the edge until the wind is back, then jump into it. Hop the doormat low.", "Die Lücke ist zu breit für einen Anlauf. Warte am Rand, bis der Wind zurück ist, dann spring hinein. Spring flach über die Fußmatte."),
+            hint = T("Wait at the edge until the wind is back, then jump into it. Hop the doormat, but low.", "Warte am Rand, bis der Wind zurück ist, dann spring hinein. Über die Fußmatte: flach hüpfen."),
         ) {
             border(); floor(); pit(19..25)
             fill(28..29, 15..15, 'h')
@@ -98,12 +98,12 @@ object World3PartE {
                 trap(Pressed('1'), Power('g', false), say("The gale needs a moment to think it over.", "Der Sturm braucht einen Moment zum Nachdenken."), delay = 1.0f),
                 trap(BeforeX(7f), Power('g', true), Saw(-1f, 14.4f, 10f, 0f), say("The wall closes behind you. The blade does not.", "Die Wand schließt hinter dir. Das Blatt nicht.")),
             ),
-            hint = T("The gale will not let you through until the button has had a moment. Wait in front of it, and hop the blade that follows you through.", "Der Sturm lässt dich erst durch, wenn der Knopf ausgelöst hat. Warte davor, und hüpf über das Blatt, das dir durch folgt."),
+            hint = T("Press the button and wait at the gale until it dies. Blades come from both sides: hop them.", "Drück den Knopf und warte, bis der Sturm abflaut. Blätter kommen von beiden Seiten: drüberhüpfen."),
             // rematch: the gale is down and the button puts it up: do not press it, hop it. The wind turns on its way across and two blades follow
             rematch = listOf(
                 Round(
                     T("Same wind. Better manners.", "Gleicher Wind. Bessere Manieren."),
-                    hint = T("The gale is off unless you touch the button: jump over it, then push left against the wind and hop each blade.", "Der Sturm bleibt aus, solange du den Knopf nicht berührst: Spring drüber, lauf links gegen den Wind und hüpf über jedes Blatt."),
+                    hint = T("Jump over the button, or the gale comes on. Then push left and hop every blade.", "Über den Knopf springen, sonst kommt der Sturm. Dann links gegen den Wind, über jedes Blatt."),
                     start = listOf(
                         Fan('w', at = 0 to 9, dir = Dir.RIGHT, reach = 22, speed = 6.6f, width = 6),
                         Fan('g', at = 8 to 9, dir = Dir.RIGHT, reach = 4, speed = 14f, width = 6), Power('g', false),
@@ -143,7 +143,7 @@ object World3PartE {
                 trap(Landed(8f, 16f), Move('C', -14f, 0f, 4.5f), say("The cushion ends here. The hospitality does not.", "Hier endet das Kissen. Die Gastfreundschaft nicht.")),
                 trap(PastX(18.3f), Play(Card.COLLAPSE), Move('k', 0f, 6f, 3f), say("That bit of floor was on loan. Jump the pin and the hole together.", "Das Stück Boden war geliehen. Spring über Stift und Loch zugleich.")),
             ),
-            hint = T("The bars come from alternating sides. Keep moving across the shaft as you sink. At the bottom, wait at the edge of the hole for the pin and jump both at once.", "Die Balken kommen abwechselnd von beiden Seiten. Wechsle im Schacht die Seite, während du sinkst. Unten wartest du am Rand des Lochs auf den Stift und springst über beides zugleich."),
+            hint = T("Bars come from alternating sides: dodge across. Below, jump the pin and the hole in one.", "Balken kommen abwechselnd von beiden Seiten: Weich aus. Unten Stift und Loch in einem Sprung."),
         ) {
             border(); floor()
             fill(0..7, 4..14)
@@ -197,7 +197,7 @@ object World3PartE {
                 trap(Zone(20f, 9.6f, 24f, 14.5f), FanSet('f', 7.5f), say("Passenger detected. Full thrust straight to the roof.", "Fahrgast erkannt. Volle Leistung bis unters Dach.")),
                 trap(Landed(24.2f, 30f), Power('Y', true), say("Welcome to the top. The cable heard you land.", "Willkommen oben. Das Kabel hat dich landen hören."), delay = 0.2f),
             ),
-            hint = T("Touch the copper on the left first: it brings the fan back. Time the blinking floor, and step off the draft at the top before it pins you to the ceiling.", "Berühr zuerst das Kupfer links: Es holt den Lüfter zurück. Pass den blinkenden Boden ab, und tritt oben aus dem Luftstrom, bevor er dich an die Decke drückt."),
+            hint = T("The copper on the left starts the fan. Ride up while the wire is dark; step off at the top.", "Das Kupfer links startet den Lüfter. Hoch, wenn der Draht aus ist, und oben sofort raus."),
         ) {
             border(); floor()
             fill(1..3, 15..15, 'k')
@@ -252,13 +252,13 @@ object World3PartE {
                 trap(BeforeX(13f), Power('g', true), say("Headwind, courtesy of the castle.", "Gegenwind, mit besten Grüßen vom Schloss.")),
                 trap(BeforeX(4.6f), Show('t'), say("The welcome mat has opinions. Sharp ones.", "Die Fußmatte hat Meinungen. Spitze.")),
             ),
-            hint = T("The reverse thrust throws you back, but the keep in the middle is a fine place to stand. The welcome mat is not: jump it from well back.", "Die Schubumkehr wirft dich zurück, aber der Bergfried in der Mitte ist ein guter Standplatz. Die Fußmatte nicht: Spring aus sicherem Abstand drüber."),
+            hint = T("Sit out the reverse thrust on the keep in the middle. Jump the doormat from well back.", "Warte die Schubumkehr auf dem Bergfried in der Mitte ab. Über die Fußmatte mit Anlauf springen."),
             // rematch: the controls are twisted as you float, untwisted in mid-flight under the headwind, and twisted once more as you
             // land on the far side (the mat has no opinions this time: the keys do)
             rematch = listOf(
                 Round(
                     T("Same castle. Fresh perspective.", "Gleiches Schloss. Frische Perspektive."),
-                    hint = T("Your keys swap as soon as you leave the ledge, swap back mid-flight past the keep, and swap once more when you land on the far side.", "Deine Tasten tauschen beim Abheben, drehen im Flug hinter dem Bergfried zurück und tauschen bei der Landung drüben noch einmal."),
+                    hint = T("Your keys swap as you take off, swap back past the keep, and swap again when you land.", "Deine Tasten tauschen beim Abheben, hinter dem Bergfried zurück und bei der Landung noch einmal."),
                     traps = listOf(
                         trap(BeforeX(23.5f), Play(Card.TWISTED), Swap(true), say("Left is right. Probably.", "Links ist rechts. Vermutlich.")),
                         trap(BeforeX(22f), FanSet('f', -4f), say("Reverse thrust, as advertised.", "Schubumkehr, wie angekündigt.")),

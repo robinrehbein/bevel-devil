@@ -60,7 +60,7 @@ object World3PartD {
                 trap(Zone(29.8f, 0f, 31f, 2.2f), HeatSpike('r', 1f), say("The roof is the exhaust. Nobody leans on the exhaust.", "Das Dach ist der Abluftschacht. An den lehnt sich keiner."), delay = 0.4f),
                 trap(Zone(17f, 9f, 18.4f, 12.3f), Belt('b', -12f), say("Belt two read the memo.", "Band zwei hat das Memo gelesen.")),
             ),
-            hint = T("Belts only push whoever stands on them. In the air you are your own boss, but mind the ceiling.", "Bänder schieben nur, wer auf ihnen steht. In der Luft bist du dein eigener Chef, aber Vorsicht, die Decke."),
+            hint = T("Belts only push feet on the ground. Hop your way across, but low: the ceiling has spikes.", "Bänder schieben nur, was draufsteht. Hüpf dich durch, aber flach: Die Decke hat Stacheln."),
         ) {
             border(); floor(12)
             fill(23..30, 2..3); fill(28..30, 2..2, 'r')
@@ -87,7 +87,7 @@ object World3PartD {
                 trap(Zone(17.5f, 7f, 20f, 9.2f), Play(Card.BIOS), Power('c', true), say("The cable is warming up. Take a seat. Not under it.", "Das Kabel läuft warm. Setz dich. Nicht darunter.")),
                 trap(Zone(17.5f, 7f, 20f, 9.2f), Power('c', false), delay = 1.6f),
             ),
-            hint = T("The wire only wakes up once you pass it. The cable on the upper lane takes a moment: let it.", "Der Draht wacht erst auf, wenn du vorbei bist. Das Kabel oben braucht einen Moment: gönn es ihm."),
+            hint = T("The wire wakes just ahead of you: hop it. The cable upstairs only glows briefly: wait it out.", "Der Draht wacht direkt vor dir auf: Spring drüber. Das Kabel oben glüht nur kurz: Warte ab."),
         ) {
             border(); floor()
             fill(1..19, 9..10)
@@ -144,7 +144,7 @@ object World3PartD {
                 trap(Zone(25f, 13.8f, 27f, 15.1f), Saw(30.5f, 12.4f, -9f, 0f), PathSaw(2.6f, 20f to 14.4f, 26.4f to 14.4f), say("Second bench, second blades. I do the seating plan.", "Zweite Bank, zweite Blätter. Ich mache den Sitzplan.")),
                 trap(Landed(26.8f, 31f), PathSaw(7f, 29.5f to 12.2f, 29.5f to 15.5f), say("And the toaster by the door. It pops when it is ready, not when you are.", "Und der Toaster an der Tür. Er springt, wenn er so weit ist, nicht wenn du es bist.")),
             ),
-            hint = T("The dips are the one place the blades cannot reach. Sit on the heatsink, and do not stay.", "Die Mulden sind der einzige Ort, den die Blätter nicht erreichen. Setz dich auf den Kühlkörper, aber bleib nicht."),
+            hint = T("The dips are the one place the blades cannot reach. Sit on the heatsink, and do not stay.", "Nur in den Mulden erwischen dich die Blätter nicht. Setz dich auf den Kühlkörper, aber kurz."),
             rematch = listOf(
                 Round(
                     T("Break is over. The benches are decoration now.", "Pause vorbei. Die Bänke sind jetzt Deko."),
@@ -196,7 +196,7 @@ object World3PartD {
                 trap(Pressed('2'), HeatSpike('p', 0.8f), say("Thermostat: set to 'leave'. Step off.", "Thermostat: auf 'Geh weiter' gestellt. Runter da.")),
                 trap(Pressed('1'), Play(Card.CRUMBLE), Blink('k', on = 0.45f, off = 0.6f), say("Thermostat: set to 'flicker'. The floor under the pad agrees.", "Thermostat: auf 'Flackern' gestellt. Der Boden unter dem Knopf auch."), delay = 0.1f),
             ),
-            hint = T("The pad opens the hatch above it for as long as you stand on it. Jump straight up, and do not stand on anything warm.", "Der Knopf öffnet die Luke über ihm, solange du draufstehst. Spring senkrecht hoch, und bleib auf nichts Warmem stehen."),
+            hint = T("Stand on the pad and the hatch above it opens: jump straight up. Stop on nothing warm.", "Auf dem Knopf öffnet sich die Luke über dir: Spring hoch. Und bleib auf nichts Warmem stehen."),
         ) {
             border(); floor()
             fill(1..30, 13..13); fill(26..28, 13..13, 'w'); fill(28..28, 14..14)
@@ -226,11 +226,11 @@ object World3PartD {
                 trap(Landed(25f, 30f), Hide('S'), delay = 1.3f),
                 trap(Zone(19.6f, 11.6f, 22.6f, 13.7f), HeatSpike('t', 1f), say("Surprise! The test pattern has a second layer. A warm one.", "Überraschung! Das Testbild hat eine zweite Ebene. Eine warme.")),
             ),
-            hint = T("The spikes in the lane are only a test pattern: let them sink, do not hop them. The pin behind you is slow.", "Die Stacheln in der Gasse sind nur ein Testbild: lass sie versinken, spring nicht drüber. Der Stift hinter dir ist langsam."),
+            hint = T("The spikes in the lane are a bluff: wait until they sink. The pin behind you is slow.", "Die Stacheln im Weg sind nur Testbild: Lass sie versinken. Der Stift hinter dir ist langsam."),
             rematch = listOf(
                 Round(
                     T("The test pattern is real this time. Probably.", "Diesmal ist das Testbild echt. Wahrscheinlich."),
-                    hint = T("The spikes stay, and the floor before them flares: hop both from well back. The first step is the soft one.", "Die Stacheln bleiben, und der Boden davor glüht auf: spring über beides, mit Anlauf. Die erste Stufe ist die weiche."),
+                    hint = T("The spikes are real now, and the floor before them flares: jump both, from well back.", "Die Stacheln sind jetzt echt, und der Boden davor glüht auf: Spring mit Anlauf über beides."),
                     start = listOf(Heat('u', rise = 0.8f, cool = 6f)),
                     traps = listOf(
                         trap(Landed(2.6f, 5f), Play(Card.SINKING), Move('g', 0f, 2f, 0.9f), say("Round two: the first step failed too.", "Runde zwei: Die erste Stufe ist auch durchgefallen.")),
@@ -310,11 +310,11 @@ object World3PartD {
                 trap(Landed(roomX(2, 12.5f), roomX(2, 16f)), Saw(roomX(2, 33f), 14.4f, -9f, 0f), say("The coolant pump has thrown its impeller. It rolls your way.", "Die Kühlpumpe hat ihr Laufrad verloren. Es rollt zu dir."), delay = 0.1f),
                 trap(PastX(roomX(2, 25f)), say("The exit. Finally. It is warm, too.", "Der Ausgang. Endlich. Auch der ist warm.")),
             ),
-            hint = T("The pad on the plateau cuts the wall and starts the chip: run across right after it. Beyond each door there is more room.", "Der Knopf auf dem Plateau schaltet die Wand ab und startet den Chip: lauf gleich danach drüber. Hinter jeder Tür ist noch Platz."),
+            hint = T("Pad pressed? Let the slab land first, then hop it and run: the chip is heating up.", "Knopf gedrückt? Lass erst die Platte landen, dann spring drüber und renn: Der Chip heizt."),
             rematch = listOf(
                 Round(
                     T("Emergency shutdown. The roof is the hot part now.", "Notabschaltung. Das Dach ist jetzt der heiße Teil."),
-                    hint = T("The roof is the chip now: do not jump under it. Wait on the heatsink until the floor chip is cold, then run.", "Das Dach ist jetzt der Chip: Spring nicht darunter. Warte auf dem Kühlkörper, bis der Bodenchip kalt ist, dann lauf."),
+                    hint = T("No jumping under the hot roof. Cool the chip on the sink, then run, but stop for the slab.", "Kein Sprung unterm heißen Dach. Chip am Kühlkörper kühlen, losrennen, vor der Platte stoppen."),
                     start = listOf(
                         Circuit('W'), Pad('1', at = 6 to 14, circuits = "W"),
                         Heat('c', rise = 2.2f, load = true), Heatsink('k', cools = "c"), Heat('p', rise = 1.1f, load = true),
