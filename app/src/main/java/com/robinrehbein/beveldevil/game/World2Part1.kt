@@ -55,7 +55,7 @@ object World2Part1 {
             rematch = listOf(
                 Round(
                     T("Retransmit. Same text, new bugs.", "Nochmal gesendet. Diesmal mit Bonus-Bugs."),
-                    hint = T("That first collapse is a bluff: keep walking, or spikes catch your jump. Only hop the last stretch.", "Der erste Einsturz ist ein Bluff: Geh einfach weiter, sonst landest du beim Springen in den Stacheln. Hüpf erst ganz hinten."),
+                    hint = T("That first collapse is a bluff: keep walking, or spikes catch your jump. Only hop the last stretch.", "Der erste Einsturz ist ein Bluff: Geh weiter, wer springt, landet in Stacheln. Hüpf erst ganz hinten."),
                     traps = listOf(
                         trap(PastX(9f), Bluff(Card.COLLAPSE)),
                         trap(Airborne(2f, 16.5f), Show('C'), say("Jumped to conclusions.", "Voreilig gesprungen.")),
@@ -200,7 +200,7 @@ object World2Part1 {
                 trap(Zone(11.7f, 10.5f, 13.3f, 11.8f), Reroute('1', 13 to 2), say("Cached answer: home. Next lookup: the attic.", "Gecachte Antwort: daheim. Nächste Abfrage: der Dachboden.")),
                 trap(Zone(1.2f, 3f, 3.2f, 5.5f), Power('1', true), say("Port is back up. Almost like new.", "Port wieder oben. Fast wie neu."), delay = 2.45f),
             ),
-            hint = T("The right entry is at the far end of the stair. Then wait for the portal.", "Der richtige Eintrag liegt am Ende der Treppe. Dann warte aufs Portal."),
+            hint = T("The portal only leads home. Touch the block on top of the stairs, hurry back down, then wait for it.", "Das Portal führt nur heim. Berühr den Block oben auf der Treppe, schnell wieder runter, dann warte aufs Portal."),
         ) {
             border(); floor()
             fill(9..10, 13..14); fill(7..8, 11..14); fill(5..6, 9..14); fill(3..4, 7..14); fill(1..2, 5..14)
@@ -261,7 +261,7 @@ object World2Part1 {
         Level(
             name = T("Memory Test", "Speichertest"),
             intro = T("POST: 640K ought to be enough for anybody.", "POST: 640K sollten für jeden reichen."),
-            hint = T("Hop the first dead block, wait for it to power back on after the rewind, then jump the last two tiles from the edge.", "Spring über den ersten toten Block, warte nach dem Zurückspulen, bis er wieder Strom hat, und hüpf dann von der Kante über die letzten zwei Kacheln."),
+            hint = T("Jump off the failing block, then wait until it's back: run on too soon and the rewind drops you into the hole.", "Spring vom toten Block ab und warte, bis er wieder da ist: Wer zu früh weiterrennt, wird ins Loch zurückgespult."),
             start = listOf(Circuit('a'), Circuit('b')),
             traps = listOf(
                 trap(PastX(16.4f), Power('a', false), say("RAM check: 3 of 4 blocks OK. Yours is number 4.", "RAM-Check: 3 von 4 Blöcken OK. Deiner ist Nummer 4."), delay = 0.12f),
@@ -461,7 +461,7 @@ object World2Part1 {
                         Portal('1', 13 to 14, 13 to 7, twoWay = false), Portal('2', 13 to 12, 3 to 14, twoWay = false),
                         Portal('3', 1 to 7, 30 to 7, twoWay = false), Portal('4', 17 to 7, 29 to 14, twoWay = false),
                     ),
-                    hint = T("Let the DNS settle before you take the link. Then don't stop.", "Lass das DNS sich beruhigen, bevor du den Link nimmst. Dann nicht stehen bleiben."),
+                    hint = T("Upstairs, wait a second before you take the portal: at first it ends in the pit. Then don't stop.", "Warte oben eine Sekunde vor dem Portal: Anfangs endet es über der Grube. Danach nicht mehr stehen bleiben."),
                     traps = listOf(
                         trap(Zone(12.3f, 11f, 14f, 13f), say("Routing table updated. You're home again.", "Routing-Tabelle aktualisiert. Du bist wieder daheim.")),
                         trap(Zone(10.5f, 1f, 15f, 8f), Move('m', 0f, 5f, 30f), say("Hop 2 pings back. With the router.", "Hop 2 pingt zurück. Mit dem Router."), delay = 0.5f),
@@ -505,7 +505,7 @@ object World2Part1 {
                 trap(Pressed('2'), Show('b'), delay = 1f),
                 trap(Zone(28.8f, 8f, 31f, 11f), say("ACK. Connection established. Hello!", "ACK. Verbindung steht. Hallo!")),
             ) + bridgeTiles.mapIndexed { n, c -> trap(Touch(bridgeTiles[0]), Move(c, 0f, 12f, 30f), delay = 0.7f + 0.14f * n) },
-            hint = T("Client left, server right. Who greets first?", "Client links, Server rechts. Wer grüßt zuerst?"),
+            hint = T("Greet the left switch first, it builds the bridge. Then run: neither island nor bridge will wait.", "Grüß zuerst den linken Schalter, er baut die Brücke. Dann lauf: Weder Insel noch Brücke warten auf dich."),
         ) {
             border(); floor()
             fill(0..6, 15..17, 'i'); pit(7..9); pit(20..25)
