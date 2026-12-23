@@ -285,6 +285,30 @@ class ScreenshotTest {
         shoot("15-pause-de", g)
     }
 
+    /** The clear screen's time line in both languages on every aspect: a first time, a slower run, a record, a long one, none. */
+    @Test
+    fun clearTimes() {
+        for (de in listOf(true, false)) {
+            Lang.german = de
+            fun shootClear(name: String, best: Int?, only: List<Size> = sizes, level: Int = 0, idle: Float = 0f, restarts: Int = 0) {
+                val prog = object : Progress by MemoryProgress() { override fun bestTime(level: Int) = best }
+                val g = Game(prog, silent); g.startLevel(level)
+                repeat(restarts) { run(g, 0.1f); g.pause(); g.tap(Ui.pauseRestart.x + 1f, Ui.pauseRestart.y + 1f) }
+                run(g, 0.5f + idle)
+                val w = g.world!!; val d = w.door.box
+                w.player.box.x = d.x + d.w / 2 - w.player.box.w / 2; w.player.box.y = d.y + d.h - w.player.box.h
+                while (g.screen == Screen.PLAY) g.update(1f / 120f)
+                run(g, 0.6f)
+                shoot("$name-${if (de) "de" else "en"}", g, only)
+            }
+            shootClear("230-clear-time-first", null, sizes.take(1), restarts = 4)
+            shootClear("231-clear-time-slower", 4870, idle = 4.9f)
+            shootClear("232-clear-time-record", 6120, idle = 4.9f)
+            shootClear("233-clear-time-long-record", 5_000_000, sizes.take(1), idle = 760f, restarts = 12)
+        }
+        Lang.german = true
+    }
+
     /** A skip after the deaths: SKIPPED instead of CLEARED, no BEST from a skip, and the tile says so in the select. */
     @Test
     fun skippedClear() {

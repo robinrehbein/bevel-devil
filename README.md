@@ -26,6 +26,7 @@ A 192-level troll platformer for Android with a custom Hell-CRT pixel renderer �
 - **Endlos & Tageslauf:** Nach den 192 Kampagnen-Leveln schalten sich Endlos-Modus und täglicher Lauf frei — gespeist aus den Einzelraum-Leveln plus 14 prozeduralen Fallen-Templates und Mutatoren (Spiegel, Turbo, Geist, Bluff, Kopfüber).
 - **Tage am Stück:** Der Tageslauf zählt aufeinanderfolgende Tage mit mindestens einer geschafften Etage und lässt sich über das Teilen-Menü von Android weitergeben.
 - **V2:** Revanche-Runden im selben Raum mit neuem Blatt, Bluff-Karten, die Karten Strg+Z und Verfolger, Tipps für Festgefahrene (siehe „Revanche-Runden“ unten) und kurze Story-Beats zwischen den Akten. Der Stand davor ist als `V1` getaggt.
+- **Bestzeiten:** Der Clear-Screen zeigt die Zeit des erfolgreichen Laufs und die Bestzeit des Levels (reine Spielzeit über alle Runden).
 - **Mephi** im goldenen Rahmen mit vier Stimmungen (grinst, lacht, schmollt, entsetzt). Er kommentiert jeden Tod und jede Falle, auf Deutsch oder Englisch je nach Gerätesprache.
 - **Teufelskarten:** Jede Falle wird als Karte ausgespielt, die aus Mephis Rahmen ins Bild fliegt. Gefundene Karten landen im Album, zusammen mit einem Zähler, wie oft sie dich erwischt haben.
 - **Tickets:** 18 Erfolge, die Mephi als Störungsmeldungen über dich führt, im Album unter „TICKETS“ (Tastatur S, Gamepad Y).

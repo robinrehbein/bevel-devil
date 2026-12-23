@@ -28,6 +28,7 @@ import com.robinrehbein.beveldevil.game.WorldInfo
 import com.robinrehbein.beveldevil.game.Worlds
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.min
@@ -1350,6 +1351,8 @@ class UiPainter(px: Pixels) : Painter(px) {
             } else {
                 if (game.skippedLevel) say(Txt.skippedTitle.toString(), 128f, 22f, 12f, GOLD_HI, Paint.Align.CENTER, GOLD_LO)
                 else say(Txt.cleared.toString(), 128f, 22f, 16f, MINT, Paint.Align.CENTER, MINT_LO)
+                // the time gets a line of its own, so the deaths move up a little
+                val y = if (game.clearTime > 0) 36f else 40f
                 // a skip sets no record, so only a real best from an earlier win is shown
                 val best = game.clearBest
                 val leftPart = "${game.levelLabel}   ${Txt.deaths} ${game.deaths}"
@@ -1358,19 +1361,39 @@ class UiPainter(px: Pixels) : Painter(px) {
                     val gap = "   "
                     val totalW = px.fineWidth("$leftPart$gap$bestPart", 5.5f)
                     val sx = 128f - totalW / 2f
-                    say(leftPart, sx, 40f, 5.5f, CREAM, Paint.Align.LEFT)
+                    say(leftPart, sx, y, 5.5f, CREAM, Paint.Align.LEFT)
                     val hi = if (game.deaths == 0) MINT else GOLD_HI
                     val sh = if (game.deaths == 0) MINT_LO else GOLD_LO
-                    say(bestPart, sx + px.fineWidth("$leftPart$gap", 5.5f), 40f, 5.5f, hi, Paint.Align.LEFT, sh)
+                    say(bestPart, sx + px.fineWidth("$leftPart$gap", 5.5f), y, 5.5f, hi, Paint.Align.LEFT, sh)
                 } else {
-                    say(leftPart + (bestPart?.let { "   $it" } ?: ""), 128f, 40f, 5.5f, CREAM, Paint.Align.CENTER)
+                    say(leftPart + (bestPart?.let { "   $it" } ?: ""), 128f, y, 5.5f, CREAM, Paint.Align.CENTER)
                 }
+                if (game.clearTime > 0) runTime(game, 45f)
             }
             // a win shocks Mephi; a skip is his win
             devilFrame(70f, 52f, 44f, if (game.skippedLevel) Mood.GRIN else Mood.SHOCK, game.time)
             game.bubble?.let { bubble(it, game.bubbleAge + 10f, 114f, 64f, 110f, tailLeft = true) }
             button(Ui.clearNext, Txt.next.toString(), true)
         }
+    }
+
+    /** The clear screen's time line, centered on [y]: this run and the best; for a record a gold plate and the gain instead. */
+    private fun runTime(game: Game, y: Float) {
+        val time = "${Txt.time} ${Txt.clock(game.clearTime)}"
+        if (game.clearTimeGain == 0) {
+            say("$time   ${Txt.bestTime} ${Txt.clock(game.clearBestTime)}", 128f, y, 5.5f, CREAM, Paint.Align.CENTER)
+            return
+        }
+        val record = Txt.newBestTime.toString()
+        val gain = "-${Txt.clock(game.clearTimeGain)}"
+        val timeW = px.fineWidth(time, 5.5f)
+        val plateW = ceil(px.fineWidth(record, 5f)) + 8f
+        val x = (128f - (timeW + 6f + plateW + 6f + px.fineWidth(gain, 5.5f)) / 2f).roundToInt().toFloat()
+        val plateX = ceil(x + timeW + 6f)
+        say(time, x, y, 5.5f, GOLD_HI)
+        box(plateX, y - 3f, plateW, 7f, GOLD, GOLD_HI)
+        say(record, plateX + plateW / 2f, y + 0.5f, 5f, INK_TEXT, Paint.Align.CENTER, 0)
+        say(gain, plateX + plateW + 6f, y, 5.5f, GOLD_HI)
     }
 
     fun end(game: Game, l: Layout) {

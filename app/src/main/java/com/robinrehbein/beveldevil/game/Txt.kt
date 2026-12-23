@@ -25,6 +25,12 @@ object Txt {
     val round = T("ROUND", "RUNDE")
     val deaths = T("DEATHS", "TODE")
     val best = T("BEST", "BESTWERT")
+    val time = T("TIME", "ZEIT")
+    val bestTime = T("BEST", "BESTZEIT")
+    val newBestTime = T("NEW RECORD", "NEUE BESTZEIT")
+    private val minute = T("minute", "Minute")
+    private val minutes = T("minutes", "Minuten")
+    private val seconds = T("seconds", "Sekunden")
     val trap = T("TRAP", "FALLE")
     val bluff = T("BLUFF", "BLUFF")
     val albumTitle = T("DEVIL CARDS", "TEUFELSKARTEN")
@@ -88,6 +94,19 @@ object Txt {
     val continueAd = T("CONTINUE: AD", "WEITER: WERBUNG")
     val endlessLockedHint = T("Beat all %d levels!", "Schaffe alle %d Level!")
     val endlessUnlocked = T("ENDLESS & DAILY UNLOCKED!", "ENDLOS & TAGESLAUF FREIGESCHALTET!")
+
+    /** [ms] in the UI's language, whatever the device locale: "5.43 s" / "5,43 s", from a minute on "1:05.43". */
+    fun clock(ms: Int): String =
+        if (ms < 60_000) "${decimal(ms)} s" else "${ms / 60_000}:${decimal(ms % 60_000).padStart(5, '0')}"
+
+    /** [ms] as TalkBack should say it: "1 minute 5.43 seconds". */
+    fun spokenTime(ms: Int): String {
+        val m = ms / 60_000
+        return (if (m > 0) "$m ${if (m == 1) minute else minutes} " else "") + "${decimal(ms % 60_000)} $seconds"
+    }
+
+    private fun decimal(ms: Int) = "${ms / 1000}${if (Lang.german) ',' else '.'}${(ms % 1000 / 10).toString().padStart(2, '0')}"
+
     val endlessQuips = listOf(
         T("Out of lives. Back to square one.", "Keine Leben mehr. Zurück auf Los."),
         T("Process out of memory. Run killed.", "Speicher voll. Lauf beendet."),

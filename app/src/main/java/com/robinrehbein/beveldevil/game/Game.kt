@@ -3,6 +3,7 @@ package com.robinrehbein.beveldevil.game
 import java.util.concurrent.ConcurrentLinkedQueue
 import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.random.Random
 
@@ -39,6 +40,9 @@ interface Progress {
         set(_) {}
     fun bestDeaths(level: Int): Int?
     fun saveBest(level: Int, deaths: Int)
+    /** Fastest complete run of [level] in ms of simulated play; null before the first one (and in old saves). */
+    fun bestTime(level: Int): Int? = null
+    fun saveBestTime(level: Int, ms: Int) {}
     /** [level] was skipped through the pause menu: unlocked onwards, but without a best score. */
     fun skipped(level: Int): Boolean = false
     fun saveSkipped(level: Int) {}
@@ -209,6 +213,17 @@ class Game(private val progress: Progress, private val audio: Audio, private val
         private set
     /** The win just shown on [Screen.CLEAR] beat the previous record (or cleared with 0 deaths). */
     var clearNewBest = false
+        private set
+    /** Simulated seconds of the rounds won in this run; NaN once it resumed at a checkpoint: half a run has no time. */
+    private var wonTime = 0f
+    /** The run's time (ms) on the clear screen, real or fake; 0 when it has none (resumed at a checkpoint, skipped). */
+    var clearTime = 0
+        private set
+    /** The best time (ms) next to [clearTime], this run included. */
+    var clearBestTime = 0
+        private set
+    /** By how much (ms) this run beat an earlier best time; 0 when it didn't, or there was none to beat. */
+    var clearTimeGain = 0
         private set
     var time = 0f
         private set
@@ -803,6 +818,7 @@ class Game(private val progress: Progress, private val audio: Audio, private val
                 deadTimer = 0f
             }
             Event.FakeWon -> {
+                if (mode == GameMode.CAMPAIGN) timeRun(w.fakeTime)
                 audio.play(Sound.WIN)
                 pulse(Haptic.WIN)
                 setMood(Mood.SHOCK, 99f)
@@ -1086,6 +1102,8 @@ class Game(private val progress: Progress, private val audio: Audio, private val
         val (cpRound, cpDeaths) = if (sandbox == null) progress.checkpoint(i) else 0 to 0
         round = cpRound.coerceIn(0, level.rounds.lastIndex)
         deaths = if (round > 0) cpDeaths else 0
+        wonTime = if (round > 0) Float.NaN else 0f
+        clearTime = 0
         rematchAge = if (round > 0) 0f else 99f
         hinted = false
         rareFind = null
@@ -1214,6 +1232,7 @@ class Game(private val progress: Progress, private val audio: Audio, private val
 
     /** Through the door, but Mephi deals another hand in the same room: the next round. */
     private fun nextRound() {
+        wonTime += world?.stateTime ?: 0f
         round++
         if (sandbox == null) progress.saveCheckpoint(levelIndex, round, deaths)
         hinted = false
@@ -1308,7 +1327,21 @@ class Game(private val progress: Progress, private val audio: Audio, private val
         go(Screen.TITLE)
     }
 
+    /**
+     * Times the run for the clear screen: the rounds won before plus [attempt] seconds of the current one. Saves nothing,
+     * a fake win uses it too. Full hundredths, as shown: a record is always a visible one.
+     */
+    private fun timeRun(attempt: Float) {
+        val total = wonTime + attempt
+        clearTime = if (total.isNaN()) 0 else (total * 100f).roundToInt().coerceIn(1, MAX_TIME) * 10
+        val best = if (sandbox == null) progress.bestTime(levelIndex) else null
+        clearBestTime = minOf(best ?: clearTime, clearTime)
+        clearTimeGain = if (best == null || clearTime == 0) 0 else (best - clearTime).coerceAtLeast(0)
+    }
+
     private fun finishLevel() {
+        timeRun(world?.stateTime ?: Float.NaN)
+        if (sandbox == null && clearTime > 0 && (clearTimeGain > 0 || progress.bestTime(levelIndex) == null)) progress.saveBestTime(levelIndex, clearTime)
         if (sandbox == null) progress.saveCheckpoint(levelIndex, 0, 0)
         val best = progress.bestDeaths(levelIndex)
         clearNewBest = best != null && deaths < best
@@ -1347,6 +1380,7 @@ class Game(private val progress: Progress, private val audio: Audio, private val
         if (sandbox == null) progress.saveCheckpoint(levelIndex, 0, 0)
         clearsSinceAd = 0
         skippedLevel = true
+        clearTime = 0
         lastAdAt = time
         go(Screen.CLEAR)
         clearAt = time
@@ -1616,6 +1650,8 @@ class Game(private val progress: Progress, private val audio: Audio, private val
         const val HINT_DEATHS = 2
         /** Seconds before a tap anywhere leaves the clear screen. */
         const val CLEAR_ANYWHERE = 0.5f
+        /** Longest run time shown, in hundredths: 99:59.99. */
+        const val MAX_TIME = 599_999
 
         val TAUNTS = listOf(
             T("Segmentation fault. Yours.", "Segmentation Fault. Deiner."),
