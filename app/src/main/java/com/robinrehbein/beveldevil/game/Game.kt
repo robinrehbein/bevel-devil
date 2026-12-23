@@ -49,6 +49,9 @@ interface Progress {
     fun findCard(card: Card)
     fun cardDeaths(card: Card): Int
     fun addCardDeath(card: Card)
+    /** Ticket [a] of the album's ticket page is closed ([Tickets]). */
+    fun achieved(a: Achievement): Boolean = false
+    fun saveAchieved(a: Achievement) {}
     /** Best floor streak reached in Endless mode. */
     var endlessBestStreak: Int
         get() = 0
@@ -129,6 +132,8 @@ object Ui {
     }
     val back = Hit(6, 6, 20, 12)
     val selectAlbum = Hit(196, 122, 54, 14)
+    /** Album header: switches between the cards and the tickets. */
+    val albumTickets = Hit(196, 6, 54, 12)
     /** Levels per page of the level select: one act, 8×2 tiles. */
     const val PAGE = 16
     /** Tile [slot] (0 until [PAGE]) of the current page. */
@@ -354,6 +359,8 @@ class Game(private val progress: Progress, private val audio: Audio, private val
     internal var inputReset = false
     /** A rare or legendary card just found for the first time: Mephi shows it off once the bubble is free. */
     private var rareFind: Card? = null
+    /** Achievements: which are closed, their toasts and the album's ticket page. */
+    val tickets = Tickets(progress)
     val totalDeaths get() = progress.totalDeaths
     val endlessBestStreak get() = progress.endlessBestStreak
     val dailyBestDate get() = progress.dailyBestDate
@@ -477,6 +484,7 @@ class Game(private val progress: Progress, private val audio: Audio, private val
         ) {
             progress.unlocked++
         }
+        tickets.refresh(silent = true)
         if (!progress.introSeen) startIntro(first = true)
     }
 
@@ -562,6 +570,7 @@ class Game(private val progress: Progress, private val audio: Audio, private val
 
     /** Turns the card album [d] pages, or steps to the next/previous found card when inspecting one. */
     fun albumPage(d: Int) {
+        if (tickets.shown) { if (tickets.turn(d)) click(); return }
         if (selectedAlbum >= 0) {
             val found = Card.entries.indices.filter { progress.cardFound(Card.entries[it]) }
             val pos = found.indexOf(selectedAlbum)
@@ -574,6 +583,18 @@ class Game(private val progress: Progress, private val audio: Audio, private val
             return
         }
         albumTo(albumPage + d)
+    }
+
+    /** Switches the album between cards and tickets (a zoomed card has to be closed first). */
+    fun toggleTickets() {
+        if (screen != Screen.ALBUM || selectedAlbum >= 0) return
+        tickets.toggle()
+        click()
+    }
+
+    /** Keyboard/gamepad: opens the album from the title or the level select, and switches to the tickets inside it. */
+    fun albumKey() {
+        if (screen == Screen.TITLE || screen == Screen.SELECT) go(Screen.ALBUM) else toggleTickets()
     }
 
     /** Keyboard/gamepad quick-restart while playing (counted as a death, matching pause-restart). */
@@ -613,6 +634,7 @@ class Game(private val progress: Progress, private val audio: Audio, private val
         worldAge += dt
         actAge += dt
         endAge += dt
+        if (tickets.update(dt, screen)) { audio.play(Sound.BONUS); pulse(Haptic.WIN) }
         if (!paused) {
             shake = (shake - dt * 3f).coerceAtLeast(0f)
             heat = (heat - dt * 0.8f).coerceAtLeast(0f)
@@ -654,6 +676,7 @@ class Game(private val progress: Progress, private val audio: Audio, private val
         }
         val wasGrounded = w.player.grounded
         val preVx = w.player.vx
+        tickets.idle(dt, input, w.state == WorldState.PLAYING && w.fake == null)
         w.step(dt, input)
         if (w.state == WorldState.PLAYING && wasGrounded && w.player.grounded && w.player.facing != prevFacing && abs(preVx) > 4.5f) {
             dust(w, 2, 2.2f)
@@ -787,6 +810,7 @@ class Game(private val progress: Progress, private val audio: Audio, private val
                 say(line.toString(), 3f)
             }
             Event.Unfaked -> {
+                tickets.close(Achievement.FAKE_WIN)
                 glitch = GLITCH_TIME * 1.6f
                 heat = 1f
                 shake = maxOf(shake, 0.8f)
@@ -1181,6 +1205,7 @@ class Game(private val progress: Progress, private val audio: Audio, private val
     /** The bluff card turned over while Bevel is still alive: he didn't fall for it, and Mephi takes it badly. */
     private fun bluffRevealed() {
         progress.findCard(Card.BLUFF)
+        if (world?.state != WorldState.DEAD) tickets.close(Achievement.BLUFF)
         if (world?.state != WorldState.PLAYING) return
         setMood(Mood.SULK, 1.4f)
         // a level's own line (a hint, say) wins over the sulking
@@ -1288,6 +1313,7 @@ class Game(private val progress: Progress, private val audio: Audio, private val
         val best = progress.bestDeaths(levelIndex)
         clearNewBest = best != null && deaths < best
         if (best == null || deaths < best) progress.saveBest(levelIndex, deaths)
+        tickets.beaten(deaths)
         skippedLevel = false
         clearsSinceAd++
         if (progress.unlocked < levelIndex + 2) progress.unlocked = minOf(Levels.all.size, levelIndex + 2)
@@ -1426,6 +1452,8 @@ class Game(private val progress: Progress, private val audio: Audio, private val
                 }
                 val first = albumPage * Ui.ALBUM_PAGE
                 when {
+                    p in Ui.albumTickets -> toggleTickets()
+                    tickets.shown -> if (p in Ui.back) toggleTickets() else if (p in Ui.pagePrev) albumPage(-1) else if (p in Ui.pageNext) albumPage(1)
                     p in Ui.back -> go(Screen.TITLE)
                     p in Ui.pagePrev && albumPages() > 1 -> albumTo(albumPage - 1)
                     p in Ui.pageNext && albumPages() > 1 -> albumTo(albumPage + 1)
@@ -1516,7 +1544,7 @@ class Game(private val progress: Progress, private val audio: Audio, private val
 
     private fun go(s: Screen) {
         click()
-        if (s == Screen.ALBUM) { selectedAlbum = -1; albumPage = 0 }
+        if (s == Screen.ALBUM) { selectedAlbum = -1; albumPage = 0; tickets.shown = false }
         if (s == Screen.TITLE || s == Screen.SELECT) setMood(Mood.GRIN, 0f)
         if (s != Screen.TITLE) titleLockAge = 99f
         if (s == Screen.PAUSE && screen == Screen.PLAY) pausedAt = time
@@ -1529,7 +1557,7 @@ class Game(private val progress: Progress, private val audio: Audio, private val
         when (screen) {
             Screen.TITLE -> return false
             Screen.SELECT, Screen.END -> go(Screen.TITLE)
-            Screen.ALBUM -> if (selectedAlbum >= 0) { selectedAlbum = -1; click() } else go(Screen.TITLE)
+            Screen.ALBUM -> if (selectedAlbum >= 0) { selectedAlbum = -1; click() } else if (tickets.shown) toggleTickets() else go(Screen.TITLE)
             Screen.PLAY -> if (world?.state != WorldState.WON && world?.fake == null) go(Screen.PAUSE)
             Screen.SETTINGS -> go(settingsFrom)
             Screen.INTRO -> finishIntro()

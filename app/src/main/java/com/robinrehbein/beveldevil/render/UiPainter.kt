@@ -20,6 +20,7 @@ import com.robinrehbein.beveldevil.game.Mood
 import com.robinrehbein.beveldevil.game.PauseTrick
 import com.robinrehbein.beveldevil.game.Rarity
 import com.robinrehbein.beveldevil.game.Screen
+import com.robinrehbein.beveldevil.game.Tickets
 import com.robinrehbein.beveldevil.game.Twists
 import com.robinrehbein.beveldevil.game.Txt
 import com.robinrehbein.beveldevil.game.Ui
@@ -1158,7 +1159,7 @@ class UiPainter(px: Pixels) : Painter(px) {
     }
 
     /** Slim page button centered in the tappable strip [h]; [dir] -1 = back. Dimmed at the first/last page. */
-    private fun pageArrow(h: Hit, dir: Int, enabled: Boolean, t: Float) {
+    internal fun pageArrow(h: Hit, dir: Int, enabled: Boolean, t: Float) {
         val bw = 12f
         val bh = 30f
         val x = (h.x + (h.w - bw) / 2).roundToInt().toFloat()
@@ -1204,6 +1205,7 @@ class UiPainter(px: Pixels) : Painter(px) {
             button(Ui.back, "<", false)
             val found = Card.entries.count { game.cardFound(it) }
             say("${Txt.albumTitle} $found/${Card.entries.size}", 128f, 14f, 7f, GOLD_HI, Paint.Align.CENTER, GOLD_LO)
+            button(Ui.albumTickets, Tickets.TITLE.toString(), false)
             val pages = game.albumPages()
             val first = game.albumPage * Ui.ALBUM_PAGE
             if (pages > 1) {

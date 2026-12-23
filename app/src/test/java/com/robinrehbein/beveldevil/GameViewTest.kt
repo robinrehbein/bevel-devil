@@ -7,6 +7,7 @@ import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityNodeProvider
+import com.robinrehbein.beveldevil.game.Achievement
 import com.robinrehbein.beveldevil.game.Audio
 import com.robinrehbein.beveldevil.game.Card
 import com.robinrehbein.beveldevil.game.Game
@@ -15,6 +16,7 @@ import com.robinrehbein.beveldevil.game.Levels
 import com.robinrehbein.beveldevil.game.SAVE_VERSION
 import com.robinrehbein.beveldevil.game.Screen
 import com.robinrehbein.beveldevil.game.Sound
+import com.robinrehbein.beveldevil.game.Tickets
 import com.robinrehbein.beveldevil.game.Txt
 import com.robinrehbein.beveldevil.game.Ui
 import com.robinrehbein.beveldevil.render.Layout
@@ -110,6 +112,114 @@ class GameViewTest {
         assertFalse(game.input.right)
         evRight.recycle()
         evNeutral.recycle()
+    }
+
+    private fun GameView.press(code: Int) {
+        onKeyDown(code, KeyEvent(KeyEvent.ACTION_DOWN, code))
+        onKeyUp(code, KeyEvent(KeyEvent.ACTION_UP, code))
+    }
+
+    @Test
+    fun keyboardAndGamepadReachTheTickets() {
+        val (game, view) = makeView()
+        for (open in listOf(KeyEvent.KEYCODE_BUTTON_Y, KeyEvent.KEYCODE_S)) {
+            view.press(open)
+            assertEquals(Screen.ALBUM, game.screen)
+            assertFalse(game.tickets.shown)
+            view.press(open)
+            assertTrue(game.tickets.shown)
+            view.press(KeyEvent.KEYCODE_DPAD_RIGHT)
+            assertEquals(1, game.tickets.page)
+            view.press(KeyEvent.KEYCODE_DPAD_LEFT)
+            assertEquals(0, game.tickets.page)
+            view.press(KeyEvent.KEYCODE_BUTTON_L1)
+            assertFalse(game.tickets.shown)
+            view.press(KeyEvent.KEYCODE_BUTTON_R1)
+            assertTrue(game.tickets.shown)
+            view.press(KeyEvent.KEYCODE_BUTTON_B)
+            assertEquals(Screen.ALBUM, game.screen)
+            assertFalse(game.tickets.shown)
+            view.press(KeyEvent.KEYCODE_ESCAPE)
+            assertEquals(Screen.TITLE, game.screen)
+        }
+        view.press(KeyEvent.KEYCODE_BUTTON_A)
+        view.press(KeyEvent.KEYCODE_BUTTON_Y)
+        assertEquals("from the level select too", Screen.ALBUM, game.screen)
+    }
+
+    @Test
+    fun touchTogglesSwipesAndLeavesTheTickets() {
+        val (game, view) = makeView()
+        val layout = Layout().apply { update(1920, 1080, RuntimeEnvironment.getApplication().resources.displayMetrics.density) }
+        fun swipe(x0: Float, y0: Float, x1: Float) {
+            fun send(action: Int, x: Float) = MotionEvent.obtain(0L, 0L, action, (x + layout.sx) * layout.sc, (y0 + layout.sy) * layout.sc, 0).let { view.onTouchEvent(it); it.recycle() }
+            send(MotionEvent.ACTION_DOWN, x0); send(MotionEvent.ACTION_UP, x1)
+        }
+        game.albumKey()
+        swipe(Ui.albumTickets.x + 20f, Ui.albumTickets.y + 5f, Ui.albumTickets.x + 20f)
+        assertTrue(game.tickets.shown)
+        swipe(160f, 70f, 90f)
+        assertEquals(1, game.tickets.page)
+        swipe(90f, 70f, 160f)
+        assertEquals(0, game.tickets.page)
+        assertTrue(view.back())
+        assertFalse(game.tickets.shown)
+        assertEquals(Screen.ALBUM, game.screen)
+    }
+
+    @Test
+    fun talkBackReadsTheTicketsAndTheToast() {
+        val (game, view) = makeView()
+        val provider = view.accessibilityNodeProvider!!
+        fun click(label: String) = provider.performAction(findNodeByLabel(view, label)!!, AccessibilityNodeInfo.ACTION_CLICK, null)
+        assertTrue(click(Txt.album.toString()))
+        assertTrue(click(Tickets.TITLE.toString()))
+        assertTrue(game.tickets.shown)
+        val seen = ArrayList<String>()
+        for (page in 0 until game.tickets.pages) {
+            val rows = view.a11y.nodes().filter { it.isText }
+            assertEquals(Tickets.PAGE, rows.size)
+            seen += rows.map { it.label }
+            val info = provider.createAccessibilityNodeInfo(rows[0].id)!!
+            assertFalse("read out, not a button", info.isClickable)
+            assertTrue(info.isEnabled)
+            assertFalse(provider.performAction(rows[0].id, AccessibilityNodeInfo.ACTION_CLICK, null))
+            assertTrue(provider.performAction(rows[0].id, AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null))
+            val key = view.a11y.stateKey()
+            if (page < game.tickets.pages - 1) {
+                game.albumPage(1)
+                assertNotEquals(key, view.a11y.stateKey())
+            }
+        }
+        val deaths = seen[Achievement.DEATHS_100.ordinal]
+        assertTrue(deaths, Achievement.DEATHS_100.title.toString() in deaths && "57" in deaths && "100" in deaths)
+        assertTrue(Tickets.CLOSED.toString() in seen[Achievement.FIRST_DEATH.ordinal])
+        assertTrue("no spoilers", seen.none { Achievement.FAKE_WIN.title.toString() in it || Achievement.FAKE_WIN.how.toString() in it })
+        assertTrue(click(Tickets.CARDS.toString()))
+        assertFalse(game.tickets.shown)
+
+        game.back()
+        val quiet = view.a11y.stateKey()
+        game.tickets.close(Achievement.IDLE)
+        repeat(120) { game.update(1f / 120f) }
+        assertNotEquals(quiet, view.a11y.stateKey())
+        val toast = view.a11y.nodes().single { it.isText }
+        assertEquals("${Tickets.TOAST}: ${Achievement.IDLE.title}", toast.label)
+    }
+
+    @Test
+    fun closedTicketsSurviveARelaunch() {
+        val app = RuntimeEnvironment.getApplication()
+        app.getSharedPreferences("progress", Context.MODE_PRIVATE).edit().clear().commit()
+        val first = PrefsProgress(app).apply { introSeen = true }
+        assertTrue(Achievement.entries.none { first.achieved(it) })
+        Game(first, silent).tickets.close(Achievement.IDLE)
+        val again = PrefsProgress(app)
+        assertEquals(listOf(Achievement.IDLE), Achievement.entries.filter { again.achieved(it) })
+        val game = Game(again, silent)
+        assertTrue(game.tickets.isClosed(Achievement.IDLE))
+        repeat(240) { game.update(1f / 120f) }
+        assertNull(game.tickets.toast)
     }
 
     @Test
