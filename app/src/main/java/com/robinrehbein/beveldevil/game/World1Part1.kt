@@ -66,6 +66,7 @@ object World1Part1 {
         Level(
             name = T("Warm-up", "Aufwärmen"),
             intro = T("Welcome to the basement. Please wipe your feet.", "Willkommen im Keller. Bitte Füße abtreten."),
+            hint = T("Hold jump longer, fly farther. Free tip. Won't happen again.", "Länger drücken, weiter fliegen. Gratis-Tipp. Kommt nicht wieder."),
             traps = listOf(
                 trap(PastX(17.2f), Play(Card.COLLAPSE), Fall('a'), Say(T("Floor? More of a suggestion.", "Boden? Eher ein Vorschlag."))),
                 trap(PastX(17.2f), Fall('b'), Say(T("It spreads. Like gossip.", "Es breitet sich aus. Wie Tratsch.")), delay = 0.55f),

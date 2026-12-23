@@ -192,7 +192,7 @@ class UiPainter(px: Pixels) : Painter(px) {
     }
 
     private fun bubbleText(lines: List<String>, age: Float, x: Float, y: Float, size: Float, lh: Float) {
-        var left = (age * 30f).toInt()
+        var left = (age * Game.BUBBLE_CPS).toInt()
         lines.forEachIndexed { i, l ->
             if (left <= 0) return@forEachIndexed
             say(l.take(left), x, y + i * lh, size, INK_TEXT, shadow = 0)
