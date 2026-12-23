@@ -95,4 +95,12 @@ class PrefsProgress(context: Context) : Progress {
     override var dailyBestStreak: Int
         get() = prefs.getInt("daily_best", 0).coerceAtLeast(0)
         set(v) = prefs.edit().putInt("daily_best", v.coerceAtLeast(0)).apply()
+
+    override var dayStreak: Int
+        get() = prefs.getInt("day_streak", 0).coerceAtLeast(0)
+        set(v) = prefs.edit().putInt("day_streak", v.coerceAtLeast(0)).apply()
+
+    override var dayStreakLast: String
+        get() = prefs.getString("day_streak_last", "") ?: ""
+        set(v) = prefs.edit().putString("day_streak_last", v).apply()
 }

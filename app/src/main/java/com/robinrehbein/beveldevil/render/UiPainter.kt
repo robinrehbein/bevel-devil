@@ -11,6 +11,8 @@ import com.robinrehbein.beveldevil.game.CardSlot
 import com.robinrehbein.beveldevil.game.EndlessMutator
 import com.robinrehbein.beveldevil.game.EndlessRun
 import com.robinrehbein.beveldevil.game.Game
+import com.robinrehbein.beveldevil.game.Lang
+import com.robinrehbein.beveldevil.game.DailyShare
 import com.robinrehbein.beveldevil.game.GameMode
 import com.robinrehbein.beveldevil.game.Hit
 import com.robinrehbein.beveldevil.game.Levels
@@ -870,6 +872,50 @@ class UiPainter(px: Pixels) : Painter(px) {
         }
         return cachedDayKey
     }
+    private var chipDays = 0
+    private var chipGerman = false
+    private var chipText = ""
+    /** The running day streak, as a small tag right of the DAILY button. */
+    private fun titleDayChip(days: Int) {
+        if (days <= 0) return
+        if (days != chipDays || Lang.german != chipGerman) {
+            chipDays = days; chipGerman = Lang.german
+            chipText = if (days == 1) Txt.titleDayOne.toString() else Txt.titleDays.toString().replace("%d", days.toString())
+        }
+        val x = Ui.titleDaily.x + Ui.titleDaily.w + 4f
+        val y = Ui.titleDaily.y + 2f
+        val w = px.fineWidth(chipText, 4f).roundToInt() + 6f
+        rect(x - 1f, y - 1f, w + 2f, 12f, INK)
+        rect(x, y, w, 10f, PLUM)
+        rect(x, y, w, 1f, GOLD)
+        say(chipText, x + w / 2f, y + 5.5f, 4f, GOLD_HI, Paint.Align.CENTER)
+    }
+
+    private var dayDays = -1
+    private var dayKept = false
+    private var dayGerman = false
+    private var dayText = ""
+    /** Daily game-over: the day streak (with what's at stake while today isn't counted) and SHARE. */
+    private fun dailyRow(game: Game, date: String) {
+        val days = game.dayStreak(date)
+        val kept = game.dayStreakKept(date)
+        if (days != dayDays || kept != dayKept || Lang.german != dayGerman) {
+            dayDays = days; dayKept = kept; dayGerman = Lang.german
+            dayText = if (days > 0) DailyShare.dayLine(days) else ""
+        }
+        val cx = 118f
+        val hit = game.shareHit
+        val cy = hit.y + hit.h / 2f + 0.5f
+        if (days > 0) {
+            if (kept) say(dayText, cx, cy, 4.5f, GOLD_HI, Paint.Align.CENTER, INK)
+            else {
+                say(dayText, cx, cy - 3f, 4.5f, GOLD_HI, Paint.Align.CENTER, INK)
+                say(Txt.dayAtRisk.toString(), cx, cy + 3.5f, 3.5f, CREAM, Paint.Align.CENTER, INK)
+            }
+        }
+        button(hit, Txt.share.toString(), false)
+    }
+
     private val mephiLogo by lazy { Logo(px, "MEPHI", GOLD, GOLD_MID, GOLD_HI, GOLD_LO2, GOLD_LO, 0xFF5A2A10.toInt()) }
     private val daemonLogo by lazy { Logo(px, "DAEMON", DEVIL_RED, 0xFFFF5E74.toInt(), 0xFFFF9DAA.toInt(), 0xFFA8203A.toInt(), DEVIL_RED_LO, 0xFF420814.toInt()) }
 
@@ -910,6 +956,7 @@ class UiPainter(px: Pixels) : Painter(px) {
                 val dLabel = if (todayBest > 0) "${Txt.daily} · $todayBest" else Txt.daily.toString()
                 button(Ui.titleDaily, dLabel, false)
             } else lockedButton(Ui.titleDaily, Txt.daily.toString())
+            if (game.endlessUnlocked) titleDayChip(game.dayStreak(todayKey()))
             box(Ui.sound, PLUM, PLUM_HI)
             val sLabel = if (game.soundOn) Txt.soundOn.toString() else Txt.soundOff.toString()
             var ss = 4f
@@ -1248,9 +1295,11 @@ class UiPainter(px: Pixels) : Painter(px) {
         dim(l)
         stage(l, Screen.ENDLESS_OVER) {
             plaque(28f, 10f, 200f, 124f)
-            say(Txt.endlessOver.toString(), 128f, 22f, 9f, DEVIL_RED, Paint.Align.CENTER, INK)
+            // the Daily screen sits tighter to make room for the day streak row
+            val up = if (run.isDaily) 3f else 0f
+            say(Txt.endlessOver.toString(), 128f, 22f - up / 3f, 9f, DEVIL_RED, Paint.Align.CENTER, INK)
             if (run.isDaily) {
-                say("${Txt.daily} · ${run.dateKey}", 128f, 32f, 4.5f, GOLD_HI, Paint.Align.CENTER)
+                say("${Txt.daily} · ${run.dateKey}", 128f, 32f - up * 2f / 3f, 4.5f, GOLD_HI, Paint.Align.CENTER)
             }
             val savedDaily = if (game.dailyBestDate == run.dateKey) game.dailyBestStreak else 0
             val best = if (run.isDaily) maxOf(run.cleared, savedDaily) else maxOf(run.cleared, game.endlessBestStreak)
@@ -1261,15 +1310,16 @@ class UiPainter(px: Pixels) : Painter(px) {
                 val gap = "   "
                 val totalW = px.fineWidth("$streakPart$gap$bestPart", 5.5f)
                 val sx = 128f - totalW / 2f
-                say(streakPart, sx, 43f, 5.5f, CREAM, Paint.Align.LEFT)
-                say(bestPart, sx + px.fineWidth("$streakPart$gap", 5.5f), 43f, 5.5f, GOLD_HI, Paint.Align.LEFT, GOLD_LO)
+                say(streakPart, sx, 43f - up, 5.5f, CREAM, Paint.Align.LEFT)
+                say(bestPart, sx + px.fineWidth("$streakPart$gap", 5.5f), 43f - up, 5.5f, GOLD_HI, Paint.Align.LEFT, GOLD_LO)
             } else {
-                say("$streakPart   $bestPart", 128f, 43f, 5.5f, CREAM, Paint.Align.CENTER)
+                say("$streakPart   $bestPart", 128f, 43f - up, 5.5f, CREAM, Paint.Align.CENTER)
             }
-            devilFrame(42f, 52f, 34f, if (newBest) Mood.SULK else Mood.LAUGH, game.time)
+            devilFrame(42f, 52f - up * 2f, 34f, if (newBest) Mood.SULK else Mood.LAUGH, game.time)
             val quips = if (newBest) Txt.endlessRecordQuips else Txt.endlessQuips
             val quip = quips[Math.floorMod(run.seed.toInt() + run.cleared, quips.size)].toString()
-            bubble(quip, 10f, 78f, 55f, 136f, tailLeft = true)
+            bubble(quip, 10f, 78f, 55f - up * 2f, 136f, tailLeft = true)
+            if (run.isDaily) dailyRow(game, run.dateKey)
             if (game.endlessContinueOffered) {
                 val ready = game.endlessContinueReady
                 val label = when {

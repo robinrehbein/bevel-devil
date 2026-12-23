@@ -61,6 +61,14 @@ interface Progress {
     var dailyBestStreak: Int
         get() = 0
         set(_) {}
+    /** Calendar days in a row with a cleared Daily floor, as of [dayStreakLast] (see [DayStreak]). */
+    var dayStreak: Int
+        get() = 0
+        set(_) {}
+    /** Run date (`YYYY-MM-DD`) of the last day counted into [dayStreak]; empty: none yet. */
+    var dayStreakLast: String
+        get() = ""
+        set(_) {}
 }
 
 enum class Sound { JUMP, LAND, DIE, WIN, CARD, LAUGH, CLICK, CRASH, BONK, FLIP, SWITCH, SIZZLE, HUM, WARP, REWIND, BONUS, ZAP }
@@ -95,6 +103,9 @@ object Ui {
     val titleDaily = Hit(132, 112, 86, 14)
     val endlessContinue = Hit(54, 91, 148, 16)
     val endlessAgain = Hit(54, 111, 72, 14)
+    /** Daily game-over only, beside the day streak; [dailyShareLow] once the continue is used up. */
+    val dailyShare = Hit(158, 77, 60, 12)
+    val dailyShareLow = Hit(158, 92, 60, 13)
     val endlessTitle = Hit(130, 111, 72, 14)
     val sound = Hit(224, 6, 26, 12)
     val gear = Hit(196, 6, 24, 12)
@@ -156,7 +167,7 @@ class Particle(var x: Float, var y: Float, var vx: Float, var vy: Float, var lif
 }
 
 /** Everything above a single attempt: screens, Mephi, cards, progress. */
-class Game(private val progress: Progress, private val audio: Audio, private val ads: Monetization = NoAds) {
+class Game(private val progress: Progress, private val audio: Audio, private val ads: Monetization = NoAds, private val sharing: Sharing = NoSharing) {
     var mode = GameMode.CAMPAIGN
         private set
     var endless: EndlessRun? = null
@@ -347,6 +358,14 @@ class Game(private val progress: Progress, private val audio: Audio, private val
     val endlessBestStreak get() = progress.endlessBestStreak
     val dailyBestDate get() = progress.dailyBestDate
     val dailyBestStreak get() = progress.dailyBestStreak
+    private val days = DayStreak(progress)
+    /** The day streak still alive on [today] (0 once lapsed). Allocation-free while nothing changes. */
+    fun dayStreak(today: String) = days.shown(today)
+    /** The day streak already includes [date]. */
+    fun dayStreakKept(date: String) = days.kept(date)
+    private var sharedAt = -SHARE_COOLDOWN
+    /** Where SHARE (and the day streak) sit: they move down into the continue's place once that is gone. */
+    val shareHit get() = if (endlessContinueOffered) Ui.dailyShare else Ui.dailyShareLow
 
     val soundOn get() = progress.sound
     fun unlocked() = progress.unlocked
@@ -1217,10 +1236,21 @@ class Game(private val progress: Progress, private val audio: Audio, private val
 
     private fun saveEndlessBest(run: EndlessRun) {
         if (run.cleared > progress.endlessBestStreak) progress.endlessBestStreak = run.cleared
+        // first, so an old save's dailyBestDate is read before this run overwrites it
+        if (run.isDaily && run.cleared > 0) days.record(run.dateKey)
         if (run.isDaily && run.cleared > 0 && (progress.dailyBestDate != run.dateKey || run.cleared > progress.dailyBestStreak)) {
             progress.dailyBestDate = run.dateKey
             progress.dailyBestStreak = run.cleared
         }
+    }
+
+    /** Hands the Daily result to the share sheet; only from its game-over screen, and not twice in a row. */
+    fun share() {
+        val run = endless ?: return
+        if (adShowing || screen != Screen.ENDLESS_OVER || !run.isDaily || time - sharedAt < SHARE_COOLDOWN) return
+        sharedAt = time
+        click()
+        sharing.share(DailyShare.text(run.dateKey, run.cleared, endlessNewBest, dayStreak(run.dateKey)))
     }
 
     private fun continueEndless() {
@@ -1417,6 +1447,7 @@ class Game(private val progress: Progress, private val audio: Audio, private val
                     if (endless?.isDaily == true) startDaily() else startEndless()
                 }
                 p in Ui.endlessTitle -> exitEndlessToTitle()
+                p in shareHit -> share()
             }
         }
     }
@@ -1520,6 +1551,7 @@ class Game(private val progress: Progress, private val audio: Audio, private val
 
     companion object {
         const val CARD_LIFE = 2.2f
+        const val SHARE_COOLDOWN = 1.5f
         /** Seconds the card takes to glide to another slot when a later trap goes off under it. */
         const val CARD_GLIDE = 0.3f
         /** Most chunks a crumbling floor ([Event.Crumble]) throws, however big it is. */

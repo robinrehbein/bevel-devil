@@ -634,7 +634,10 @@ class GameView(context: Context, private val game: Game) : SurfaceView(context),
                 keyTiltR = down
                 if (down && first && game.screen == Screen.SELECT) game.selectWorldStep(1)
             }
-            KeyEvent.KEYCODE_S, KeyEvent.KEYCODE_BUTTON_Y -> if (down && first && game.screen == Screen.PLAY) game.input.shake = true
+            // on the Daily game-over screen the same key shares the result
+            KeyEvent.KEYCODE_S, KeyEvent.KEYCODE_BUTTON_Y -> if (down && first) {
+                if (game.screen == Screen.PLAY) game.input.shake = true else game.share()
+            }
             KeyEvent.KEYCODE_R, KeyEvent.KEYCODE_BUTTON_X -> if (down && first) game.quickRestart()
             KeyEvent.KEYCODE_P, KeyEvent.KEYCODE_BUTTON_START -> if (down && first) {
                 if (game.screen == Screen.PLAY) {

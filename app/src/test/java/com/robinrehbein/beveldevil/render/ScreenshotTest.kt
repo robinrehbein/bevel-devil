@@ -61,6 +61,17 @@ class MemoryProgress : Progress {
     override fun addCardDeath(card: Card) { deaths[card] = cardDeaths(card) + 1 }
 }
 
+/** A save that keeps the Daily records, for the day-streak screens. */
+class DailyProgress(private val base: MemoryProgress = MemoryProgress()) : Progress by base {
+    override var unlocked = Levels.all.size
+    override var endlessBestStreak = 0
+    override var dailyBestDate = ""
+    override var dailyBestStreak = 0
+    override var dayStreak = 0
+    override var dayStreakLast = ""
+    override fun bestDeaths(level: Int): Int? = base.bestDeaths(level) ?: 0
+}
+
 /** Renders real screens to PNGs in app/build/screenshots, for eyeballing the look without a device. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -987,6 +998,74 @@ class ScreenshotTest {
             game.input.right = false
             play(0.05f); save("28-bouncer-carpet-trap")
             play(0.3f); save("28-bouncer-carpet-trap-later")
+        }
+    }
+
+    @Test
+    fun dailyStreak() {
+        val free = object : Monetization { override val adsRemoved = true }
+        val ad = object : Monetization { override fun rewardedReady() = true }
+        val today = java.time.LocalDate.now()
+        val aspects = listOf(sizes[0], sizes[1], sizes[2], sizes[4])
+
+        fun die(g: Game) {
+            var guard = 0
+            while (g.screen != Screen.ENDLESS_OVER && guard++ < 10) {
+                val w = g.world!!
+                w.player.box.y = w.rows + 6f
+                run(g, Game.RESPAWN + 0.25f)
+            }
+            check(g.screen == Screen.ENDLESS_OVER)
+        }
+        fun winFloor(g: Game) {
+            var guard = 0
+            while (g.world!!.state != WorldState.WON && guard++ < 10) {
+                val w = g.world!!
+                w.player.box.x = w.door.box.x + w.door.box.w / 2f - w.player.box.w / 2f
+                w.player.box.y = w.door.box.y + w.door.box.h - w.player.box.h
+                run(g, 0.1f)
+            }
+            run(g, Game.WIN_DELAY + 0.1f)
+        }
+        fun over(floors: Int, days: Int, lastDay: Long, m: Monetization = ad, best: Int = 0): Game {
+            val p = DailyProgress().apply {
+                dayStreak = days
+                if (days > 0) dayStreakLast = today.minusDays(lastDay).toString()
+                if (best > 0) { dailyBestDate = today.toString(); dailyBestStreak = best }
+            }
+            val g = Game(p, silent, m)
+            g.startEndless(seed = 100L, daily = true, dateKey = today.toString())
+            repeat(floors) { winFloor(g) }
+            die(g)
+            run(g, 1.5f)
+            return g
+        }
+
+        for (de in listOf(true, false)) {
+            Lang.german = de
+            val lang = if (de) "de" else "en"
+            // counted today, new best, CONTINUE offered
+            shoot("210-daily-over-$lang", over(4, 11, 1), aspects)
+            // CONTINUE used up
+            val used = over(2, 2, 1, free, best = 9)
+            used.tap(Ui.endlessContinue.x + 2f, Ui.endlessContinue.y + 2f)
+            die(used)
+            run(used, 1.5f)
+            shoot("211-daily-over-used-$lang", used, aspects)
+            // no floor today: the streak from yesterday is at stake
+            shoot("212-daily-over-risk-$lang", over(0, 6, 1, best = 3), aspects)
+            // first day, and no streak at all
+            shoot("213-daily-over-first-$lang", over(1, 0, 0), aspects.take(1))
+            shoot("214-daily-over-none-$lang", over(0, 0, 0), aspects.take(1))
+
+            for ((tag, days) in listOf("215" to 12, "216" to 1)) {
+                val g = Game(DailyProgress().apply {
+                    dayStreak = days; dayStreakLast = today.toString()
+                    endlessBestStreak = 14; dailyBestDate = today.toString(); dailyBestStreak = 8
+                }, silent, ad)
+                run(g, 0.8f)
+                shoot("$tag-daily-title-$lang", g, aspects)
+            }
         }
     }
 

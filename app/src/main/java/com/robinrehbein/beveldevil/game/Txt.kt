@@ -63,6 +63,21 @@ object Txt {
     val endless = T("ENDLESS", "ENDLOS")
     val daily = T("DAILY", "TAGESLAUF")
     val endlessOver = T("RUN TERMINATED.", "LAUF BEENDET.")
+    // days in a row with a cleared Daily floor ([streak] is floors in a row)
+    val dayOne = T("DAY ONE IN A ROW", "TAG EINS AM STÜCK")
+    val daysInARow = T("%d DAYS IN A ROW", "%d TAGE AM STÜCK")
+    val dayAtRisk = T("ONE FLOOR KEEPS IT", "EINE ETAGE HÄLT SIE")
+    val titleDayOne = T("1 DAY", "1 TAG")
+    val titleDays = T("%d DAYS", "%d TAGE")
+    val share = T("SHARE", "TEILEN")
+    val shareFloors = T("Floors", "Etagen")
+    val shareNewBest = T("New best!", "Neuer Rekord!")
+    val shareZero = T("I barely woke up.", "Dafür bin ich kaum aufgewacht.")
+    val shareQuips = listOf(
+        T("I let him have those.", "Die habe ich ihm geschenkt."),
+        T("Beat it. I have all night.", "Mach's besser. Ich hab Zeit."),
+        T("The next floor was lying too.", "Die nächste Etage lügt auch."),
+    )
     val streak = T("STREAK", "SERIE")
     val bestStreak = T("BEST", "REKORD")
     val floor = T("FLOOR", "ETAGE")

@@ -457,4 +457,54 @@ class GameViewTest {
         assertFalse("sensor-mode passive indicator must not swallow idle stick capsule taps",
             view.motionTapForTest(layout.tiltL.x + 4f, layout.tiltL.y + 5f))
     }
+
+    @Test
+    fun theDailyResultIsSharedByGamepadTalkBackAndTouchThroughTheShareSheet() {
+        val activity = org.robolectric.Robolectric.buildActivity(android.app.Activity::class.java).setup().get()
+        val game = Game(MemoryProgress().apply { introSeen = true }, silent, sharing = ShareSheet(activity))
+        val view = GameView(activity, game)
+        view.surfaceChanged(view.holder, 0, 1920, 1080)
+        game.startEndless(seed = 11L, daily = true, dateKey = "2026-12-23")
+        var guard = 0
+        while (game.screen != Screen.ENDLESS_OVER && guard++ < 10) {
+            game.world!!.player.box.y = game.world!!.rows + 6f
+            repeat(240) { game.update(1f / 120f) }
+        }
+        assertEquals(Screen.ENDLESS_OVER, game.screen)
+        val shadow = Shadows.shadowOf(activity)
+        assertNull(shadow.nextStartedActivity)
+
+        fun chooserText(): String {
+            Shadows.shadowOf(Looper.getMainLooper()).idle()
+            val chooser = shadow.nextStartedActivity
+            assertNotNull("no share sheet", chooser)
+            assertEquals(android.content.Intent.ACTION_CHOOSER, chooser.action)
+            @Suppress("DEPRECATION")
+            val send = chooser.getParcelableExtra<android.content.Intent>(android.content.Intent.EXTRA_INTENT)!!
+            assertEquals(android.content.Intent.ACTION_SEND, send.action)
+            assertEquals("text/plain", send.type)
+            return send.getStringExtra(android.content.Intent.EXTRA_TEXT)!!
+        }
+        fun later() {
+            repeat(240) { game.update(1f / 120f) }
+            org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofSeconds(2))
+        }
+
+        view.onKeyDown(KeyEvent.KEYCODE_BUTTON_Y, KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_BUTTON_Y))
+        assertTrue("2026-12-23" in chooserText())
+        later()
+        val node = view.a11y.nodes().first { it.label.startsWith(Txt.share.toString()) }
+        assertTrue(view.accessibilityNodeProvider.performAction(node.id, AccessibilityNodeInfo.ACTION_CLICK, null))
+        chooserText()
+        later()
+        game.tap(game.shareHit.x + 2f, game.shareHit.y + 2f)
+        chooserText()
+
+        // the sheet itself drops a second request right behind the first
+        val sheet = ShareSheet(activity)
+        sheet.share("a")
+        sheet.share("b")
+        assertEquals("a", chooserText())
+        assertNull(shadow.nextStartedActivity)
+    }
 }

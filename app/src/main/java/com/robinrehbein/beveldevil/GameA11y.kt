@@ -9,6 +9,8 @@ import android.view.accessibility.AccessibilityManager
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityNodeProvider
 import com.robinrehbein.beveldevil.game.Card
+import com.robinrehbein.beveldevil.game.DailyShare
+import com.robinrehbein.beveldevil.game.EndlessRun
 import com.robinrehbein.beveldevil.game.Game
 import com.robinrehbein.beveldevil.game.GameMode
 import com.robinrehbein.beveldevil.game.Hit
@@ -137,7 +139,9 @@ internal class GameA11y(
                 addStage(1, Ui.titlePlay, Txt.play.toString())
                 addStage(2, Ui.titleAlbum, Txt.album.toString())
                 addStage(3, Ui.titleEndless, Txt.endless.toString() + if (game.endlessUnlocked) "" else locked, enabled = game.endlessUnlocked)
-                addStage(4, Ui.titleDaily, Txt.daily.toString() + if (game.endlessUnlocked) "" else locked, enabled = game.endlessUnlocked)
+                val days = game.dayStreak(EndlessRun.dailyDateKey())
+                val daysLabel = if (game.endlessUnlocked && days > 0) ", ${DailyShare.dayLine(days)}" else ""
+                addStage(4, Ui.titleDaily, Txt.daily.toString() + daysLabel + if (game.endlessUnlocked) "" else locked, enabled = game.endlessUnlocked)
                 addStage(5, Ui.titleStory, Txt.story.toString())
                 addStage(6, Ui.gear, Txt.settings.toString())
                 addStage(7, Ui.sound, (if (game.soundOn) Txt.soundOn else Txt.soundOff).toString())
@@ -224,6 +228,11 @@ internal class GameA11y(
                 }
                 addStage(2, Ui.endlessAgain, Txt.again.toString())
                 addStage(3, Ui.endlessTitle, Txt.toTitle.toString())
+                val run = game.endless
+                if (run?.isDaily == true) {
+                    val days = game.dayStreak(run.dateKey)
+                    addStage(4, game.shareHit, Txt.share.toString() + if (days > 0) ", ${DailyShare.dayLine(days)}" else "")
+                }
             }
             Screen.SETTINGS -> {
                 addStage(1, Ui.back, T("Back", "Zurück").toString())
