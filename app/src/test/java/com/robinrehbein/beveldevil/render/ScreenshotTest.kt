@@ -3,6 +3,7 @@ package com.robinrehbein.beveldevil.render
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import org.robolectric.RuntimeEnvironment
+import com.robinrehbein.beveldevil.game.Achievement
 import com.robinrehbein.beveldevil.game.Audio
 import com.robinrehbein.beveldevil.game.Action
 import com.robinrehbein.beveldevil.game.AdRules
@@ -1195,5 +1196,47 @@ class ScreenshotTest {
             save("220-readme-devil-card")
         }
         Lang.german = false
+    }
+
+    /** The album's ticket page (all open, mixed, all closed) and the toast on the title, the level select and the clear screen. */
+    @Test
+    fun tickets() {
+        fun prog(kind: String) = object : Progress by MemoryProgress() {
+            override var unlocked = when (kind) { "open" -> 1; "mixed" -> 40; else -> Levels.all.size }
+            override var totalDeaths = when (kind) { "open" -> 0; "mixed" -> 437; else -> 1234 }
+            override var endlessBestStreak = if (kind == "all") 12 else 0
+            override fun bestDeaths(level: Int) = if (kind == "open" || level >= 39 && kind == "mixed") null else if (level % 6 == 0) 0 else 11
+            override fun cardFound(card: Card) = kind == "all" || kind == "mixed" && card.ordinal < 9
+            override fun achieved(a: Achievement) = kind == "all"
+        }
+        for (de in listOf(true, false)) {
+            Lang.german = de
+            val lang = if (de) "de" else "en"
+            for (kind in listOf("open", "mixed", "all")) {
+                val g = Game(prog(kind), silent)
+                g.albumKey(); g.toggleTickets()
+                for (p in 1..3) {
+                    run(g, 0.5f)
+                    shoot("210-tickets-$kind-p$p-$lang", g, if (kind == "mixed" && p == 1) sizes else sizes.take(1))
+                    g.albumPage(1)
+                }
+            }
+            // the longest title there is, on each menu that shows toasts
+            val title = Game(prog("mixed"), silent)
+            title.tickets.close(Achievement.ALBUM_FULL)
+            run(title, 1.5f); check(title.tickets.toast != null)
+            shoot("211-toast-title-$lang", title)
+            val select = Game(prog("mixed"), silent)
+            select.tickets.close(Achievement.WORLD_4)
+            select.tap(Ui.titlePlay.x + 2f, Ui.titlePlay.y + 2f); run(select, 1.5f); check(select.tickets.toast != null)
+            shoot("212-toast-select-$lang", select)
+            val clear = Game(MemoryProgress(), silent)
+            clear.startLevel(0); run(clear, 2f, right = true, jumpAt = 1.75f)
+            var wait = 0; while (clear.tickets.toast == null && wait++ < 50) run(clear, 0.1f, right = true)
+            run(clear, 1f)
+            check(clear.screen == Screen.CLEAR && clear.tickets.toast == Achievement.FLAWLESS)
+            shoot("213-toast-clear-$lang", clear)
+        }
+        Lang.german = true
     }
 }

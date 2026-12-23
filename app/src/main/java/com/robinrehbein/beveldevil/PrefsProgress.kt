@@ -1,6 +1,7 @@
 package com.robinrehbein.beveldevil
 
 import android.content.Context
+import com.robinrehbein.beveldevil.game.Achievement
 import com.robinrehbein.beveldevil.game.Card
 import com.robinrehbein.beveldevil.game.Progress
 import com.robinrehbein.beveldevil.game.SAVE_VERSION
@@ -83,6 +84,9 @@ class PrefsProgress(context: Context) : Progress {
         val next = if (cur < Int.MAX_VALUE) cur + 1 else cur
         prefs.edit().putInt("card_deaths_${card.name}", next).apply()
     }
+
+    override fun achieved(a: Achievement) = prefs.getBoolean("ticket_${a.name}", false)
+    override fun saveAchieved(a: Achievement) = prefs.edit().putBoolean("ticket_${a.name}", true).apply()
 
     override var endlessBestStreak: Int
         get() = prefs.getInt("endless_best", 0).coerceAtLeast(0)
