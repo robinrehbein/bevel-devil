@@ -13,6 +13,9 @@ import com.robinrehbein.beveldevil.game.Card
 import com.robinrehbein.beveldevil.game.Game
 import com.robinrehbein.beveldevil.game.Intro
 import com.robinrehbein.beveldevil.game.Lang
+import com.robinrehbein.beveldevil.game.WorldState
+import com.robinrehbein.beveldevil.game.Progress
+import com.robinrehbein.beveldevil.game.MephiTimes
 import com.robinrehbein.beveldevil.game.Levels
 import com.robinrehbein.beveldevil.game.SAVE_VERSION
 import com.robinrehbein.beveldevil.game.Screen
@@ -179,7 +182,7 @@ class GameViewTest {
         val seen = ArrayList<String>()
         for (page in 0 until game.tickets.pages) {
             val rows = view.a11y.nodes().filter { it.action == null }
-            assertEquals(Tickets.PAGE, rows.size)
+            assertEquals(minOf(Tickets.PAGE, Achievement.entries.size - page * Tickets.PAGE), rows.size)
             seen += rows.map { it.label }
             val info = provider.createAccessibilityNodeInfo(rows[0].id)!!
             assertFalse("read out, not a button", info.isClickable)
@@ -483,6 +486,59 @@ class GameViewTest {
             assertNotNull(findNodeByLabel(view, Txt.next.toString()))
             Lang.german = true
             assertEquals("GESCHAFFT! ZEIT 0,50 Sekunden. BESTZEIT 0,50 Sekunden.", view.a11y.nodes().first().label)
+        } finally { Lang.german = german }
+    }
+
+    @Test
+    fun talkBackSpeaksMephisTime() {
+        val german = Lang.german
+        try {
+            Lang.german = false
+            val (game, view) = makeView(unlocked = 192)
+            fun labels() = view.a11y.nodes().map { it.label }
+            fun clear(level: Int, seconds: Float) {
+                game.startLevel(level)
+                while (game.screen == Screen.PLAY) {
+                    val w = game.world!!
+                    if (w.time >= seconds - 0.012f && w.state == WorldState.PLAYING && !w.panning && !w.door.moving) {
+                        val d = w.door.box
+                        w.player.box.x = d.x + d.w / 2 - w.player.box.w / 2
+                        w.player.box.y = d.y + d.h - w.player.box.h
+                    }
+                    game.update(1f / 120f)
+                }
+            }
+            clear(0, 4.5f)
+            assertTrue(labels().toString(), labels().any { it == "MEPHI'S TIME 4.00 seconds, +0.50 seconds." })
+            clear(0, 1f)
+            assertTrue(labels().toString(), "MEPHI'S TIME 4.00 seconds, BEATEN." in labels())
+            Lang.german = true
+            assertTrue("MEPHIS ZEIT 4,00 Sekunden, GESCHLAGEN." in labels())
+
+            clear(191, 0.5f)
+            assertEquals(Screen.END, game.screen)
+            assertTrue("the terminal is still typing", labels().none { Txt.mephiTime.toString() in it || Txt.time.toString() in it })
+            game.confirm()
+            assertTrue(labels().toString(), labels().any { it.startsWith("${Txt.endTitle} ${Txt.time}") })
+            assertTrue(labels().any { it.startsWith("MEPHIS ZEIT 17,00 Sekunden") })
+        } finally { Lang.german = german }
+    }
+
+    @Test
+    fun talkBackNamesTheMarkInTheLevelSelect() {
+        val german = Lang.german
+        try {
+            Lang.german = false
+            val times = object : Progress by MemoryProgress() {
+                // level 1 beats Mephi, level 2 ties with him, level 9 is still locked
+                override fun bestTime(level: Int): Int? = when (level) { 0, 8 -> 10; 1 -> MephiTimes.of(1); else -> null }
+            }
+            val game = Game(times, silent)
+            val view = GameView(RuntimeEnvironment.getApplication(), game)
+            view.surfaceChanged(view.holder, 0, 1920, 1080)
+            game.tap(Ui.titlePlay.x + 2f, Ui.titlePlay.y + 2f)
+            val named = view.a11y.nodes().map { it.label }.filter { Txt.mephiTime.toString() in it }
+            assertEquals(listOf("1-1 ${Levels.all[0].name}, MEPHI'S TIME BEATEN"), named)
         } finally { Lang.german = german }
     }
 

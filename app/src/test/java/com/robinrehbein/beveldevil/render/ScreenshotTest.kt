@@ -309,6 +309,68 @@ class ScreenshotTest {
         Lang.german = true
     }
 
+    /** Mephi's time on the clear screen (beaten, missed, a tie, beaten with a record), the level select and the final card, in both languages on every aspect. */
+    @Test
+    fun mephiTimes() {
+        for (de in listOf(true, false)) {
+            Lang.german = de
+            val lang = if (de) "de" else "en"
+            fun doorAt(g: Game, seconds: Float) {
+                while (g.world!!.time < seconds - 1.5f / 120f) g.update(1f / 120f)
+                val w = g.world!!; val d = w.door.box
+                w.player.box.x = d.x + d.w / 2 - w.player.box.w / 2; w.player.box.y = d.y + d.h - w.player.box.h
+                while (g.screen == Screen.PLAY) g.update(1f / 120f)
+            }
+            fun shootClear(name: String, best: Int?, seconds: Float, first: Boolean = false, toast: Boolean = false) {
+                val prog = object : Progress by MemoryProgress() {
+                    override fun bestTime(level: Int) = best
+                    override fun bestDeaths(level: Int) = if (first) null else 3
+                }
+                val g = Game(prog, silent); g.startLevel(0); doorAt(g, seconds)
+                run(g, 0.6f)
+                if (toast) { g.tickets.close(Achievement.WORLD_4); run(g, 0.9f); check(g.tickets.toast != null) }
+                shoot("$name-$lang", g, sizes.take(3))
+            }
+            shootClear("240-mephi-clear-first", null, 3.6f, first = true)
+            shootClear("241-mephi-clear-beaten", 3500, 3.62f)
+            shootClear("242-mephi-clear-missed", 4870, 5.42f)
+            shootClear("243-mephi-clear-tie", 3800, 4f)
+            shootClear("244-mephi-clear-record-toast", 6120, 3.42f, toast = true)
+            shootClear("245-mephi-clear-long", 5000, 760f)
+
+            // the marks next to flawless sparkles, best deaths, a skip, a new level and locked ones
+            val marks = object : Progress by MemoryProgress() {
+                override var unlocked = 15
+                override fun bestDeaths(level: Int) = if (level == 5 || level >= 14) null else if (level % 3 == 0) 0 else level * 9
+                override fun bestTime(level: Int) = if (bestDeaths(level) == null) null else if (level % 4 < 2) 2000 else 60_000
+                override fun skipped(level: Int) = level == 5
+            }
+            val select = Game(marks, silent); run(select, 0.5f)
+            select.tap(Ui.titlePlay.x + 2f, Ui.titlePlay.y + 2f); run(select, 0.6f)
+            shoot("246-mephi-select-$lang", select, sizes.take(3))
+
+            fun shootEnd(name: String, best: Int?, seconds: Float) {
+                val prog = object : Progress by MemoryProgress() { override var unlocked = 192; override fun bestTime(level: Int) = best }
+                val g = Game(prog, silent); g.startLevel(191)
+                var guard = 0
+                while (g.screen != Screen.END && guard++ < 200_000) {
+                    val w = g.world!!; val d = w.door.box
+                    check(w.state != WorldState.DEAD)
+                    // the first room at once, the second when the time is up
+                    if (w.state == WorldState.PLAYING && !w.panning && !w.door.moving && (w.cracks.isEmpty() || w.time >= seconds)) {
+                        w.player.box.x = d.x + d.w / 2 - w.player.box.w / 2; w.player.box.y = d.y + d.h - w.player.box.h
+                    }
+                    g.update(1f / 120f)
+                }
+                run(g, Intro.endDuration + 0.2f)
+                shoot("$name-$lang", g, sizes.take(3))
+            }
+            shootEnd("247-mephi-end-beaten", 21_400, 15.4f)
+            shootEnd("248-mephi-end-missed", null, 23.4f)
+        }
+        Lang.german = true
+    }
+
     /** A skip after the deaths: SKIPPED instead of CLEARED, no BEST from a skip, and the tile says so in the select. */
     @Test
     fun skippedClear() {
@@ -1318,7 +1380,7 @@ class ScreenshotTest {
             for (kind in listOf("open", "mixed", "all")) {
                 val g = Game(prog(kind), silent)
                 g.albumKey(); g.toggleTickets()
-                for (p in 1..3) {
+                for (p in 1..g.tickets.pages) {
                     run(g, 0.5f)
                     shoot("210-tickets-$kind-p$p-$lang", g, if (kind == "mixed" && p == 1) sizes else sizes.take(1))
                     g.albumPage(1)

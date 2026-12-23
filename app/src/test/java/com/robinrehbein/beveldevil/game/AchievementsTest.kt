@@ -20,12 +20,15 @@ class AchievementsTest {
         override var totalDeaths = 0
         override var endlessBestStreak = 0
         val best = HashMap<Int, Int>()
+        val times = HashMap<Int, Int>()
         val skips = HashSet<Int>()
         val found = HashSet<Card>()
         val cardDeaths = HashMap<Card, Int>()
         val tickets = ArrayList<Achievement>()
         override fun bestDeaths(level: Int): Int? = best[level]
         override fun saveBest(level: Int, deaths: Int) { best[level] = deaths; skips -= level }
+        override fun bestTime(level: Int): Int? = times[level]
+        override fun saveBestTime(level: Int, ms: Int) { times[level] = ms }
         override fun skipped(level: Int) = level in skips
         override fun saveSkipped(level: Int) { skips += level }
         override fun cardFound(card: Card) = card in found
@@ -114,6 +117,17 @@ class AchievementsTest {
     }
 
     @Test
+    fun mephiTimeTickets() {
+        assertFalse("a tie", Achievement.MEPHI_TIME in closedBy { unlocked = 2; best[0] = 3; times[0] = MephiTimes.of(0) })
+        assertTrue(Achievement.MEPHI_TIME in closedBy { unlocked = 2; best[0] = 3; times[0] = MephiTimes.of(0) - 10 })
+        assertFalse("not unlocked", Achievement.MEPHI_TIME in closedBy { unlocked = 1; best[5] = 3; times[5] = 10 })
+        assertFalse("beaten, but in an old save without times", Achievement.MEPHI_TIME in closedBy { unlocked = 100; for (i in 0 until 99) best[i] = 0 })
+        fun fast(n: Int) = closedBy { unlocked = Levels.all.size; for (i in 0 until n) { best[i] = 1; times[i] = 1000 } }
+        assertFalse(Achievement.MEPHI_TIME_50 in fast(49))
+        assertTrue(Achievement.MEPHI_TIME_50 in fast(50))
+    }
+
+    @Test
     fun hiddenTicketsAreGrantedToSavesThatMustHaveSeenTheTrick() {
         val rematch = Levels.all.indexOfFirst { it.rematch.isNotEmpty() }
         val plain = Levels.all.indexOfFirst { it.rematch.isEmpty() }
@@ -139,7 +153,7 @@ class AchievementsTest {
         // all of them at once
         val done = closedBy {
             unlocked = Levels.all.size; totalDeaths = 1000; endlessBestStreak = 10
-            for (i in Levels.all.indices) best[i] = if (i == 0) 10 else 0
+            for (i in Levels.all.indices) { best[i] = if (i == 0) 10 else 0; times[i] = MephiTimes.of(i) - 10 }
             found += Card.entries
         }
         assertEquals("only the idle one has no trace in a save", Achievement.entries.toSet() - Achievement.IDLE, done)
@@ -369,10 +383,11 @@ class AchievementsTest {
         assertFalse(g.tickets.shown)
         g.tapOn(Ui.albumTickets)
         assertTrue(g.tickets.shown)
-        assertEquals(3, g.tickets.pages)
+        assertEquals(4, g.tickets.pages)
         g.tapOn(Ui.pagePrev); assertEquals(0, g.tickets.page)
         g.tapOn(Ui.pageNext); assertEquals(1, g.tickets.page)
-        g.albumPage(1); g.albumPage(1); assertEquals(2, g.tickets.page)
+        g.albumPage(1); g.albumPage(1); assertEquals(3, g.tickets.page)
+        g.albumPage(1); assertEquals("the last page", 3, g.tickets.page)
         assertEquals("the cards stay on their page", 0, g.albumPage)
         g.tapOn(Tickets.row(0)); assertEquals(-1, g.albumSelection)
         // back: tickets, cards, title
@@ -424,7 +439,7 @@ class AchievementsTest {
     @Test
     fun saveKeysStay() = assertEquals(
         listOf("FIRST_DEATH", "FLAWLESS", "STUBBORN", "IDLE", "REMATCH", "BLUFF", "FAKE_WIN", "DEATHS_100", "FLAWLESS_10", "ALBUM_HALF", "WORLD_1",
-            "WORLD_2", "WORLD_3", "WORLD_4", "FINALE", "ALBUM_FULL", "DEATHS_1000", "ENDLESS_10"),
+            "WORLD_2", "WORLD_3", "WORLD_4", "FINALE", "ALBUM_FULL", "DEATHS_1000", "ENDLESS_10", "MEPHI_TIME", "MEPHI_TIME_50"),
         Achievement.entries.map { it.name },
     )
 }

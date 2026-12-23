@@ -27,9 +27,10 @@ A 192-level troll platformer for Android with a custom Hell-CRT pixel renderer �
 - **Tage am Stück:** Der Tageslauf zählt aufeinanderfolgende Tage mit mindestens einer geschafften Etage und lässt sich über das Teilen-Menü von Android weitergeben.
 - **V2:** Revanche-Runden im selben Raum mit neuem Blatt, Bluff-Karten, die Karten Strg+Z und Verfolger, Tipps für Festgefahrene (siehe „Revanche-Runden“ unten) und kurze Story-Beats zwischen den Akten. Der Stand davor ist als `V1` getaggt.
 - **Bestzeiten:** Der Clear-Screen zeigt die Zeit des erfolgreichen Laufs und die Bestzeit des Levels (reine Spielzeit über alle Runden).
+- **Mephis Zeit:** Zielzeit für jedes der 192 Level, abgeleitet aus dem Bot-Lauf der Tests (`game/MephiTimes.kt`); geschlagene Level tragen in der Auswahl eine Stoppuhr.
 - **Mephi** im goldenen Rahmen mit vier Stimmungen (grinst, lacht, schmollt, entsetzt). Er kommentiert jeden Tod und jede Falle, auf Deutsch oder Englisch je nach Gerätesprache.
 - **Teufelskarten:** Jede Falle wird als Karte ausgespielt, die aus Mephis Rahmen ins Bild fliegt. Gefundene Karten landen im Album, zusammen mit einem Zähler, wie oft sie dich erwischt haben.
-- **Tickets:** 18 Erfolge, die Mephi als Störungsmeldungen über dich führt, im Album unter „TICKETS“ (Tastatur S, Gamepad Y).
+- **Tickets:** 20 Erfolge, die Mephi als Störungsmeldungen über dich führt, im Album unter „TICKETS“ (Tastatur S, Gamepad Y).
 - **Höllen-CRT-Look:** 256×144-Spielfeld (8 px pro Tile) in einem Pixelpuffer, der mit ganzzahliger Skalierung jedes Seitenverhältnis ohne Balken füllt, Farbstrudel mit Dithering, Bevel-Kanten, harte Schlagschatten, Scanlines und Vignette.
 - **Mauerwerk statt Kacheln:** Berührende Blöcke verschmelzen per Autotiling zu Massen aus unregelmäßigen Goldsteinen, mit Bevel nur an freien Kanten. Fallen sind bis zum Auslösen pixelgleich mit normalem Boden (`TrapInvisibilityTest`).
 - **Leben im Bild:** aufsteigende Glut, eine Parallax-Skyline der Hölle, glühende Risse im Fels, Türlicht, blitzende Spikes, Staubwolken, zersplitternder Würfel, Sog in die Tür und Dither-/Iris-Blenden zwischen Screens.

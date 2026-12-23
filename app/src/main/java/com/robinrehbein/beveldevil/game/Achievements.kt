@@ -25,6 +25,8 @@ enum class Achievement(val title: T, val how: T, val goal: Int = 1, val hidden: 
     ALBUM_FULL(T("Playing With a Full Deck", "Alle Karten auf dem Tisch"), T("Find every devil card.", "Jede einzelne Teufelskarte finden."), Card.entries.size, count = { it.cards }),
     DEATHS_1000(T("Denial of Service", "Stammkunde"), T("Die 1000 times. The log is full.", "1000-mal sterben. Der Kaffee geht aufs Haus."), 1000, count = { it.deaths }),
     ENDLESS_10(T("Stack Overflow", "Fahrstuhl kaputt"), T("Clear 10 floors in one Endless run.", "10 Etagen in einem Endloslauf schaffen."), 10, count = { it.endless }),
+    MEPHI_TIME(T("Race Condition", "Geblitzt"), T("Beat Mephi's time in a level. Clock must be off.", "Mephis Zeit in einem Level schlagen. Foto folgt."), count = { it.mephiTimes }),
+    MEPHI_TIME_50(T("Overclocked", "Übertaktet"), T("Beat Mephi's time in 50 levels. He blames the lag.", "Mephis Zeit in 50 Leveln schlagen. Er sagt, es laggt."), 50, count = { it.mephiTimes }),
 }
 
 /** What a save says about the player, counted in one pass over the levels. A skipped level has no best score, so it never counts. */
@@ -39,6 +41,7 @@ class Tally(p: Progress) {
     var rematches = 0; private set
     var fakeWins = 0; private set
     var finale = 0; private set
+    var mephiTimes = 0; private set
     val worlds = IntArray(Worlds.all.size)
 
     init {
@@ -51,6 +54,7 @@ class Tally(p: Progress) {
                 if (best == 0) flawless++
                 if (best >= Tickets.STUBBORN_DEATHS) stubborn++
                 if (level.rematch.isNotEmpty()) rematches++
+                if (MephiTimes.beaten(i, p.bestTime(i))) mephiTimes++
                 if (FAKED[i]) fakeWins++
                 if (i == Levels.all.lastIndex) finale = 1
             }

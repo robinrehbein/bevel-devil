@@ -133,6 +133,22 @@ internal class GameA11y(
         if (!changed) 0 else if (reset) 2 else 1
     }
 
+    /** The run on the clear screen or the final card: its time and the best. */
+    private fun spokenRun(): String {
+        val best = if (game.clearTimeGain > 0) Txt.newBestTime.toString() else "${Txt.bestTime} ${Txt.spokenTime(game.clearBestTime)}"
+        return "${Txt.time} ${Txt.spokenTime(game.clearTime)}. $best."
+    }
+
+    /** Mephi's time and how the run did against it. */
+    private fun spokenTarget(): String {
+        val verdict = when {
+            game.clearTargetBeaten -> Txt.mephiBeaten.toString()
+            game.clearTime == game.clearTarget -> Txt.mephiTie.toString().removeSuffix(".")
+            else -> "+${Txt.spokenTime(game.clearTime - game.clearTarget)}"
+        }
+        return "${Txt.mephiTime} ${Txt.spokenTime(game.clearTarget)}, $verdict."
+    }
+
     internal fun nodes(): List<A11yNode> = synchronized(lock) {
         val s = game.screen
         val out = ArrayList<A11yNode>()
@@ -173,7 +189,7 @@ internal class GameA11y(
                 for (slot in 0 until Ui.PAGE) {
                     val idx = game.selLevel(slot)
                     if (idx < 0) continue
-                    val label = "${Worlds.label(idx)} ${Levels.all[idx].name}"
+                    val label = "${Worlds.label(idx)} ${Levels.all[idx].name}" + if (idx < game.unlocked() && game.mephiBeaten(idx)) ", ${Txt.mephiTime} ${Txt.mephiBeaten}" else ""
                     addStage(20 + slot, Ui.levelTile(slot), label, enabled = idx < game.unlocked())
                 }
             }
@@ -236,8 +252,8 @@ internal class GameA11y(
             }
             Screen.CLEAR -> {
                 if (game.clearTime > 0) {
-                    val best = if (game.clearTimeGain > 0) Txt.newBestTime.toString() else "${Txt.bestTime} ${Txt.spokenTime(game.clearBestTime)}"
-                    out += A11yNode(vid(s, 2), "${Txt.cleared} ${Txt.time} ${Txt.spokenTime(game.clearTime)}. $best.", stageRect(Hit(28, 12, 200, 38), s), action = null)
+                    out += A11yNode(vid(s, 2), "${Txt.cleared} ${spokenRun()}", stageRect(Hit(28, 12, 200, 38), s), action = null)
+                    if (game.clearTarget > 0) out += A11yNode(vid(s, 3), spokenTarget(), stageRect(Hit(28, 97, 200, 12), s), action = null)
                 }
                 addStage(1, Ui.clearNext, Txt.next.toString())
             }
@@ -245,6 +261,10 @@ internal class GameA11y(
                 if (game.endAge < Intro.endDuration) {
                     out += A11yNode(vid(s, 1), Txt.tapContinue.toString(), Rect(0, 0, layout.w, layout.h), action = stageAction(Hit(0, 0, Ui.W, Ui.H)))
                 } else {
+                    if (game.clearTime > 0) {
+                        out += A11yNode(vid(s, 3), "${Txt.endTitle} ${spokenRun()}", stageRect(Hit(28, 12, 80, 58), s), action = null)
+                        if (game.clearTarget > 0) out += A11yNode(vid(s, 4), spokenTarget(), stageRect(Hit(148, 48, 80, 22), s), action = null)
+                    }
                     addStage(2, Ui.endTitle, Txt.toTitle.toString())
                 }
             }

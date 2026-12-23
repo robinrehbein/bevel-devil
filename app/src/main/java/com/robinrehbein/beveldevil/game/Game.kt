@@ -225,6 +225,14 @@ class Game(private val progress: Progress, private val audio: Audio, private val
     /** By how much (ms) this run beat an earlier best time; 0 when it didn't, or there was none to beat. */
     var clearTimeGain = 0
         private set
+    /**
+     * [MephiTimes]' target (ms) next to [clearTime]; 0 when it is not shown. A level's first clear never has one, so that
+     * a first fake win neither gives the target away nor lacks anything the real one has. The finale has no fake twin.
+     */
+    var clearTarget = 0
+        private set
+    /** The run on the clear screen beat [clearTarget]. */
+    val clearTargetBeaten get() = clearTime < clearTarget
     var time = 0f
         private set
 
@@ -400,6 +408,8 @@ class Game(private val progress: Progress, private val audio: Audio, private val
     val fakeShown get() = screen == Screen.PLAY && world?.fakeShown == true
     fun bestDeaths(i: Int) = progress.bestDeaths(i)
     fun skipped(i: Int) = progress.skipped(i)
+    /** The best time in level [i] beats Mephi's; the level select marks it. */
+    fun mephiBeaten(i: Int) = MephiTimes.beaten(i, progress.bestTime(i))
     /** The clear screen's BEST: a real best score, or this win's deaths; a skip sets no record and shows none. */
     val clearBest get() = progress.bestDeaths(levelIndex) ?: deaths.takeUnless { skippedLevel }
     fun cardFound(c: Card) = progress.cardFound(c)
@@ -1104,6 +1114,7 @@ class Game(private val progress: Progress, private val audio: Audio, private val
         deaths = if (round > 0) cpDeaths else 0
         wonTime = if (round > 0) Float.NaN else 0f
         clearTime = 0
+        clearTarget = 0
         rematchAge = if (round > 0) 0f else 99f
         hinted = false
         rareFind = null
@@ -1340,6 +1351,8 @@ class Game(private val progress: Progress, private val audio: Audio, private val
         val best = if (sandbox == null) progress.bestTime(levelIndex) else null
         clearBestTime = minOf(best ?: clearTime, clearTime)
         clearTimeGain = if (best == null || clearTime == 0) 0 else (best - clearTime).coerceAtLeast(0)
+        val known = progress.bestDeaths(levelIndex) != null || levelIndex == Levels.all.lastIndex
+        clearTarget = if (sandbox == null && clearTime > 0 && known) MephiTimes.of(levelIndex) else 0
     }
 
     private fun finishLevel() {
@@ -1384,6 +1397,7 @@ class Game(private val progress: Progress, private val audio: Audio, private val
         clearsSinceAd = 0
         skippedLevel = true
         clearTime = 0
+        clearTarget = 0
         lastAdAt = time
         go(Screen.CLEAR)
         clearAt = time

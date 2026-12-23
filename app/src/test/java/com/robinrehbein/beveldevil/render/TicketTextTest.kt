@@ -31,7 +31,7 @@ class TicketTextTest {
         for (s in Tickets.TOAST.both()) fits(s, 3.6f, TicketPainter.toastWidth)
         for (s in Tickets.OPEN.both() + Tickets.CLOSED.both() + "1000/1000") fits(s, 4f, TicketPainter.STATE_W - 4)
         // the header stays clear of the back and the toggle button
-        for (s in Tickets.TITLE.both()) fits("$s 18/18", 7f, 2 * (196 - 128) - 8)
+        for (s in Tickets.TITLE.both()) fits("$s ${Achievement.entries.size}/${Achievement.entries.size}", 7f, 2 * (196 - 128) - 8)
     }
 
     /** The font's own character map: Paint.hasGlyph would also accept a fallback font. */

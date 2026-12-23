@@ -1135,6 +1135,8 @@ class UiPainter(px: Pixels) : Painter(px) {
                     // flawless 0-death clear: a tiny mint-and-white gem in the top-right corner
                     rect(x + w - 5, y + 2, 3f, 1f, MINT_LO); rect(x + w - 4, y + 1, 1f, 3f, MINT_LO); rect(x + w - 4, y + 2, 1f, 1f, WHITE)
                 }
+                // faster than Mephi: his stopwatch, pinned to the top-left corner
+                if (game.mephiBeaten(i)) lc.drawBitmap(Icons.watch, x - 2f, y - 3f, null)
             }
             if (i == game.unlocked() - 1 && best == null) {
                 val a = ((sin(t * 5f) + 1) * 0.5f * 255).toInt()
@@ -1373,6 +1375,7 @@ class UiPainter(px: Pixels) : Painter(px) {
             // a win shocks Mephi; a skip is his win
             devilFrame(70f, 52f, 44f, if (game.skippedLevel) Mood.GRIN else Mood.SHOCK, game.time)
             game.bubble?.let { bubble(it, game.bubbleAge + 10f, 114f, 64f, 110f, tailLeft = true) }
+            if (game.clearTarget > 0) mephiTime(game, 103f)
             button(Ui.clearNext, Txt.next.toString(), true)
         }
     }
@@ -1396,6 +1399,63 @@ class UiPainter(px: Pixels) : Painter(px) {
         say(gain, plateX + plateW + 6f, y, 5.5f, GOLD_HI)
     }
 
+    private var targetRun = -1
+    private var targetOf = -1
+    private var targetGerman = false
+    private var targetText = ""
+    private var targetVerdict = ""
+    private fun refreshTarget(game: Game) {
+        if (targetRun == game.clearTime && targetOf == game.clearTarget && targetGerman == Lang.german) return
+        targetRun = game.clearTime; targetOf = game.clearTarget; targetGerman = Lang.german
+        targetText = "${Txt.mephiTime} ${Txt.clock(targetOf)}"
+        targetVerdict = when {
+            game.clearTargetBeaten -> Txt.mephiBeaten.toString()
+            targetRun == targetOf -> Txt.mephiTie.toString()
+            else -> "+${Txt.clock(targetRun - targetOf)}"
+        }
+    }
+
+    /** Mephi's time under his portrait, centered on [y]: the stopwatch of the level select, the target, and how this run did. */
+    private fun mephiTime(game: Game, y: Float) {
+        refreshTarget(game)
+        val won = game.clearTargetBeaten
+        val textW = px.fineWidth(targetText, 5.5f)
+        val x = (128f - (12f + textW + 6f + px.fineWidth(targetVerdict, 5.5f)) / 2f).roundToInt().toFloat()
+        lc.drawBitmap(if (won) Icons.watch else Icons.watchOff, x, y - 5f, null)
+        say(targetText, x + 12f, y, 5.5f, if (won) MINT else CREAM)
+        say(targetVerdict, x + 18f + textW, y, 5.5f, if (won) MINT else DEVIL_RED)
+    }
+
+    private var endRun = -1
+    private var endBest = -1
+    private var endGerman = false
+    private var endTime = ""
+    private var endBestText = ""
+    /** The finale's run on the final card, left and right of Mephi: this run and the best, his time and the verdict. */
+    private fun endTimes(game: Game) {
+        if (endRun != game.clearTime || endBest != game.clearBestTime || endGerman != Lang.german) {
+            endRun = game.clearTime; endBest = game.clearBestTime; endGerman = Lang.german
+            endTime = "${Txt.time} ${Txt.clock(endRun)}"
+            endBestText = "${Txt.bestTime} ${Txt.clock(endBest)}"
+        }
+        val record = game.clearTimeGain > 0
+        say(endTime, 68f, 54f, 5f, if (record) GOLD_HI else CREAM, Paint.Align.CENTER)
+        if (record) {
+            val s = Txt.newBestTime.toString()
+            val w = ceil(px.fineWidth(s, 4.5f)) + 8f
+            val x = (68f - w / 2f).roundToInt().toFloat()
+            box(x, 61f, w, 7f, GOLD, GOLD_HI)
+            say(s, x + w / 2f, 64.5f, 4.5f, INK_TEXT, Paint.Align.CENTER, 0)
+        } else say(endBestText, 68f, 64.5f, 5f, CREAM, Paint.Align.CENTER)
+        if (game.clearTarget == 0) return
+        refreshTarget(game)
+        val won = game.clearTargetBeaten
+        say(targetText, 188f, 54f, 5f, if (won) MINT else CREAM, Paint.Align.CENTER)
+        val x = (188f - (11f + px.fineWidth(targetVerdict, 5f)) / 2f).roundToInt().toFloat()
+        lc.drawBitmap(if (won) Icons.watch else Icons.watchOff, x, 60f, null)
+        say(targetVerdict, x + 11f, 64.5f, 5f, if (won) MINT else DEVIL_RED)
+    }
+
     fun end(game: Game, l: Layout) {
         dim(l)
         stage(l, Screen.END) {
@@ -1406,6 +1466,7 @@ class UiPainter(px: Pixels) : Painter(px) {
             while (ss > 4f && px.fineWidth(sub, ss) > 196f) ss -= 0.5f
             say(sub, 128f, 34f, ss, DEVIL_RED, Paint.Align.CENTER)
             devilFrame(110f, 41f, 36f, Mood.SULK, game.time)
+            if (game.clearTime > 0) endTimes(game)
             val quote = Txt.endQuote.toString()
             var qs = 4.5f
             while (qs > 3.5f && px.fineWidth(quote, qs) > 196f) qs -= 0.5f

@@ -2,6 +2,7 @@ package com.robinrehbein.beveldevil.game
 
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -20,6 +21,9 @@ class BestTimeTest {
         override var tiltSensor = true
         val best = HashMap<Int, Int>()
         val times = HashMap<Int, Int>()
+        val tickets = HashSet<Achievement>()
+        override fun achieved(a: Achievement) = a in tickets
+        override fun saveAchieved(a: Achievement) { tickets += a }
         val checkpoints = HashMap<Int, Pair<Int, Int>>()
         override fun bestDeaths(level: Int): Int? = best[level]
         override fun saveBest(level: Int, deaths: Int) { best[level] = deaths }
@@ -215,14 +219,123 @@ class BestTimeTest {
         assertEquals(9000, p.times[i])
     }
 
+    // ---------- Mephi's time ----------
+
+    /** Steps for a run of [ms] in the single-round level. */
+    private fun ticksFor(ms: Int) = ms * 120 / 1000 - 1
+
+    @Test
+    fun mephisTimeShowsFromTheSecondClearOnAndATieIsHis() {
+        val p = Prog()
+        val g = Game(p, silent)
+        val target = MephiTimes.of(single)
+        g.startLevel(single); g.win(ticksFor(target + 500))
+        assertEquals("nothing before, nor on, the first clear", 0, g.clearTarget)
+        assertFalse(g.mephiBeaten(single))
+
+        g.startLevel(single)
+        assertEquals(0, g.clearTarget)
+        g.win(ticksFor(target))
+        assertEquals(target, g.clearTarget); assertEquals(target, g.clearTime)
+        assertFalse("a tie", g.clearTargetBeaten); assertFalse(g.mephiBeaten(single))
+        assertFalse(Achievement.MEPHI_TIME in p.tickets)
+
+        g.startLevel(single); g.win(ticksFor(target - 100))
+        assertTrue(g.clearTargetBeaten); assertTrue(g.mephiBeaten(single))
+        g.update(Bot.DT)
+        assertTrue(Achievement.MEPHI_TIME in p.tickets)
+
+        // the mark follows the best time, the clear screen this run
+        g.startLevel(single); g.win(ticksFor(target + 100))
+        assertFalse(g.clearTargetBeaten); assertTrue(g.mephiBeaten(single))
+    }
+
+    @Test
+    fun aFastFirstClearIsMarkedButKeepsTheTargetToItself() {
+        val p = Prog()
+        val g = Game(p, silent)
+        g.startLevel(single); g.win(59)
+        assertEquals(0, g.clearTarget)
+        assertTrue(g.mephiBeaten(single))
+    }
+
+    @Test
+    fun anOldSaveKnowsTheLevelAndSeesTheTargetAtOnce() {
+        val g = Game(Prog().apply { saveBest(single, 4) }, silent)
+        assertFalse("no time, no mark", g.mephiBeaten(single))
+        g.startLevel(single); g.win(59)
+        assertEquals(MephiTimes.of(single), g.clearTarget)
+    }
+
+    @Test
+    fun resumedAndSkippedRunsShowNoTarget() {
+        val p = Prog().apply { saveBest(double, 2) }
+        Game(p, silent).apply { startLevel(double); win(59) }
+        val g = Game(p, silent, noAds)
+        g.startLevel(double); assertEquals(1, g.round)
+        g.win(150)
+        assertEquals(Screen.CLEAR, g.screen); assertEquals(0, g.clearTarget)
+        assertFalse(g.mephiBeaten(double))
+
+        p.saveBest(single, 2)
+        g.startLevel(single); g.win(59)
+        assertTrue(g.clearTarget > 0)
+        g.startLevel(single)
+        repeat(AdRules.SKIP_AFTER_DEATHS) { g.pause(); g.tapOn(Ui.pauseRestart); g.update(Bot.DT) }
+        g.pause(); g.tapOn(Ui.pauseSkip)
+        assertTrue(g.skippedLevel); assertEquals(0, g.clearTarget)
+    }
+
+    /** The fake shows Mephi's time exactly when the real clear screen of the same attempt will. */
+    @Test
+    fun aFakeClearMatchesTheRealOne() {
+        val i = Levels.all.indices.first { l -> Levels.all[l].rounds.size == 1 && Levels.all[l].traps.any { t -> t.trigger == Trigger.AtDoor && t.actions.any { it is Action.FakeWin && it.end == FakeEnd.CLEAR } } }
+        for (known in listOf(false, true)) {
+            val p = Prog().apply { if (known) { saveBest(i, 2); saveBestTime(i, 60_000) } }
+            val g = Game(p, silent)
+            g.startLevel(i)
+            g.ticks(59); g.atDoor(); g.update(Bot.DT)
+            while (!g.fakeShown) g.update(Bot.DT)
+            val fake = g.clearTarget
+            assertEquals(if (known) MephiTimes.of(i) else 0, fake)
+            assertEquals(known, g.clearTargetBeaten)
+            assertFalse("a lie beats nobody", g.mephiBeaten(i))
+            var guard = 0
+            while (g.screen == Screen.PLAY && guard++ < 5000) {
+                val w = g.world!!
+                assertTrue(w.state != WorldState.DEAD)
+                if (w.fake == null && w.state == WorldState.PLAYING && !w.door.moving) g.atDoor()
+                g.update(Bot.DT)
+            }
+            assertEquals(Screen.CLEAR, g.screen)
+            assertEquals("the real one", fake, g.clearTarget)
+        }
+    }
+
+    @Test
+    fun theFinaleShowsTheTargetRightAway() {
+        val g = Game(Prog().apply { unlocked = Levels.all.size }, silent)
+        g.startLevel(Levels.all.lastIndex)
+        var guard = 0
+        while (g.screen == Screen.PLAY && guard++ < 5000) {
+            val w = g.world!!
+            if (w.state == WorldState.PLAYING && !w.panning && !w.door.moving) g.atDoor()
+            g.update(Bot.DT)
+        }
+        assertEquals(Screen.END, g.screen)
+        assertEquals(MephiTimes.of(Levels.all.lastIndex), g.clearTarget)
+        assertTrue(g.clearTime > 0)
+    }
+
     @Test
     fun sandboxLevelsWriteNoTime() {
-        val p = Prog().apply { saveBestTime(0, 9000) }
+        val p = Prog().apply { saveBestTime(0, 9000); saveBest(0, 1) }
         val g = Game(p, silent)
         g.startCustom(plain); g.win(59)
         assertEquals(500, g.clearTime)
         assertEquals("not measured against the campaign level behind it", 0, g.clearTimeGain)
         assertEquals(500, g.clearBestTime)
+        assertEquals("nor against Mephi", 0, g.clearTarget)
         assertEquals(9000, p.times[0])
     }
 

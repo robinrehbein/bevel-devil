@@ -28,6 +28,10 @@ object Txt {
     val time = T("TIME", "ZEIT")
     val bestTime = T("BEST", "BESTZEIT")
     val newBestTime = T("NEW RECORD", "NEUE BESTZEIT")
+    /** The target of [MephiTimes], and how a run did against it; [mephiTie] is a miss, too. */
+    val mephiTime = T("MEPHI'S TIME", "MEPHIS ZEIT")
+    val mephiBeaten = T("BEATEN", "GESCHLAGEN")
+    val mephiTie = T("TIE. MY WIN.", "PATT. MEIN SIEG.")
     private val minute = T("minute", "Minute")
     private val minutes = T("minutes", "Minuten")
     private val seconds = T("seconds", "Sekunden")
