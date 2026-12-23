@@ -37,7 +37,8 @@ internal data class A11yNode(
     val boundsPx: Rect,
     val selected: Boolean = false,
     val enabled: Boolean = true,
-    val action: NodeAction,
+    /** What a click does; null for plain text. */
+    val action: NodeAction?,
 )
 
 /** Zero-dependency framework [AccessibilityNodeProvider] exposing virtual buttons for TalkBack over [GameView]. */
@@ -205,7 +206,13 @@ internal class GameA11y(
                     addStage(5, Ui.pauseSkip, skipLabel.toString(), enabled = game.skipReady)
                 }
             }
-            Screen.CLEAR -> addStage(1, Ui.clearNext, Txt.next.toString())
+            Screen.CLEAR -> {
+                if (game.clearTime > 0) {
+                    val best = if (game.clearTimeGain > 0) Txt.newBestTime.toString() else "${Txt.bestTime} ${Txt.spokenTime(game.clearBestTime)}"
+                    out += A11yNode(vid(s, 2), "${Txt.cleared} ${Txt.time} ${Txt.spokenTime(game.clearTime)}. $best.", stageRect(Hit(28, 12, 200, 38), s), action = null)
+                }
+                addStage(1, Ui.clearNext, Txt.next.toString())
+            }
             Screen.END -> {
                 if (game.endAge < Intro.endDuration) {
                     out += A11yNode(vid(s, 1), Txt.tapContinue.toString(), Rect(0, 0, layout.w, layout.h), action = stageAction(Hit(0, 0, Ui.W, Ui.H)))
@@ -286,17 +293,17 @@ internal class GameA11y(
         info.setParent(view)
         info.setSource(view, virtualViewId)
         info.packageName = view.context.packageName
-        info.className = "android.widget.Button"
+        info.className = if (n.action != null) "android.widget.Button" else "android.widget.TextView"
         info.contentDescription = n.label
         info.text = n.label
-        info.isClickable = n.enabled
+        info.isClickable = n.enabled && n.action != null
         info.isEnabled = n.enabled
         info.isSelected = n.selected
         info.isVisibleToUser = true
         info.setBoundsInParent(n.boundsPx)
         view.getLocationOnScreen(loc)
         info.setBoundsInScreen(Rect(n.boundsPx.left + loc[0], n.boundsPx.top + loc[1], n.boundsPx.right + loc[0], n.boundsPx.bottom + loc[1]))
-        if (n.enabled) info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_CLICK)
+        if (info.isClickable) info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_CLICK)
         if (focusedId == virtualViewId) {
             info.isAccessibilityFocused = true
             info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_CLEAR_ACCESSIBILITY_FOCUS)
@@ -316,7 +323,8 @@ internal class GameA11y(
         val node = nodes().firstOrNull { it.id == virtualViewId } ?: return false
         return when (action) {
             AccessibilityNodeInfo.ACTION_CLICK -> {
-                if (!node.enabled) return false
+                val clicked = node.action
+                if (!node.enabled || clicked == null) return false
                 val clickedLabel = node.label
                 val beforeScreen: Screen
                 val beforeZoom: Boolean
@@ -324,7 +332,7 @@ internal class GameA11y(
                     beforeScreen = game.screen
                     beforeZoom = beforeScreen == Screen.ALBUM && game.albumSelection >= 0
                 }
-                onAction(node.action)
+                onAction(clicked)
                 val afterScreen: Screen
                 val afterZoom: Boolean
                 synchronized(lock) {

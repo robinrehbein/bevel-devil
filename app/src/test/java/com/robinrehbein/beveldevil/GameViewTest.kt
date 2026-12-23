@@ -11,6 +11,7 @@ import com.robinrehbein.beveldevil.game.Audio
 import com.robinrehbein.beveldevil.game.Card
 import com.robinrehbein.beveldevil.game.Game
 import com.robinrehbein.beveldevil.game.Intro
+import com.robinrehbein.beveldevil.game.Lang
 import com.robinrehbein.beveldevil.game.Levels
 import com.robinrehbein.beveldevil.game.SAVE_VERSION
 import com.robinrehbein.beveldevil.game.Screen
@@ -331,6 +332,48 @@ class GameViewTest {
         hardened.saveBest(4, 2)
         assertFalse("saveBest must clear stale skipped flag", hardened.skipped(4))
         assertEquals(2, hardened.bestDeaths(4))
+    }
+
+    @Test
+    fun bestTimesPersistAndOldOrBrokenSavesHaveNone() {
+        val ctx = RuntimeEnvironment.getApplication()
+        val prefs = ctx.getSharedPreferences("progress", Context.MODE_PRIVATE)
+        prefs.edit().clear().putInt("unlocked", 5).putInt("best_3", 2).putInt("best_time_4", -8).commit()
+        val p = PrefsProgress(ctx)
+        assertNull(p.bestTime(3))
+        assertNull(p.bestTime(4))
+        p.saveBestTime(3, 5430)
+        assertEquals(5430, PrefsProgress(ctx).bestTime(3))
+        assertEquals("the deaths are kept apart", 2, p.bestDeaths(3))
+    }
+
+    @Test
+    fun clearScreenSpeaksTheTime() {
+        val german = Lang.german
+        try {
+            Lang.german = false
+            val (game, view) = makeView()
+            fun clear(ticks: Int) {
+                game.startLevel(0)
+                repeat(ticks) { game.update(1f / 120f) }
+                val w = game.world!!
+                val d = w.door.box
+                w.player.box.x = d.x + d.w / 2 - w.player.box.w / 2
+                w.player.box.y = d.y + d.h - w.player.box.h
+                while (game.screen == Screen.PLAY) game.update(1f / 120f)
+                assertEquals(Screen.CLEAR, game.screen)
+            }
+            clear(59)
+            val node = view.a11y.nodes().first()
+            assertEquals("CLEARED! TIME 0.50 seconds. BEST 0.50 seconds.", node.label)
+            val info = view.accessibilityNodeProvider!!.createAccessibilityNodeInfo(node.id)!!
+            assertFalse("plain text, not a button", info.isClickable)
+            assertFalse(view.accessibilityNodeProvider!!.performAction(node.id, AccessibilityNodeInfo.ACTION_CLICK, null))
+            assertEquals(Screen.CLEAR, game.screen)
+            assertNotNull(findNodeByLabel(view, Txt.next.toString()))
+            Lang.german = true
+            assertEquals("GESCHAFFT! ZEIT 0,50 Sekunden. BESTZEIT 0,50 Sekunden.", view.a11y.nodes().first().label)
+        } finally { Lang.german = german }
     }
 
     @Test

@@ -73,6 +73,8 @@ class PrefsProgress(context: Context) : Progress {
     override fun bestDeaths(level: Int): Int? = prefs.getInt("best_$level", -1).takeIf { it >= 0 }
     override fun saveBest(level: Int, deaths: Int) =
         prefs.edit().putInt("best_$level", deaths.coerceAtLeast(0)).remove("skipped_$level").apply()
+    override fun bestTime(level: Int): Int? = prefs.getInt("best_time_$level", 0).takeIf { it > 0 }
+    override fun saveBestTime(level: Int, ms: Int) = prefs.edit().putInt("best_time_$level", ms.coerceAtLeast(1)).apply()
     override fun skipped(level: Int) = prefs.getBoolean("skipped_$level", false)
     override fun saveSkipped(level: Int) = prefs.edit().putBoolean("skipped_$level", true).apply()
     override fun cardFound(card: Card) = prefs.getBoolean("card_${card.name}", false)
