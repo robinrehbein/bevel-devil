@@ -1222,9 +1222,12 @@ class Game(private val progress: Progress, private val audio: Audio, private val
 
     /** The bluff card turned over while Bevel is still alive: he didn't fall for it, and Mephi takes it badly. */
     private fun bluffRevealed() {
+        // left the level with the card still in the air: nobody saw it turn over
+        val w = world ?: return
+        if (w.state == WorldState.PLAYING && screen != Screen.PLAY) return
         progress.findCard(Card.BLUFF)
-        if (world?.state != WorldState.DEAD) tickets.close(Achievement.BLUFF)
-        if (world?.state != WorldState.PLAYING) return
+        if (w.state != WorldState.DEAD) tickets.close(Achievement.BLUFF)
+        if (w.state != WorldState.PLAYING) return
         setMood(Mood.SULK, 1.4f)
         // a level's own line (a hint, say) wins over the sulking
         if (!(bubbleIsTrap && bubble != null)) say(BLUFF_LINES[rng.nextInt(BLUFF_LINES.size)].toString(), 1.6f)

@@ -227,6 +227,23 @@ class AchievementsTest {
     }
 
     @Test
+    fun leavingALevelWithABluffInTheAirIsNotSurvivingIt() {
+        val p = Prog()
+        val g = Game(p, silent)
+        g.sandbox = room(trap(Trigger.PastX(3f), Action.Bluff(Card.COLLAPSE)))
+        g.startLevel(0)
+        g.input.right = true
+        g.runUntil { g.card != null }
+        g.input.right = false
+        g.back()
+        g.back()
+        assertEquals(Screen.SELECT, g.screen)
+        g.run(Game.BLUFF_FLIP + 3f)
+        assertFalse(p.cardFound(Card.BLUFF))
+        assertFalse(Achievement.BLUFF in p.tickets)
+    }
+
+    @Test
     fun aFakeWinIsOnlyLoggedOnceItIsExposedAndNeverShowsAToast() {
         val p = Prog().apply { totalDeaths = 99 }
         val audio = Recorder()
